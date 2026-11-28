@@ -86,6 +86,16 @@ def load_list(path):
         for k, n in (("md5", 32), ("sha256", 64)):
             if f.get(k) is not None and not re.match(r"^[0-9a-f]{%d}$" % n, str(f[k])):
                 raise ValueError("%s: %s must be %d hex digits" % (f["url"], k, n))
+    # Links the publisher's own index still names but its server answers 404 for (checked by date): kept apart so the
+    # record shows what was left out and why, and never silently skipped by the run.
+    gone = p.get("gone", [])
+    if not isinstance(gone, list):
+        raise ValueError("gone must be a list")
+    for g in gone:
+        if not isinstance(g, dict) or not g.get("url") or not re.match(r"^\d{4}-\d{2}-\d{2}$", str(g.get("checked", ""))):
+            raise ValueError("each gone entry needs a url and a checked date (YYYY-MM-DD): %r" % (g,))
+        if g["url"] in seen:
+            raise ValueError("%s: listed both as an archive and as gone" % g["url"])
     if p["kind"] == "litto3d" and not isinstance(p.get("low_m"), (int, float)):
         raise ValueError("a litto3d list needs low_m (IGN69 metres)")
     if p["kind"] == "infomar" and not isinstance(p.get("deep_m"), (int, float)):

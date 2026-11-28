@@ -555,19 +555,6 @@
    ]
   },
   {
-   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/KRY21_01/BY_KRY21_01_Greystones_2m_U30N_LAT_TIFF_Inshore_Ireland.zip",
-   "name": "KRY21_01_1",
-   "survey": "KRY21_01",
-   "year": 2021,
-   "vessel": "RV Keary",
-   "index_bbox": [
-    -6.0715,
-    53.1492,
-    -6.0567,
-    53.1586
-   ]
-  },
-  {
    "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/KRY21_04/BY_KRY21_04_Kerry_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
    "name": "KRY21_04_1",
    "survey": "KRY21_04",
@@ -942,19 +929,6 @@
     50.893,
     -7.4001,
     51.4114
-   ]
-  },
-  {
-   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/GEO19_02/BY_GEO19_02_WexfordSouth_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
-   "name": "GEO19_02_1",
-   "survey": "GEO19_02",
-   "year": 2019,
-   "vessel": "RV Geo",
-   "index_bbox": [
-    -6.8308,
-    52.1314,
-    -6.4948,
-    52.2067
    ]
   },
   {
@@ -1777,19 +1751,6 @@
    ]
   },
   {
-   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/KRY15_01/BY_KRY15_01_Wexford_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
-   "name": "KRY15_01_1",
-   "survey": "KRY15_01",
-   "year": 2015,
-   "vessel": "RV Keary",
-   "index_bbox": [
-    -6.9385,
-    52.1164,
-    -6.5854,
-    52.1918
-   ]
-  },
-  {
    "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/KRY15_02/BY_KRY15_02_YoughalDungarvan_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
    "name": "KRY15_02_1",
    "survey": "KRY15_02",
@@ -1800,45 +1761,6 @@
     51.8748,
     -7.4827,
     52.1036
-   ]
-  },
-  {
-   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/KRY15_03/BY_KRY15_03_Wexford_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
-   "name": "KRY15_03_1",
-   "survey": "KRY15_03",
-   "year": 2015,
-   "vessel": "RV Keary",
-   "index_bbox": [
-    -6.3673,
-    52.1712,
-    -6.1992,
-    52.3794
-   ]
-  },
-  {
-   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/KRY15_04/BY_KRY15_04_IrishSeaDrogheda_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
-   "name": "KRY15_04_1",
-   "survey": "KRY15_04",
-   "year": 2015,
-   "vessel": "RV Keary",
-   "index_bbox": [
-    -6.2267,
-    53.6584,
-    -6.1351,
-    53.8058
-   ]
-  },
-  {
-   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/KRY15_05/BY_KRY15_05_LoughFoyle_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
-   "name": "KRY15_05_1",
-   "survey": "KRY15_05",
-   "year": 2015,
-   "vessel": "RV Keary",
-   "index_bbox": [
-    -7.321,
-    54.9982,
-    -6.8913,
-    55.2411
    ]
   },
   {
@@ -3760,5 +3682,43 @@
    -5.3,
    55.6
   ]
+ ],
+ "gone": [
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/KRY21_01/BY_KRY21_01_Greystones_2m_U30N_LAT_TIFF_Inshore_Ireland.zip",
+   "name": "KRY21_01_1",
+   "status": 404,
+   "checked": "2026-11-28"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/GEO19_02/BY_GEO19_02_WexfordSouth_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "name": "GEO19_02_1",
+   "status": 404,
+   "checked": "2026-11-28"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/KRY15_01/BY_KRY15_01_Wexford_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "name": "KRY15_01_1",
+   "status": 404,
+   "checked": "2026-11-28"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/KRY15_03/BY_KRY15_03_Wexford_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "name": "KRY15_03_1",
+   "status": 404,
+   "checked": "2026-11-28"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/KRY15_04/BY_KRY15_04_IrishSeaDrogheda_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "name": "KRY15_04_1",
+   "status": 404,
+   "checked": "2026-11-28"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/KRY15_05/BY_KRY15_05_LoughFoyle_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "name": "KRY15_05_1",
+   "status": 404,
+   "checked": "2026-11-28"
+  }
  ]
 }

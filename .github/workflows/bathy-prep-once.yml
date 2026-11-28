@@ -1,9 +1,12 @@
 # TEMPORARY (plan section 111b): prepares the European sources once (tools/bathy/bathy_prep.py) and mirrors them to the
 # frames bucket under static/bathy-src/<set>/ (never overwriting a key: the hash names the content), each part's
 # manifest rows under static/bathy-src/<set>/parts/. EMODnet DTM 2024 (6 tiles), Litto3D Finistere (292 packs, 29.6 GB)
-# and Nouvelle-Aquitaine (324 packs, 219 GB), INFOMAR's inshore surveys (288 grids). Runs only on a push to
+# and Nouvelle-Aquitaine (324 packs, 219 GB), INFOMAR's inshore surveys (282 grids). Runs only on a push to
 # feat/bathy-intl that touches this file. Shom serves about 1.6 MB/s per download (trial 2026-11-28), so Nouvelle-Aquitaine
 # is cut into 16 parts of ~14 GB (~2.5 h each). REMOVE BEFORE THE MERGE (a test pins that it is gone).
+# Run 1 (46090377364, 2026-11-28) mirrored EMODnet and both Litto3D sets; its three INFOMAR jobs stopped on links GSI's
+# server answers 404 for, now kept apart under "gone" in prep_infomar.json - this second push re-runs INFOMAR only
+# (282 grids; zips already in the bucket are not uploaded again).
 name: bathy-prep-once
 on:
   push:
@@ -24,26 +27,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {list: prep_emodnet.json, part: "1/1"}
-          - {list: prep_litto3d_fin.json, part: "1/3"}
-          - {list: prep_litto3d_fin.json, part: "2/3"}
-          - {list: prep_litto3d_fin.json, part: "3/3"}
-          - {list: prep_litto3d_naq.json, part: "1/16"}
-          - {list: prep_litto3d_naq.json, part: "2/16"}
-          - {list: prep_litto3d_naq.json, part: "3/16"}
-          - {list: prep_litto3d_naq.json, part: "4/16"}
-          - {list: prep_litto3d_naq.json, part: "5/16"}
-          - {list: prep_litto3d_naq.json, part: "6/16"}
-          - {list: prep_litto3d_naq.json, part: "7/16"}
-          - {list: prep_litto3d_naq.json, part: "8/16"}
-          - {list: prep_litto3d_naq.json, part: "9/16"}
-          - {list: prep_litto3d_naq.json, part: "10/16"}
-          - {list: prep_litto3d_naq.json, part: "11/16"}
-          - {list: prep_litto3d_naq.json, part: "12/16"}
-          - {list: prep_litto3d_naq.json, part: "13/16"}
-          - {list: prep_litto3d_naq.json, part: "14/16"}
-          - {list: prep_litto3d_naq.json, part: "15/16"}
-          - {list: prep_litto3d_naq.json, part: "16/16"}
           - {list: prep_infomar.json, part: "1/3"}
           - {list: prep_infomar.json, part: "2/3"}
           - {list: prep_infomar.json, part: "3/3"}

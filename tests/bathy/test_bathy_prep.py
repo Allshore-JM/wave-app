@@ -45,6 +45,9 @@ def test_the_committed_prep_lists_load_and_name_only_allowed_hosts():
     ie = P.load_list(os.path.join(ROOT, "tools", "bathy", "prep_infomar.json"))
     years = [f["year"] for f in ie["files"]]
     assert years == sorted(years, reverse=True)          # newest first: the builder takes the first value at a pixel
+    # the six links INFOMAR's index names but GSI's server answers 404 for (2026-11-28) are recorded, not listed
+    assert len(ie["files"]) == 282 and {g["name"] for g in ie["gone"]} == {
+        "KRY21_01_1", "GEO19_02_1", "KRY15_01_1", "KRY15_03_1", "KRY15_04_1", "KRY15_05_1"}
 
 
 @pytest.mark.parametrize("bad, msg", [
@@ -57,6 +60,9 @@ def test_the_committed_prep_lists_load_and_name_only_allowed_hosts():
     (dict(files=[dict(url=SHOM % ("a", "a"), bytes=7 * 1024 ** 3)]), "bytes"),
     (dict(files=[dict(url=SHOM % ("a", "a")), dict(url=SHOM % ("a", "a"))]), "twice"),
     (dict(low_m=None), "low_m"),
+    (dict(gone=[dict(url=SHOM % ("0150_6770", "0150_6770"), checked="2026-11-28")]), "both as an archive and as gone"),
+    (dict(gone=[dict(url=SHOM % ("b", "b"))]), "checked date"),
+    (dict(gone="x"), "gone must be a list"),
 ])
 def test_a_bad_prep_list_is_refused(tmp_path, bad, msg):
     with pytest.raises(ValueError, match=msg):

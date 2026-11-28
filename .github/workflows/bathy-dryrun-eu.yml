@@ -1,8 +1,7 @@
 # TEMPORARY (plan section 111b, step 2): build the six European regions on GitHub's runner, check them
 # and read them back against their sources. No secrets, no upload. Results go to ::notice:: annotations (readable
-# without signing in). Removed before the job merge (a test pins that it is gone). Run 2: after the G82 fixes (Irish
-# split 53.15 N, lake cells out of the tide grids, three lidar grids rejected, coarse sources read back bilinearly), the
-# four regions they touch; run 1 (46172127235) builds the two French regions.
+# without signing in). Removed before the job merge (a test pins that it is gone). Run 3: all six regions on the code after
+# the G82 fixes and the cover check's deep cap (8daf4f0): the digests the uploads must match.
 name: bathy-dryrun-eu
 on:
   push:
@@ -18,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        region: [eu-atlantic-s, ie-s, ie-n, eu-atlantic-n]
+        region: [eu-atlantic-s, fr-finistere, ie-s, ie-n, fr-naq, eu-atlantic-n]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0

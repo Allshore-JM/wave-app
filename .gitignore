@@ -7,3 +7,5 @@ tools/alerts/.cache/
 tools/tides/.cities1000.zip
 tools/tides/.fes_consts.json
 tools/tides/.fes_partial.json
+# OpenStreetMap land polygons for the tide tools (plan section 116; ~0.9 GB, never committed)
+tools/tides/.osm_land/

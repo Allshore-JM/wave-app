@@ -31,6 +31,8 @@ from tide_providers import TideFetchError
 HERE = os.path.dirname(os.path.abspath(__file__))
 GLOBAL_PATH = os.path.join(HERE, "tide_global.json")
 NATIONAL_PATH = os.path.join(HERE, "tide_national.json")
+DISPLAY_PATH = os.path.join(HERE, "tide_display.json")   # where the page draws an icon (section 116)
+DISPLAY_CREDIT = "Tide icons drawn over the water by OpenStreetMap's land polygons, (c) OpenStreetMap contributors, ODbL"
 # prefix -> module in tide_providers/ (the agencies whose official predictions are shown)
 PROVIDERS = {"chs": "chs", "kv": "kartverket", "jma": "jma", "hko": "hko", "linz": "linz", "mi": "marine_institute",
              "qld": "queensland", "cwa": "cwa"}
@@ -126,6 +128,30 @@ def load(path=GLOBAL_PATH, national_path=NATIONAL_PATH):
         out[s["id"]] = s
     out.update(official)
     return out, doc
+
+
+def load_display(path=DISPLAY_PATH):
+    """{id: (lat, lon)}: where the page draws a tide icon that sits on land or near the shore (plan section 116:
+    tools/tides/build_display_positions.py moves it 1.5 km off the shore over the water). {} without the file."""
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as fh:
+        doc = json.load(fh)
+    f = doc["fields"]
+    i, la, lo = f.index("id"), f.index("lat"), f.index("lon")
+    return {str(r[i]): (float(r[la]), float(r[lo])) for r in doc["rows"]}
+
+
+def drawn_rows(rows, display):
+    """The page's rows [id, name, lat, lon, ...] with lat, lon where the icon is drawn (display: load_display). Only the
+    list sent to the page changes: every lookup, distance and window keeps the real position."""
+    if not display:
+        return rows
+    out = []
+    for r in rows:
+        at = display.get(r[0])
+        out.append(r if at is None else [r[0], r[1], at[0], at[1]] + list(r[4:]))
+    return out
 
 
 def client_rows(stations):

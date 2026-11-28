@@ -1167,7 +1167,7 @@ TIDE_MAX_AGE = 1800               # a station's forecast (the same all UTC day; 
 TIDE_OBS_MAX_AGE = 300            # observed water level (6-minute samples)
 TIDE_FINAL_MAX_AGE = 600          # NOAA says it has nothing for this station (it has said so for a moment: G27 RC-2)
 TIDES_OFF = "Tide stations are not available on this server"
-_TIDES = {"svc": None, "list": None, "global": None, "base": None}
+_TIDES = {"svc": None, "list": None, "global": None, "base": None, "display": None}
 _TIDES_LOCK = threading.Lock()
 # The agencies' official predictions (plan section 112): fetched in the visitor's request (a station at most once a UTC
 # day), far hosts included (Japan, Hong Kong, New Zealand: the far feeds' limits), at most TIDE_AGENCY_MAX_BYTES an
@@ -1175,6 +1175,20 @@ _TIDES_LOCK = threading.Lock()
 TIDE_AGENCY_MAX_BYTES = 4 << 20
 TIDE_AGENCY_PER_MIN = 30
 TIDE_AGENCY_BURST = 15
+
+
+def _tide_drawn(rows):
+    """The list rows with each icon where the page draws it (plan section 116: over the water, tide_display.json);
+    TIDE_DISPLAY=0 sends the real positions."""
+    if os.environ.get("TIDE_DISPLAY", "1") == "0":
+        return rows
+    if _TIDES.get("display") is None:
+        try:
+            _TIDES["display"] = tide_global.load_display()
+        except Exception as exc:                          # the real positions: never no list
+            app.logger.warning("tide icon positions not loaded: %s", exc)
+            _TIDES["display"] = {}
+    return tide_global.drawn_rows(rows, _TIDES["display"])
 
 
 def _tide_agency_get(url, headers=None, data=None):
@@ -1203,6 +1217,7 @@ def _tides():
                 listing["sources"] = [listing.get("source"), gdoc.get("source")]
             except Exception as exc:                      # NOAA's layer stands without the worldwide stations
                 app.logger.warning("worldwide tide stations not loaded: %s", exc)
+            listing["stations"] = _tide_drawn(listing["stations"])
             _TIDES["base"] = listing
             _TIDES["list"] = _json_payload_and_etag(listing)
             _TIDES["svc"] = tide_sources.TideService(stations, _points_fetch, bucket=_COOPS_BUDGET, cap=_REQUEST_BUILDS)
@@ -1217,7 +1232,7 @@ def _tide_list():
     if gsvc is not None and gsvc.refresh_models():
         with _TIDES_LOCK:
             listing = dict(_TIDES["base"])
-            listing["stations"] = _TIDES["base"]["stations"] + gsvc.model_rows()
+            listing["stations"] = _TIDES["base"]["stations"] + _tide_drawn(gsvc.model_rows())
             _TIDES["list"] = _json_payload_and_etag(listing)
     return _TIDES["list"]
 

@@ -189,6 +189,51 @@ def test_seaward_never_steps_through_a_corner_where_two_land_cells_meet():
     assert SW.seaward(land, 0.0, 0.0)[3] == "clear", "0.8 of the pond's own best clearance: not into the sea"
 
 
+def test_seaward_the_same_across_split_tiles_and_round_a_hole():
+    """OSM's land comes in touching tiles and its lagoons as holes: the same answers as one whole polygon (G83-3)."""
+    SW = _sw()
+    from shapely.geometry import Polygon, box
+    whole = Polygon([(-1, -1), (1, -1), (1, 0), (-1, 0)], [[(-0.2, -0.5), (0.2, -0.5), (0.2, -0.5 + 2 * K),
+                                                            (-0.2, -0.5 + 2 * K)]])   # a lagoon 2 km across
+    tiles = [whole.intersection(box(x, -1, x + 0.25, 0)) for x in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75)]
+    for la, lo in ((-0.3 * K, 0.0), (-0.5 + 0.3 * K, 0.0), (-0.5 + 1.0 * K, 0.0), (-0.5 - 0.3 * K, 0.1), (0.2 * K, 0.0)):
+        for kw in ({}, {"max_move_km": 10.0, "max_inland_km": 10.0}):
+            assert SW.seaward(SW.Land([whole]), la, lo, **kw) == SW.seaward(SW.Land(tiles), la, lo, **kw)
+    assert SW.seaward(SW.Land(tiles), -0.5 + 1.0 * K, 0.0)[3] == "clear", "the lagoon's middle stays in the lagoon"
+
+
+def _shapefile(tmp_path, polys):
+    import shapefile
+    path = str(tmp_path / "land.shp")
+    with shapefile.Writer(path, shapeType=shapefile.POLYGON) as w:
+        w.field("n", "N")
+        for k, p in enumerate(polys):
+            rings = [list(p.exterior.coords)[::-1]] + [list(r.coords) for r in p.interiors]   # shapefile: outer clockwise
+            w.poly(rings)
+            w.record(k)
+    return path
+
+
+def test_seaward_many_matches_seaward_one_at_a_time(tmp_path):
+    """Worker processes, chunks of neighbours, results in the points' order (G83-3)."""
+    SW = _sw()
+    pytest.importorskip("shapefile")
+    from shapely.geometry import box
+    path = _shapefile(tmp_path, [box(-1.0, -1.0, 1.0, 0.0), box(20.0, 9.0, 21.0, 10.0), box(-60.0, 30.0, -59.0, 31.0)])
+    pts = [(-0.3 * K, 0.0), (10.0 + 0.5 * K, 20.5), (0.5 * K, 0.5), (30.5, -59.5), (10.0 - 0.2 * K, 20.2),
+           (-1.0 - 0.4 * K, 0.3), (5.0, 5.0), (31.0 + 0.1 * K, -59.2)]
+    reach = SW.MAX_MOVE_KM + 2 * SW.CLEAR_KM + 1.0
+    land = SW.load_land(pts, reach_km=reach, shp_path=path)
+    one = [SW.seaward(land, la, lo) for la, lo in pts]
+    seen = []
+    many = SW.seaward_many(pts, reach_km=reach, workers=2, per_worker=2, shp_path=path,
+                           progress=lambda d, a: seen.append((d, a)))
+    assert many == one and seen[-1] == (len(pts), len(pts))
+    assert {r[3] for r in many} == {"moved", "clear", "land"}
+    with pytest.raises(BaseException):
+        SW.seaward_many(pts, reach_km=reach, workers=2, shp_path=str(tmp_path / "missing.shp"))
+
+
 def test_seaward_across_the_date_line():
     SW = _sw()
     from shapely.geometry import box

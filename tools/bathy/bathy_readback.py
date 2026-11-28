@@ -7,7 +7,10 @@ source's value by design).
 
 A tile pixel is the average of the source's pixels it covers (or a bilinear read of a coarser source) and the source is
 read here at the nearest pixel, so on a slope the two differ by about the slope times half a pixel: the medians, not
-the worst pixel, are the test (plan: signed and absolute median <= 0.05 m). Prints one line per source and a summary;
+the worst pixel, are the test (plan: signed and absolute median <= 0.05 m). Where the builder enlarges a coarser
+source (its cell over 1.25 tile pixels: EMODnet's 115 m at zoom 11) the source is read here bilinearly as well, so the
+two compare like with like (G82: nearest reads of the 115 m grid gave |median| 0.08-0.16 m off Iberia's steep shelf
+with the signed median 0.000). Prints one line per source and a summary;
 exits 1 when a median is over the limit or no pixel could be compared.
 """
 import argparse
@@ -71,10 +74,13 @@ def source_files(reg, src, work):
     raise SystemExit("%s: kind %s is not read back here" % (src["key"], src.get("kind")))
 
 
-def read_at(files, pts, nodata):
-    """The source's value at each (lon, lat) (NaN where none), first file with a value winning."""
+def read_at(files, pts, nodata, bilinear=False):
+    """The source's value at each (lon, lat) (NaN where none), first file with a value winning: the nearest pixel, or
+    with `bilinear` the four pixel centres round the point weighted as the builder's enlarging warp (NaN where one of
+    the four has no value)."""
     import rasterio
     from rasterio.warp import transform
+    from rasterio.windows import Window
     out = np.full(len(pts), np.nan)
     for path, r in files:
         idx = [i for i, (lo, la) in enumerate(pts) if np.isnan(out[i]) and r[0] <= lo <= r[2] and r[1] <= la <= r[3]]
@@ -83,10 +89,27 @@ def read_at(files, pts, nodata):
         with rasterio.open(path) as d:
             xs, ys = transform("EPSG:4326", d.crs, [pts[i][0] for i in idx], [pts[i][1] for i in idx])
             nd = d.nodata if d.nodata is not None else nodata
-            for i, v in zip(idx, d.sample(list(zip(xs, ys)), indexes=1)):
-                v = float(v[0])
-                if (nd is None or v != nd) and abs(v) < B.S.SANE_M:
-                    out[i] = v
+
+            def good(v):
+                return np.isfinite(v) & (np.abs(v) < B.S.SANE_M) & ((v != np.float32(nd)) if nd is not None else True)
+            if not bilinear:
+                for i, v in zip(idx, d.sample(list(zip(xs, ys)), indexes=1)):
+                    v = float(v[0])
+                    if good(np.float64(v)):
+                        out[i] = v
+                continue
+            inv = ~d.transform
+            for i, x, y in zip(idx, xs, ys):
+                col, row = inv @ (x, y)
+                c0, r0 = int(np.floor(col - 0.5)), int(np.floor(row - 0.5))
+                if c0 < 0 or r0 < 0 or c0 + 1 >= d.width or r0 + 1 >= d.height:
+                    continue
+                q = d.read(1, window=Window(c0, r0, 2, 2)).astype(np.float64)
+                if q.shape != (2, 2) or not good(q).all():
+                    continue
+                fx, fy = col - 0.5 - c0, row - 0.5 - r0
+                out[i] = (q[0, 0] * (1 - fx) * (1 - fy) + q[0, 1] * fx * (1 - fy) + q[1, 0] * (1 - fx) * fy
+                          + q[1, 1] * fx * fy)
     return out
 
 
@@ -171,7 +194,9 @@ def main(argv=None):
         if not mine:
             continue
         pts = [(p[0], p[1]) for p in mine]
-        v = read_at(source_files(reg, s, work), pts, s.get("nodata"))
+        # the builder enlarges a source whose cell is over 1.25 tile pixels (bilinear): read it the same way
+        ground = 2 * np.pi * 6378137.0 / (T.TILE * 2 ** index["zmax"]) * np.cos(np.radians(np.median([q[1] for q in pts])))
+        v = read_at(source_files(reg, s, work), pts, s.get("nodata"), bilinear=s["res_m"] > 1.25 * ground)
         if s.get("geoid_path"):
             v = v - grid_at(s["geoid_path"], pts)
         v = v + s.get("offset", 0.0)

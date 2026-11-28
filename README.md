@@ -1786,6 +1786,11 @@ seeded from the GSHHG land file, `reach` 0.3 degrees, water's edge from `eu_mhhw
   Of the 60 surveys before 2012 that meet a newer one, 49 agree within 0.3 m; the six more than 0.5 m off are offshore
   (30-45 m: the 2004-05 Celtic Explorer grids off Inishowen against CV13, the mouth of Dingle Bay) or in Cork Harbour
   (dredged): the newest wins where they meet, and none is changed.
+- **Dry runs** on the runner (no upload), the last after review G82's two rounds: every region green, 0 problems,
+  read-back signed medians within 0.002 m and |median| 0.002-0.018 m, the sheets' low ground drawn as water (median
+  0.93-0.99; the sheets under half are inland or estuary ground not joined to the sea). eu-atlantic-n 12,812 tiles
+  (digest 789d5e36), eu-atlantic-s 537 (a1931109), fr-naq 52,660 (bb128247), fr-finistere 71,989 (442daff2), ie-n 46,687
+  (ab7c0a8b), ie-s 42,392 (0e89faf5): 227,077 tiles, 6.2 GB.
 - **Not covered:** England (the Environment Agency's SurfZone DEM has no seabed at Fistral or Croyde), Wales, Scotland's
   surf coasts, Spain, Portugal (DGT's 2 m coastal lidar asked for on 2026-11-27), and the Irish beaches INFOMAR does not
   reach close inshore (Lahinch; Bundoran, Mullaghmore, Easkey and Rossnowlagh start 0.5-1.5 km out): those keep

@@ -402,3 +402,12 @@ def test_the_committed_infomar_list_rejects_the_three_lidar_grids_that_are_not_l
     assert {r["name"] for r in ie["rejected"]} == {"Li_10_7", "Li_10_9", "Li_05_1"}
     m = M.load(os.path.join(ROOT, "tools", "bathy", "mirror_infomar.json"))
     assert not {f.get("name") for f in m["files"]} & {"Li_10_7", "Li_10_9", "Li_05_1"} and len(m["files"]) == 210
+
+
+def test_the_temporary_european_workflows_are_gone():
+    """Plan section 111b ran three push-triggered workflows on feat/bathy-intl: the prep trial (46087907821), the prep
+    and mirror (46090377364, INFOMAR again in 46169854175) and four dry runs of the six regions (46172127235,
+    46175570395, 46178357478, 46184599717; the last two all green, read-back medians <= 0.02 m). None may reach
+    production."""
+    for name in ("bathy-prep-once.yml", "bathy-prep-dryrun.yml", "bathy-dryrun-eu.yml"):
+        assert not os.path.exists(os.path.join(ROOT, ".github", "workflows", name)), name

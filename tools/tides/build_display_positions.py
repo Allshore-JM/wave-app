@@ -47,11 +47,15 @@ def tide_points():
     return out
 
 
-def build(points, land, clear_km=SW.CLEAR_KM, max_move_km=SW.MAX_MOVE_KM):
-    """(rows [[id, lat, lon, moved_m]] for the points that move, the report lines, counts by kind and status)."""
+def build(points, land=None, clear_km=SW.CLEAR_KM, max_move_km=SW.MAX_MOVE_KM, results=None):
+    """(rows [[id, lat, lon, moved_m]] for the points that move, the report lines, counts by kind and status).
+    results: seaward()'s answer for each point (seaward_many), else worked out here against land."""
     rows, report, counts = [], [], Counter()
-    for sid, name, kind, lat, lon in points:
-        la, lo, moved_km, status = SW.seaward(land, lat, lon, clear_km=clear_km, max_move_km=max_move_km)
+    for k, (sid, name, kind, lat, lon) in enumerate(points):
+        if results is not None:
+            la, lo, moved_km, status = results[k]
+        else:
+            la, lo, moved_km, status = SW.seaward(land, lat, lon, clear_km=clear_km, max_move_km=max_move_km)
         counts[(kind, status)] += 1
         if status == "moved":
             rows.append([sid, la, lo, int(round(moved_km * 1000))])
@@ -69,9 +73,10 @@ def main():
     ap.add_argument("--report", help="also write the report here")
     args = ap.parse_args()
     points = tide_points()
-    print("loading the land polygons near %d tide points" % len(points))
-    land = SW.load_land([(p[3], p[4]) for p in points], reach_km=SW.MAX_MOVE_KM + 2 * SW.CLEAR_KM + 1.0)
-    rows, report, counts = build(points, land)
+    print("placing %d tide points (worker processes, each with the land near its points)" % len(points), flush=True)
+    results = SW.seaward_many([(p[3], p[4]) for p in points], reach_km=SW.MAX_MOVE_KM + 2 * SW.CLEAR_KM + 1.0,
+                              progress=lambda d, a: print("  %d of %d" % (d, a), flush=True))
+    rows, report, counts = build(points, results=results)
     doc = {"source": "Tide icons moved %g km off the shore (at most %g km) by %s (tools/tides/build_display_positions.py)"
                      % (SW.CLEAR_KM, SW.MAX_MOVE_KM, SW.file_note()),
            "built": datetime.now(timezone.utc).strftime("%Y-%m-%d"),

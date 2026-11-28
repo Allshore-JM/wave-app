@@ -176,6 +176,19 @@ def test_seaward_a_tiny_move_is_none():
     assert SW.seaward(land, 0.45 * K, 0.0)[3] == "clear", "already past 0.8 of the best clearance"
 
 
+def test_seaward_never_steps_through_a_corner_where_two_land_cells_meet():
+    """A pond whose one corner touches the sea's corner, between two grid nodes: no path through that pinch (the
+    diagonal rule), so the icon stays in its pond (mutant check, section 116)."""
+    SW = _sw()
+    from shapely.geometry import box
+
+    def b(x0, y0, x1, y1):                         # km about the point (0, 0) -> degrees
+        return box(x0 * K, y0 * K, x1 * K, y1 * K)
+    # pond [-0.3, 0.325] km square, sea beyond its north-east corner (0.325, 0.325), half a grid cell off the nodes
+    land = SW.Land([b(-5, -5, 5, -0.3), b(-5, -0.3, -0.3, 5), b(-0.3, 0.325, 0.325, 5), b(0.325, -0.3, 5, 0.325)])
+    assert SW.seaward(land, 0.0, 0.0)[3] == "clear", "0.8 of the pond's own best clearance: not into the sea"
+
+
 def test_seaward_across_the_date_line():
     SW = _sw()
     from shapely.geometry import box
@@ -222,6 +235,36 @@ def test_place_tries_the_next_sample_when_one_is_dropped():
     samples = [(0.0, 0.25), (0.0, 0.55)]           # the first is dropped (land); the second, 33 km on, is tried
     out, n = C.place(samples, land, taken=[])
     assert n["land"] == 1 and [p[0] for p in out] == [C.point_id(0.0, 0.55)]
+
+
+def test_place_checks_the_moved_position_against_kept_points_and_stations():
+    """Walked far enough away, moved too close: dropped (mutant check, section 116)."""
+    SW = _sw()
+    import build_coast_points as C
+    from shapely.geometry import box
+    land = SW.Land([box(0.3, -1.0, 1.0, 1.0)])     # land east of 0.3 E (33 km from 0, 0)
+    inland = (0.0, 0.3 + 8.0 * K)                  # 41 km east of (0, 0) as walked; moves 9.5 km west: 32 km
+    out, n = C.place([(0.0, 0.0), inland], land, taken=[])
+    assert [p[0] for p in out] == [C.point_id(0.0, 0.0)] and n["crowded"] == 1, "within 35 km of a kept point"
+    out, n = C.place([inland], land, taken=[(0.0, 0.0)], near=40.0, near_after=35.0)
+    assert out == [] and n["crowded"] == 1 and n["moved"] == 1, "within near_after of a station once moved"
+    out, n = C.place([inland], land, taken=[(0.0, 0.0)], near=40.0, near_after=30.0)
+    assert len(out) == 1
+
+
+def test_place_with_answers_worked_out_beforehand_is_the_same():
+    """main() works out seaward() for the candidates in worker processes first (section 116): the same walk."""
+    SW = _sw()
+    import build_coast_points as C
+    from shapely.geometry import box
+    land = SW.Land([box(-1.0, -1.0, 1.0, 0.0), box(5.0, 5.0, 7.0, 7.0)])
+    samples = [(-0.5 * K, 0.0), (-0.5 * K, 0.1), (-0.5 * K, 0.4), (6.0, 6.0), (10.0, 10.0), (10.0, 10.45), (70.0, 0.0)]
+    taken = [(10.0, 10.27)]
+    cand = C.candidates(samples, taken)
+    assert (70.0, 0.0) not in cand and (10.0, 10.45) not in cand and (-0.5 * K, 0.1) in cand
+    found = {(la, lo): SW.seaward(land, la, lo, max_move_km=C.COAST_MOVE_KM, max_inland_km=C.COAST_MOVE_KM)
+             for la, lo in cand}
+    assert C.place(samples, None, taken, found=found) == C.place(samples, land, taken)
 
 
 def test_place_drops_a_point_moved_past_the_latitude_limit():

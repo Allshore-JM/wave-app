@@ -16,6 +16,9 @@ water its place is in; never across a barrier island into the sea beyond):
   that clear (a harbour, a lagoon, a strait), the nearest with NARROW_SHARE of the best clearance within max_move_km
   (its middle); from land, clear water joined to it only beyond max_move_km: "land" (left, reported; G82-2: not 0.8
   of a ring clipped by the reach).
+A cell's clearance is its exact distance to the land's edges (an STRtree of edge segments, worked out once a point; no
+buffers: on Florida's mangrove coasts those cost seconds a point and one worker 18 GB). seaward_many runs seaward in
+worker processes for the builds.
 
 Tools-only: needs shapely and pyshp (never the site or its CI).
 """
@@ -42,7 +45,8 @@ MIN_CLEAR_KM = 0.05                       # less water than this: "land"
 MAX_INLAND_KM = 0.5                       # a point farther inside land is left ("land"): G82, most gauges this
                                           # deep are on a creek, sound or lagoon OSM counts as land (Ocean City 0.59)
 MIN_CELL_KM = 0.05                        # the path grid's cell: max_move_km / 100, at least this
-MIN_MOVE_KM = 0.005                       # a move shorter than this is no move ("clear")
+MIN_MOVE_KM = 0.005                       # a move shorter than this is no move ("clear"); a guard: the grid's
+                                          # nearest spot is one 50 m cell off, the point itself is never picked
 SIMPLIFY_DEG = 0.0001                     # ~11 m: far below the 1.5 km rule, keeps memory small
 
 
@@ -116,6 +120,18 @@ def _relax(dist, mask, step_km):
             return dist
 
 
+def _edges(geom):
+    """The land's edges as short line segments (an STRtree of them gives exact distances to the land fast: section 116,
+    the 1.5 km buffers of a mangrove coast cost seconds and, once, 18 GB)."""
+    rings = shapely.get_rings(shapely.get_parts(geom))
+    segs = []
+    for r in rings:
+        c = shapely.get_coordinates(r)
+        if len(c) > 1:
+            segs.append(np.stack([c[:-1], c[1:]], axis=1))
+    return shapely.linestrings(np.concatenate(segs)) if segs else np.array([], dtype=object)
+
+
 def seaward(land, lat, lon, clear_km=CLEAR_KM, max_move_km=MAX_MOVE_KM, max_inland_km=MAX_INLAND_KM):
     """(lat, lon, moved_km, status) with status "clear", "moved" or "land" (see the module text)."""
     frame = Frame(lat, lon)
@@ -136,44 +152,36 @@ def seaward(land, lat, lon, clear_km=CLEAR_KM, max_move_km=MAX_MOVE_KM, max_inla
     water = (straight <= big) & ~shapely.contains_xy(near, X, Y)
     if not water.any():
         return float(lat), float(lon), 0.0, "land"
-    if d_here > 0.0:                                  # in the water: start from its own cell
-        seed = np.where(water, straight, np.inf)
-    else:                                              # on land: from the nearest water, if near enough
-        wpoly = Point(0.0, 0.0).buffer(big, 128).difference(near)
-        if wpoly.is_empty or wpoly.distance(here) > max_inland_km:
+    tree = shapely.STRtree(_edges(near))
+    if d_here == 0.0:                                  # on land: from the nearest water (its edge), if near enough
+        if float(tree.query_nearest(here, return_distance=True)[1][0]) > max_inland_km:
             return float(lat), float(lon), 0.0, "land"
-        seed = np.where(water, straight, np.inf)
+    seed = np.where(water, straight, np.inf)           # in the water its own cell, on land the nearest water cell
     i0 = np.unravel_index(int(np.argmin(seed)), seed.shape)
     dist = np.full(water.shape, np.inf)
     dist[i0] = 0.0
     dist = _relax(dist, water, step)
     joined = np.isfinite(dist)
-
-    def clear_of(t):
-        buf = near.buffer(t, 16)
-        shapely.prepare(buf)
-        return joined & ~shapely.contains_xy(buf, X, Y)
+    clr = np.zeros(water.shape)                        # each joined water cell's distance to the land (km), exact
+    idx, d = tree.query_nearest(shapely.points(X[joined], Y[joined]), return_distance=True, all_matches=False)
+    cw = np.zeros(int(joined.sum()))
+    cw[idx[0]] = d
+    clr[joined] = cw
 
     target = clear_km + 0.02
-    ok = clear_of(target)
+    ok = joined & (clr >= target)
     if ok.any() and d_here == 0.0 and not (ok & (straight <= max_move_km)).any():
         return float(lat), float(lon), 0.0, "land"     # from land, clear water only beyond the reach: left
     ok &= straight <= max_move_km
     if not ok.any():                                   # no clear water joined in reach: the narrow rule, its middle
         inreach = joined & (straight <= max_move_km)
-        if not (inreach & clear_of(MIN_CLEAR_KM)).any():
+        best = float(clr[inreach].max()) if inreach.any() else 0.0   # the best clearance joined and in reach
+        if best < MIN_CLEAR_KM:
             return float(lat), float(lon), 0.0, "land"
-        best, hi = MIN_CLEAR_KM, target               # the best clearance joined to the point and in reach, to ~10 m
-        while hi - best > 0.01:
-            mid = (best + hi) / 2.0
-            if (inreach & clear_of(mid)).any():
-                best = mid
-            else:
-                hi = mid
         t = max(MIN_CLEAR_KM, NARROW_SHARE * best)
         if d_here >= t:
             return float(lat), float(lon), 0.0, "clear"
-        ok = inreach & clear_of(t)
+        ok = inreach & (clr >= t)
     score = np.where(ok, dist + 1e-6 * straight, np.inf)
     j = np.unravel_index(int(np.argmin(score)), score.shape)
     x, y = float(X[j]), float(Y[j])
@@ -236,6 +244,40 @@ def load_land(queries, reach_km=12.0, shp_path=OSM_SHP):
             if not g.is_empty:
                 polys.append(g)
     return Land(polys)
+
+
+def _chunk_job(job):
+    """One worker's share of seaward_many: the land near its points, then seaward() for each."""
+    pts, reach_km, kw = job
+    land = load_land(pts, reach_km=reach_km)
+    return [seaward(land, la, lo, **kw) for la, lo in pts]
+
+
+def seaward_many(points, reach_km, workers=None, per_worker=4, progress=None, **kw):
+    """seaward(land, lat, lon, **kw) for every (lat, lon) in points, in worker processes (section 116: the by-water
+    grid costs about a third of a second a point, seconds in a harbour). The points go out in chunks of neighbours, each
+    loading only its own land (load_land, reach_km); the results come back in the points' order. progress(done, all)
+    after each chunk. Call it under `if __name__ == "__main__":` (Windows starts the workers afresh)."""
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    points = [(float(la), float(lo)) for la, lo in points]
+    if not points:
+        return []
+    workers = workers or max(1, (os.cpu_count() or 2) - 1)
+    order = sorted(range(len(points)), key=lambda i: (math.floor(points[i][0] / 10.0), math.floor(points[i][1] / 10.0),
+                                                       points[i][1], points[i][0]))
+    size = max(1, math.ceil(len(points) / float(workers * per_worker)))
+    parts = [order[k:k + size] for k in range(0, len(order), size)]
+    out, done = [None] * len(points), 0
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        futs = {pool.submit(_chunk_job, ([points[i] for i in part], reach_km, kw)): part for part in parts}
+        for fut in as_completed(futs):
+            part = futs[fut]
+            for i, res in zip(part, fut.result()):
+                out[i] = res
+            done += len(part)
+            if progress:
+                progress(done, len(points))
+    return out
 
 
 def file_note(path=OSM_ZIP):

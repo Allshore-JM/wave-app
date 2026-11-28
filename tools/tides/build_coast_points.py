@@ -145,13 +145,21 @@ def _seaward():
     return seaward
 
 
+def candidates(samples, taken, near=NEAR_KM, max_lat=MAX_LAT):
+    """The samples place() may try, whatever it keeps before them: below max_lat, more than `near` km from every taken
+    point (their seaward() answers can be worked out beforehand, in parallel)."""
+    grid_taken = BG.Grid(taken)
+    return [(la, lo) for la, lo in samples if abs(la) < max_lat and not grid_taken.near(la, lo, near)]
+
+
 def place(samples, land, taken, apart=KEEP_APART_KM, near=NEAR_KM, max_move_km=COAST_MOVE_KM,
-          near_after=NEAR_AFTER_MOVE_KM, max_lat=MAX_LAT):
+          near_after=NEAR_AFTER_MOVE_KM, max_lat=MAX_LAT, found=None):
     """One pass along the walk (G82-7: a sample is tried until one is kept, so a dropped point leaves no 70-100 km
     gap): a sample below max_lat, more than `near` km from every taken point and more than `apart` km from a kept one,
     moves over the water (seaward, at most max_move_km, from as far as max_move_km inland); dropped when no water is in
     reach ("land"), when moved to max_lat or beyond ("polar"), or when then within `near_after` km of a taken point or
-    `apart` km of a kept one ("crowded"). ([(id, lat, lon)], counts). The id is the walked sample's (unique)."""
+    `apart` km of a kept one ("crowded"). ([(id, lat, lon)], counts). The id is the walked sample's (unique).
+    found: {(lat, lon): seaward()'s answer} worked out beforehand (candidates, seaward_many), else asked here of land."""
     SW = _seaward()
     grid_taken = BG.Grid(taken)
     out, grid_out, ids = [], BG.Grid([]), set()
@@ -163,7 +171,10 @@ def place(samples, land, taken, apart=KEEP_APART_KM, near=NEAR_KM, max_move_km=C
         if pid in ids:
             continue
         n["tried"] += 1
-        la, lo, _, status = SW.seaward(land, lat, lon, max_move_km=max_move_km, max_inland_km=max_move_km)
+        res = found.get((lat, lon)) if found is not None else None
+        if res is None:
+            res = SW.seaward(land, lat, lon, max_move_km=max_move_km, max_inland_km=max_move_km)
+        la, lo, _, status = res
         n[status] += 1
         if status == "land":
             continue
@@ -250,10 +261,12 @@ def main():
     samples = walk(lines)
     taken = taken_points()
     SW = _seaward()
-    near = [(la, lo) for la, lo in samples if abs(la) < MAX_LAT]
-    print("loading the land polygons near %d samples" % len(near))
-    land = SW.load_land(near, reach_km=COAST_MOVE_KM + 2 * SW.CLEAR_KM + 1.0)
-    kept, n = place(samples, land, taken)
+    cand = candidates(samples, taken)
+    print("placing %d of %d samples (worker processes, each with the land near its points)" % (len(cand), len(samples)),
+          flush=True)
+    res = SW.seaward_many(cand, reach_km=COAST_MOVE_KM + 2 * SW.CLEAR_KM + 1.0, max_move_km=COAST_MOVE_KM,
+                          max_inland_km=COAST_MOVE_KM, progress=lambda d, a: print("  %d of %d" % (d, a), flush=True))
+    kept, n = place(samples, None, taken, found=dict(zip(cand, res)))
     print("placed: %s" % n)
     places = BG.load_geonames(args.geonames)
     places_pts = [p for cell in places.cells.values() for p in cell]

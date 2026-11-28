@@ -2917,8 +2917,11 @@ agency's chart datum, said in the window.
   drawn positions in `/api/tides/stations` only; lookups, distances, dedups and the windows keep the real positions and
   names. `TIDE_DISPLAY=0` sends the real positions. The map's tide credit names OpenStreetMap. Rebuild both files (needs
   `pip install shapely pyshp` in the tools' Python, never the site's; download and unzip the OSM file into
-  `tools/tides/.osm_land/`) when the land data, a tide snapshot or the forecast points change; the coast build takes
-  ~85 min on the laptop. New coast positions change the FES cache key, so the next tides-fes run downloads the grids
+  `tools/tides/.osm_land/`) when the land data, a tide snapshot or the forecast points change. The by-water grid
+  costs about a quarter of a second a point (clearances are exact distances to OSM's edge segments; buffers of a
+  mangrove coast cost seconds and once 18 GB), so both builds run it in worker processes
+  (`seaward.seaward_many`: chunks of neighbouring points, each loading only its own land; one fewer worker than the
+  machine's cores) and print their progress; the coast build works out every candidate sample first, then walks. New coast positions change the FES cache key, so the next tides-fes run downloads the grids
   again (~2-3 h).
 
 The page: types O and G draw today's icon, M a dashed ring; where icons crowd a gauge with water level wins, then NOAA

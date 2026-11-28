@@ -362,6 +362,18 @@ def test_a_sheet_outside_every_region_stops_the_build():
         B.sheets_in_regions("nsw-marine18", [("qld", (153.3, -28.0, 153.6, -27.5))])           # north of au-nsw-n
 
 
+@pytest.mark.parametrize("key, manifest", [("emodnet-dtm24", "mirror_emodnet.json"),
+                                           ("litto3d-naq", "mirror_litto3d_naq.json"),
+                                           ("litto3d-fin", "mirror_litto3d_fin.json"),
+                                           ("infomar", "mirror_infomar.json")])
+def test_every_committed_european_archive_lies_inside_a_region_that_reads_it(key, manifest):
+    """G82 F1: with Ireland split at 53.3 N the 2010 survey CV10_01 (52.89-53.90 N) fitted neither Irish box and both
+    builds stopped at the start. Every archive of the four European manifests must fit one region's box + reach."""
+    m = F.manifest(manifest)
+    assert S.SOURCES[key]["mirror"] == manifest
+    B.sheets_in_regions(key, [(f.get("name") or f["sha256"][:16], tuple(f["bbox"])) for f in m["files"]])
+
+
 def test_a_mirrored_set_reads_only_the_archives_meeting_the_box_and_fetches_a_bad_copy_again(tmp_path):
     t = _tif(str(tmp_path / "a.tif"), "EPSG:7856", 340000.0, 6250000.0, 16, 5.0, lambda x, y: x * 0 - 1.0)
     man, by_url = _set(tmp_path, [t])                      # its bbox: 151.0-151.5 E, 34.0-33.5 S

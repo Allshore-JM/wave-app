@@ -145,12 +145,13 @@ def test_a_7z_member_with_a_parent_path_is_refused(tmp_path, monkeypatch):
 
 # ---------------------------------------------------------------------------------------------------- infomar
 
-def _survey_zip(tmp_path, crs="EPSG:32629", nd=-3.4028235e38):
+def _survey_zip(tmp_path, crs="EPSG:32629", nd=-3.4028235e38, empty=None, add=0.0):
     from rasterio.transform import from_origin
-    a = np.full((60, 50), nd, np.float32)
+    a = np.full((60, 50), nd if empty is None else empty, np.float32)
     a[10:20, 5:15] = -12.0                                # shallow: kept
     a[30:40, 20:30] = -80.0                               # deeper than 45 m below LAT: dropped
     a[45:50, 40:45] = -44.0                               # kept: it sets the window's far corner
+    a[a != (nd if empty is None else empty)] += np.float32(add)
     tif = tmp_path / "s.tif"
     x0, y0, cs = (500000.0, 5900000.0, 2.0) if crs != "EPSG:4326" else (-9.5, 53.0, 0.00003)
     with rasterio.open(tif, "w", driver="GTiff", width=50, height=60, count=1, dtype="float32", crs=crs,
@@ -255,12 +256,14 @@ class FakeStore:
 
     def __init__(self):
         self.objects = {}
+        self.puts = 0
         self.client = FakeClient(self)
 
     def list_keys(self, prefix):
         return [k for k in self.objects if k.startswith(prefix)]
 
     def put(self, key, body, ct, cache):
+        self.puts += 1
         self.objects[key] = body
 
 
@@ -279,10 +282,11 @@ def test_run_uploads_each_prepared_zip_once_and_merge_keeps_the_list_order(tmp_p
     work.mkdir()
     p2 = P.run(plist, "2/2", str(work), store, log=lambda *a: None)
     p1 = P.run(plist, "1/2", str(work), store, log=lambda *a: None)
-    assert len(store.objects) == 2
+    assert len(store.objects) == 2 and store.puts == 2
     writes = dict(store.objects)
     again = P.run(plist, "1/2", str(work), store, log=lambda *a: None)
-    assert again["rows"] == p1["rows"] and store.objects == writes      # a rerun: the same bytes, no new key
+    # a rerun: the same bytes, no new key, and nothing written again (G82 F5: counted, not compared)
+    assert again["rows"] == p1["rows"] and store.objects == writes and store.puts == 2
     doc = P.merge(plist, [p2, p1])
     assert [r["url"] for r in doc["files"]] == [EMOD % "A1", EMOD % "B2"]
     row = p1["rows"][0]
@@ -292,6 +296,7 @@ def test_run_uploads_each_prepared_zip_once_and_merge_keeps_the_list_order(tmp_p
     assert hashlib.sha256(body).hexdigest() == row["sha256"] and len(body) == row["bytes"]
     with zipfile.ZipFile(io.BytesIO(body)) as z:
         assert z.namelist() == [row["member"]] and z.testzip() is None
+        assert z.infolist()[0].create_system == 3 and z.infolist()[0].date_time == (1980, 1, 1, 0, 0, 0)
     assert not os.listdir(work)                           # nothing left behind
     twin = dict(p2, rows=[dict(p2["rows"][0], sha256=row["sha256"])])
     with pytest.raises(ValueError, match="twice"):        # two archives that prepare to the same bytes: refused
@@ -311,6 +316,11 @@ def test_merge_orders_rows_as_the_list_and_refuses_a_missing_archive(tmp_path):
     assert "prepared from the publisher's archives" in M.readme(doc)
     with pytest.raises(ValueError, match="in no part"):
         P.merge(plist, [dict(rows=[row("new", "a")], left_out=[])])
+    # G82 F7: a part row the list no longer names, and a part run twice with different bytes, are refused
+    with pytest.raises(ValueError, match="no longer has"):
+        P.merge(plist, parts + [dict(rows=[row("gone", "d")], left_out=[])])
+    with pytest.raises(ValueError, match="twice"):
+        P.merge(plist, parts + [dict(rows=[row("new", "e")], left_out=[])])
 
 
 def test_an_infomar_survey_is_cut_to_the_list_box(tmp_path):
@@ -345,3 +355,45 @@ def test_a_compound_utm_plus_lat_crs_counts_as_its_utm_zone():
                          'Astronomic Tide",2005],UNIT["metre",1],AXIS["Depth",DOWN]]]' % wkt)
     assert P.same_horizontal(comp, "EPSG:32629") and not P.same_horizontal(comp, "EPSG:32630")
     assert P.same_horizontal(RCRS.from_epsg(32629), "EPSG:32629")
+
+
+def test_a_survey_of_undeclared_zeros_or_ellipsoid_heights_is_refused(tmp_path):
+    """G82: INFOMAR's Lough Swilly 2010 lidar is 86 % exactly 0.0 (a fill its file does not declare) and Mulroy Bay 2010
+    reads +44 to +70 m (ellipsoid heights): neither is heights above LAT, so the prep stops and the list must name it."""
+    plist = P.load_list(_list(tmp_path, kind="infomar", crs="EPSG:32629", files=[dict(url=GSI % "z", name="z")]))
+    for i, (kw, msg) in enumerate(((dict(empty=0.0), "exactly 0"), (dict(add=100.0), "not heights above LAT"))):
+        work = tmp_path / ("w%d" % i)
+        work.mkdir()
+        d = tmp_path / ("d%d" % i)
+        d.mkdir()
+        with pytest.raises(ValueError, match=msg):
+            P.prep_infomar(_survey_zip(d, **kw), str(work), plist, "z", log=lambda *a: None)
+
+
+def test_a_rejected_archive_is_never_fetched_and_merge_counts_it_done(tmp_path, monkeypatch):
+    files = [dict(url=GSI % n, name=n) for n in ("new", "bad")]
+    with pytest.raises(ValueError, match="rejected entry"):
+        P.load_list(_list(tmp_path, kind="infomar", crs="EPSG:32629", files=files,
+                          rejected=[dict(name="other", reason="x")]))
+    with pytest.raises(ValueError, match="rejected entry"):
+        P.load_list(_list(tmp_path, kind="infomar", crs="EPSG:32629", files=files, rejected=[dict(name="bad")]))
+    plist = P.load_list(_list(tmp_path, kind="infomar", crs="EPSG:32629", files=files,
+                              rejected=[dict(name="bad", reason="ellipsoid heights")]))
+    fetched = []
+    monkeypatch.setattr(P, "fetch_retry", lambda url, dest, **kw: fetched.append(url) or open(dest, "wb").close())
+    monkeypatch.setattr(P, "prep_infomar", lambda *a, **k: None)
+    monkeypatch.setitem(P.PREP, "infomar", lambda *a, **k: None)
+    part = P.run(plist, "1/1", str(tmp_path), None, log=lambda *a: None)
+    assert fetched == [GSI % "new"] and part["left_out"] == [GSI % "new"]
+    row = dict(url=GSI % "bad", bytes=10, sha256="b" * 64, member="bad.tif", bbox=[-9.0, 53.0, -8.0, 54.0])
+    with pytest.raises(ValueError, match="in no part"):     # the rejected one needs no part, the other still does
+        P.merge(plist, [dict(rows=[row], left_out=[])])
+    keep = dict(url=GSI % "new", bytes=10, sha256="a" * 64, member="new.tif", bbox=[-9.0, 53.0, -8.0, 54.0])
+    assert [r["url"] for r in P.merge(plist, [dict(rows=[keep, row], left_out=[])])["files"]] == [GSI % "new"]
+
+
+def test_the_committed_infomar_list_rejects_the_three_lidar_grids_that_are_not_lat():
+    ie = P.load_list(os.path.join(ROOT, "tools", "bathy", "prep_infomar.json"))
+    assert {r["name"] for r in ie["rejected"]} == {"Li_10_7", "Li_10_9", "Li_05_1"}
+    m = M.load(os.path.join(ROOT, "tools", "bathy", "mirror_infomar.json"))
+    assert not {f.get("name") for f in m["files"]} & {"Li_10_7", "Li_10_9", "Li_05_1"} and len(m["files"]) == 210

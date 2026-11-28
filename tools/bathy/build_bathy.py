@@ -1596,10 +1596,11 @@ def licence_text(reg):
     lines = ["Bathymetry tiles of allshoresurf.com, region %s." % reg["name"], "",
              "Depths are approximate and not for navigation. Built from the sources below by Allshore Surf:",
              "resampled to the web map's tile grid, land and water not joined to the sea removed, values",
-             "quantised (1 cm to 400 m, 0.1 m to 2,500 m, 2.5 m deeper). Depth below the source's datum.", ""]
+             "quantised (1 cm to 400 m, 0.1 m to 2,500 m, 2.5 m deeper). Depths below the datum each source's line",
+             "names: its own datum converted to mean sea level where the line says so.", ""]
     for s in reg["srcs"]:
         lines += ["- %s (%s), %s; vertical datum %s. %s. Licence: %s." % (
-            s["name"], s["year"], "%d m grid" % s["res_m"], s["datum"], s["credit"], s["licence"])]
+            s["name"], s["year"], s.get("res_text") or "%d m grid" % s["res_m"], s["datum"], s["credit"], s["licence"])]
     if any(s.get("fill") for s in reg["srcs"]):
         lines += ["- Near the lidar's edge the depth blends from the lidar to the grid beneath it (marked blended): "
                   "within %d pixels at the survey's edge, narrower round small gaps." % S.FEATHER_PX]
@@ -1642,7 +1643,8 @@ def licence_text(reg):
         lines += ["- This data product was created by EMODnet: EMODnet's mean-sea-level version of the DTM 2024 tiles, "
                   "cut to the site's boxes (static/bathy-src/emodnet-dtm-2024/)."]
     if keys & {"litto3d-naq", "litto3d-fin"}:
-        lines += ["- Litto3D (Shom - IGN), Licence Ouverte 2.0: the packs' 1-m DEM, kept under static/bathy-src/; heights "
+        lines += ["- Litto3D (Shom - IGN), Licence Ouverte 2.0: the packs' 1-m DEM tiles reaching +6 m IGN69 or lower (the "
+                  "rest is dry land), kept under static/bathy-src/; heights "
                   "above IGN69 converted to mean sea level with a grid from Shom's References Altimetriques Maritimes "
                   "(Shom, 2025, doi:10.17183/MAREE_COURANTS_RAM)."]
     if "infomar" in keys:

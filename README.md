@@ -1752,7 +1752,7 @@ seeded from the GSHHG land file, `reach` 0.3 degrees, water's edge from `eu_mhhw
 |---|---|---|---|---|
 | `eu-atlantic-n`, `eu-atlantic-s` | EMODnet Digital Bathymetry DTM 2024, ~115 m | 11 (deeper than 200 m: 9) | EMODnet's own MSL version (GTSM) | 5 |
 | `fr-naq`, `fr-finistere` | Litto3D (Shom - IGN), 1 m: Nouvelle-Aquitaine 2020-22, Finistere 2011-13 | 17 (deeper than 30 m: 15) | IGN69 less `fr_msl_ign69.tif` (83 Shom RAM ports) | 20 |
-| `ie-n`, `ie-s` (split at 53.3 N) | INFOMAR inshore surveys, 2-5 m, newest first | 16 (deeper than 30 m: 14) | LAT less `ie_msl_lat.tif` (EOT20 + 9 Irish gauges) | 20 |
+| `ie-n`, `ie-s` (split at 53.15 N) | INFOMAR inshore surveys, 1-11 m (mostly 2 and 5), newest first | 16 (deeper than 30 m: 14) | LAT less `ie_msl_lat.tif` (EOT20 + 9 Irish gauges) | 20 |
 
 - **Prepared once, then mirrored** (`tools/bathy/bathy_prep.py`, the `prep_*.json` lists). The publishers' packages are
   too big for every build (Litto3D Nouvelle-Aquitaine: 324 7z packs, 219 GB, mostly point clouds; INFOMAR grids up to
@@ -1762,13 +1762,27 @@ seeded from the GSHHG land file, `reach` 0.3 degrees, water's edge from `eu_mhhw
   in another UTM zone or lon/lat warped to UTM 29N); EMODnet's MSL ASCII tiles cut to the two Atlantic boxes. Values
   are unchanged. `bathy_prep.py merge` joins the parts' rows into the committed `mirror_*.json` the builder reads as
   kind `tilezip` (in the prep list's order: for INFOMAR the newest survey wins where surveys overlap). The zips are
-  written with a fixed date, so a part run again finds its keys already there. INFOMAR's zips are Deflate64: the prep
-  uses 7-Zip when installed (the runners have it), else `zipfile-deflate64`.
+  written with a fixed date and as "Unix", so a part run again finds its keys already there. INFOMAR's zips are
+  Deflate64: the prep uses 7-Zip when installed (the runners have it), else `zipfile-deflate64`.
+- **Mirrored 2026-11-28** (runs 46090377364 and 46169854175): EMODnet 9 box cuts (0.40 GB), Litto3D Finistere 264 packs
+  (5.79 GB), Nouvelle-Aquitaine 308 packs (8.70 GB), INFOMAR 213 surveys (3.90 GB; 69 hold nothing within 45 m of LAT).
+  `prep_infomar.json` keeps two records apart from its archives: `gone`, six links INFOMAR's own index still names that
+  GSI's server answers 404 for (Greystones, Wexford, Drogheda, Lough Foyle; HEAD-checked 2026-11-28), and `rejected`,
+  three lidar grids whose values are not heights above LAT (Lough Swilly 2010: 86 % exactly 0.0; Mulroy Bay 2010: +44
+  to +70 m, ellipsoid heights; Lough Swilly 2005: 2.15 m below the 2014 multibeam throughout, Malin Head's MSL above
+  LAT). The prep now stops on a grid mostly 0.0 or with a median over +20 m. The builder reads 210 Irish surveys.
+- **Older Irish surveys.** INFOMAR's metadata calls Celtic Voyager surveys before March 2011 "on average 0.54 m deeper"
+  than the later VORF-levelled ones. Measured against the newer surveys where they overlap (median of the differences),
+  the four it names read 0.08-0.38 m deeper and most surveys before 2012 within 0.3 m, so none is shifted: the newest
+  survey wins where they overlap and an older one only fills its gaps.
 - **The datum grids** (`tools/bathy/build_tide_grids.py --area eu`, laptop only, from `eu_datum_stations.json`): MHHW
   above MSL from EOT20 at the model's coastal cells near a European region, corrected at 121 tide gauges (MHHW from
   their TICON-4 constants; 16 estuary / harbour gauges more than 0.15 m off the model left out); MSL above LAT the same
   way, corrected at 9 Irish gauges (Marine Institute); MSL in IGN69 by inverse distance from 83 Shom RAM ports (river
-  ports, ties before 1980 and 11 ports more than 0.15 m off their neighbours left out).
+  ports, ties before 1980 and 11 ports more than 0.15 m off their neighbours left out). EOT20 counts the Corrib at Galway
+  (M2 1.2 cm) and a loch north of Kintyre as ocean: a computed cell under a quarter of the MHHW round it is not used, so
+  inner Galway Bay reads MSL 2.9-3.0 m above LAT (the Galway gauge: 3.0) and MHHW 1.6 m, not 0.2 and 0.09 (G82). Under
+  the surveys MSL is 0.6-3.2 m above LAT (smallest by Arklow) and 0.31-0.59 m above IGN69.
 - **Not covered:** England (the Environment Agency's SurfZone DEM has no seabed at Fistral or Croyde), Wales, Scotland's
   surf coasts, Spain, Portugal (DGT's 2 m coastal lidar asked for on 2026-11-27), and the Irish beaches INFOMAR does not
   reach close inshore (Lahinch; Bundoran, Mullaghmore, Easkey and Rossnowlagh start 0.5-1.5 km out): those keep

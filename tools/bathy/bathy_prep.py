@@ -96,6 +96,15 @@ def load_list(path):
             raise ValueError("each gone entry needs a url and a checked date (YYYY-MM-DD): %r" % (g,))
         if g["url"] in seen:
             raise ValueError("%s: listed both as an archive and as gone" % g["url"])
+    # Archives the publisher serves but whose values are not what the list says (checked against the newer surveys
+    # and the gauges): named with the reason, never downloaded or built.
+    rejected = p.get("rejected", [])
+    if not isinstance(rejected, list):
+        raise ValueError("rejected must be a list")
+    names = {f.get("name") for f in files}
+    for r in rejected:
+        if not isinstance(r, dict) or not str(r.get("reason", "")).strip() or r.get("name") not in names:
+            raise ValueError("each rejected entry needs the name of a listed archive and a reason: %r" % (r,))
     if p["kind"] == "litto3d" and not isinstance(p.get("low_m"), (int, float)):
         raise ValueError("a litto3d list needs low_m (IGN69 metres)")
     if p["kind"] == "infomar" and not isinstance(p.get("deep_m"), (int, float)):
@@ -182,6 +191,7 @@ def zip_one(tif, zpath):
     info = zipfile.ZipInfo(member, date_time=(1980, 1, 1, 0, 0, 0))
     info.compress_type = zipfile.ZIP_STORED
     info.external_attr = 0o644 << 16
+    info.create_system = 3          # "Unix" on every machine (Windows would write 0): the same bytes on the laptop
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_STORED, allowZip64=True) as z, open(tif, "rb") as fi, \
             z.open(info, "w", force_zip64=os.path.getsize(tif) > 2 ** 31) as fo:
         shutil.copyfileobj(fi, fo, CHUNK)
@@ -446,7 +456,7 @@ def prep_infomar(arc, work, plist, stem, log=print):
                 tif = os.path.join(work, stem + ".tif")
                 write_tif(tif, a, t2, plist["crs"], nd_out)
                 log("  %s: warped from %s, %d x %d px" % (stem, d.crs.to_string(), a.shape[1], a.shape[0]))
-                return check_fit(tif, plist)
+                return check_fit(sane_survey(tif, stem), plist)
             win = keep_window(d, keep)
             rect = cut_rect(plist)
             if win is not None and rect is not None:
@@ -472,7 +482,7 @@ def prep_infomar(arc, work, plist, stem, log=print):
                 if levels:
                     o.build_overviews(levels, Resampling.average)
             log("  %s: %d x %d px kept of %d x %d" % (stem, c1 - c0, r1 - r0, d.width, d.height))
-            return check_fit(tif, plist)
+            return check_fit(sane_survey(tif, stem), plist)
     finally:
         os.remove(src)
 
@@ -510,6 +520,27 @@ def prep_emodnet(arc, work, plist, stem, log=print):
     return out
 
 
+SURVEY_ZERO_SHARE = 0.5   # more of a survey's kept pixels than this exactly 0.0: a fill value the file does not declare
+SURVEY_HIGH_M = 20.0      # a survey whose kept pixels' median is higher than this above LAT is not in LAT (ellipsoid)
+
+
+def sane_survey(tif, stem):
+    """Refuses a prepared INFOMAR grid whose values cannot be heights above LAT (G82: Lough Swilly 2010, 86 % of it
+    0.0; Mulroy Bay 2010, +44 to +70 m: ellipsoid heights). The list names such a survey under "rejected"."""
+    import rasterio
+    with rasterio.open(tif) as d:
+        k = max(1, max(d.width, d.height) // 512)
+        a = d.read(1, out_shape=(max(1, d.height // k), max(1, d.width // k)))
+        a = a[(a != d.nodata) & np.isfinite(a)]
+    if a.size and (a == 0).mean() > SURVEY_ZERO_SHARE:
+        raise ValueError("%s: %.0f %% of the kept pixels are exactly 0: an undeclared fill value (name it under "
+                         "rejected)" % (stem, 100 * (a == 0).mean()))
+    if a.size and float(np.median(a)) > SURVEY_HIGH_M:
+        raise ValueError("%s: the kept pixels' median is %+.1f m: not heights above LAT (name it under rejected)"
+                         % (stem, float(np.median(a))))
+    return tif
+
+
 PREP = {"litto3d": prep_litto3d, "infomar": prep_infomar, "emodnet": prep_emodnet}
 
 
@@ -526,6 +557,8 @@ def run(plist, part, work, store=None, limit=None, log=print, names=None):
         files = [f for f in plist["files"] if f.get("name") in names]
         if len(files) != len(set(names)):
             raise ValueError("names not in the list: %s" % sorted(set(names) - {f.get("name") for f in files}))
+    rejected = {r["name"] for r in plist.get("rejected", ())}
+    files = [f for f in files if f.get("name") not in rejected]
     if limit:
         files = files[:limit]
     have = set(store.list_keys("%s/%s/" % (M.PREFIX, plist["set"]))) if store else set()
@@ -567,15 +600,20 @@ def run(plist, part, work, store=None, limit=None, log=print, names=None):
 
 def merge(plist, parts, order=None):
     """The builder's manifest from the parts' rows, in the prep list's order (INFOMAR: newest survey first)."""
-    rows = [r for p in parts for r in p["rows"]]
+    rejected = {f["url"] for f in plist["files"] if f.get("name") in {r["name"] for r in plist.get("rejected", ())}}
+    rows = [r for p in parts for r in p["rows"] if r["url"] not in rejected]
     pos = {f["url"]: i for i, f in enumerate(plist["files"])}
+    stale = sorted({r["url"] for r in rows} - set(pos))
+    if stale:
+        raise ValueError("%d part row(s) name archives the list no longer has, e.g. %s" % (len(stale), stale[0]))
     rows.sort(key=lambda r: (pos[r["url"]], r["member"]))
-    seen = set()
+    seen, seen_member = set(), set()
     for r in rows:
-        if r["sha256"] in seen:
+        if r["sha256"] in seen or (r["url"], r["member"]) in seen_member:
             raise ValueError("%s: the same prepared archive twice" % r["url"])
         seen.add(r["sha256"])
-    want = {f["url"] for f in plist["files"]}
+        seen_member.add((r["url"], r["member"]))
+    want = {f["url"] for f in plist["files"]} - rejected
     done = {r["url"] for r in rows} | {u for p in parts for u in p.get("left_out", ())}
     if want - done:
         raise ValueError("%d archives of the list are in no part, e.g. %s" % (len(want - done), sorted(want - done)[0]))

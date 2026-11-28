@@ -597,14 +597,18 @@ for _name in ("nz-north", "nz-central", "nz-south"):
 # (LAT surface from Deltares' GTSM; the "msl" ESRI ASCII tiles), is the base under the national surveys: Portugal to
 # Shetland, zooms 8-11 (deeper than 200 m: 9). Litto3D (Shom - IGN, 1 m land-sea lidar, IGN69 heights, Lambert-93):
 # Nouvelle-Aquitaine 2020-2022 and Finistere 2011-2013, mean sea level from the committed grid of MSL in IGN69 (83 Shom
-# RAM ports, +0.30 .. +0.55 m). INFOMAR (Geological Survey Ireland & Marine Institute, 2-5 m multibeam and lidar grids,
+# RAM ports, +0.31 .. +0.59 m). INFOMAR (Geological Survey Ireland & Marine Institute, 1-11 m multibeam and lidar grids,
 # heights above Lowest Astronomical Tide via the UKHO VORF model): mean sea level from the committed grid of MSL above
-# LAT (EOT20 corrected at 9 Irish gauges, 1.9-3.0 m). The water's edge everywhere: the committed EOT20 grid of MHHW
-# above MSL corrected at 121 tide gauges (eu_mhhw_msl.tif, tools/bathy/build_tide_grids.py --area eu).
+# LAT (EOT20 corrected at 9 Irish gauges, 0.6-3.2 m under the surveys). The water's edge everywhere: the committed EOT20
+# grid of MHHW above MSL corrected at 121 tide gauges (eu_mhhw_msl.tif, tools/bathy/build_tide_grids.py --area eu).
+# INFOMAR's metadata calls Celtic Voyager surveys before March 2011 "on average 0.54 m deeper" than the VORF-levelled
+# ones; measured against the newer surveys where they overlap (G82, 2026-11-28) the four it names read 0.08-0.38 m
+# deeper and most older surveys within 0.3 m, so none is shifted (newest first: an older survey fills gaps only).
+# Three older lidar grids that are not LAT heights are left out (prep_infomar.json "rejected").
 EU_LITTO = dict(kind="tilezip", id=1, zmax=17, res_m=1, offset=0.0, clip=True, nodata=-99999.0, deep=(30.0, 15),
                 survey_fade=True,
                 geoid="fr_msl_ign69", crs="EPSG:2154", licence="Licence Ouverte 2.0 (Etalab)", short="Litto3D",
-                datum="IGN69 to mean sea level: grid from 83 Shom RAM ports (+0.30 to +0.55 m)")
+                datum="IGN69 to mean sea level: grid from 83 Shom RAM ports (+0.31 to +0.59 m)")
 SOURCES.update({
     "emodnet-dtm24": dict(kind="tilezip", id=1, zmax=11, res_m=115, offset=0.0, clip=True, nodata=9999.0,
                           deep=(200.0, 9), crs="EPSG:4326", mirror="mirror_emodnet.json", year="2024",
@@ -618,11 +622,11 @@ SOURCES.update({
                                "doi:10.17183/LITTO3D_NAQ_2020_2022, Licence Ouverte 2.0"),
     "litto3d-fin": dict(EU_LITTO, mirror="mirror_litto3d_fin.json", year="2011-2013", name="Litto3D Finistere",
                         credit="Shom - IGN, 2014. Litto3D Finistere (surveys 2011-2013), Licence Ouverte 2.0"),
-    "infomar": dict(kind="tilezip", id=1, zmax=16, res_m=2, offset=0.0, clip=True, nodata=-9999.0, deep=(30.0, 14),
+    "infomar": dict(kind="tilezip", id=1, zmax=16, res_m=2, res_text="1-11 m grids", offset=0.0, clip=True, nodata=-9999.0, deep=(30.0, 14),
                     geoid="ie_msl_lat", crs="EPSG:32629", mirror="mirror_infomar.json", year="2002-2026",
                     name="INFOMAR surveys", short="INFOMAR", licence="CC BY 4.0",
                     datum="Lowest Astronomical Tide to mean sea level: EOT20 grid corrected at 9 Irish gauges "
-                          "(1.9 to 3.0 m)",
+                          "(0.6 to 3.2 m)",
                     credit="Contains Irish Public Sector Data (Geological Survey Ireland & Marine Institute) licensed "
                            "under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence"),
 })
@@ -633,9 +637,10 @@ EU_BOXES = {
     # Litto3D: Nouvelle-Aquitaine (Charente-Maritime to the Spanish border) and Finistere
     "fr-naq": ((-1.85, 43.28, -0.85, 46.35), ["litto3d-naq"], 20),
     "fr-finistere": ((-5.2, 47.65, -3.5, 48.8), ["litto3d-fin"], 20),
-    # INFOMAR's inshore surveys round Ireland, split at 53.3 N
-    "ie-n": ((-11.0, 53.3, -5.0, 55.6), ["infomar"], 20),
-    "ie-s": ((-11.0, 51.2, -5.0, 53.3), ["infomar"], 20),
+    # INFOMAR's inshore surveys round Ireland, split at 53.15 N: every committed survey then lies inside one box grown
+    # by its reach (CV10_01, 52.89-53.90 N off Wicklow and Dublin, fits neither box when split at 53.3; G82 F1)
+    "ie-n": ((-11.0, 53.15, -5.0, 55.6), ["infomar"], 20),
+    "ie-s": ((-11.0, 51.2, -5.0, 53.15), ["infomar"], 20),
 }
 for _name, (_box, _srcs, _prio) in EU_BOXES.items():
     REGIONS[_name] = dict(box=_box, sources=list(_srcs), mhhw="grid:eu", zmin=8, prio=_prio, cut=True, seed="sea",
@@ -657,8 +662,8 @@ DATUM_GRIDS = {      # file name -> sha256 (built 2026-11-16 from tools/bathy/us
     "nz_mhhw_msl.tif": "2d345eb9ca36f8b2a2f9fbf033010449a52615b2a08172899dcc331643eaac9e",
     # Europe (plan section 111b, built 2026-11-27 by tools/bathy/build_tide_grids.py --area eu from
     # eu_datum_stations.json and EOT20): MHHW above MSL, MSL above LAT (Ireland), MSL in IGN69 (France)
-    "eu_mhhw_msl.tif": "740eba19a1d9d29143f6bf560fa06582663063562376ed8391bcc600770fe5e6",
-    "ie_msl_lat.tif": "b767b695ce35089535599dfca871da89758e5340f69f871a6af7e43dc1c8eb62",
+    "eu_mhhw_msl.tif": "710942b232e1834f0b564add26e9498ec10048953d25153c914cb7400815c355",
+    "ie_msl_lat.tif": "85e07df0757c57eedb357b970e17ac001a245a1ddf1ac885b92c628f5363425f",
     "fr_msl_ign69.tif": "472411ac4af46e74162631a028dba725fe2ece2b44d67f261ae95561abedee7e",
 }
 MHHW_GRID = os.path.join(DATUM_DIR, "us_mhhw_msl.tif")

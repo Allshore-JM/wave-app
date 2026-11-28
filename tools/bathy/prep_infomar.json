@@ -3720,5 +3720,19 @@
    "status": 404,
    "checked": "2026-11-28"
   }
+ ],
+ "rejected": [
+  {
+   "name": "Li_10_7",
+   "reason": "Lough Swilly lidar 2010: 86 % of its pixels exactly 0.0 (an undeclared fill), 13 m above the 2014 multibeam where they meet (checked 2026-11-28, G82)"
+  },
+  {
+   "name": "Li_10_9",
+   "reason": "Mulroy Bay lidar 2010: every value +44 to +70 m, ellipsoid heights rather than LAT (checked 2026-11-28, G82)"
+  },
+  {
+   "name": "Li_05_1",
+   "reason": "Lough Swilly lidar 2005: 2.15 m below the 2014 multibeam throughout their overlap (MAD 0.25 m), Malin Head's MSL above LAT (2.126 m): heights above the land datum, not LAT (checked 2026-11-28, G82)"
+  }
  ]
 }

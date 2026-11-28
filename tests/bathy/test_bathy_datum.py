@@ -335,3 +335,46 @@ def test_every_grid_datum_region_s_blocks_lie_inside_the_datum_grids():
             lon, lat = tr.transform([b[0], b[2]], [b[1], b[3]])
             assert w0 + m <= min(lon) and max(lon) <= e0 - m, (name, key, lon)
             assert s0 + m <= min(lat) and max(lat) <= n0 - m, (name, key, lat)
+
+
+def test_the_european_grids_agree_with_their_stations_where_the_surveys_are():
+    """G82 F9: the three European grids were pinned by hash and extent only. At every gauge inside a national survey
+    region (France; Ireland, its coast only: the Irish boxes reach Portpatrick in Scotland, 0.28 m off, where no Irish
+    survey is) the grid cell holds the station's value within 0.15 m (MSL in IGN69: 0.08 m)."""
+    import json
+    import rasterio
+    st = json.load(open(os.path.join(S.DATUM_DIR, "eu_datum_stations.json"), encoding="utf-8"))
+    boxes = [S.REGIONS[n]["box"] for n in ("fr-naq", "fr-finistere")] + [
+        (w, s, -5.4, n) for (w, s, e, n) in (S.REGIONS["ie-n"]["box"], S.REGIONS["ie-s"]["box"])]
+    checked = 0
+    for grid, group, key, tol in (("eu_mhhw_msl.tif", "gauges_mhhw", "mhhw_msl", 0.15),
+                                  ("ie_msl_lat.tif", "ie_msl_lat", "msl_lat", 0.15),
+                                  ("fr_msl_ign69.tif", "fr_msl_ign69", "msl_ign69", 0.08)):
+        with rasterio.open(os.path.join(S.DATUM_DIR, grid)) as d:
+            a = d.read(1)
+            for name, v in st[group]["stations"].items():
+                if not any(w <= v["lon"] <= e and s <= v["lat"] <= n for w, s, e, n in boxes):
+                    continue
+                r, c = d.index(v["lon"], v["lat"])
+                assert abs(float(a[r, c]) - v[key]) <= tol, (grid, name, float(a[r, c]), v[key])
+                checked += 1
+    assert checked >= 60
+
+
+def test_the_european_grids_lend_no_lake_s_tide_to_galway_bay():
+    """G82: EOT20 counts the Corrib (M2 1.2 cm) as ocean, and inner Galway Bay took its near-zero tide: MSL 0.2 m above
+    LAT (the Galway gauge: 3.0) and MHHW 0.09 m. Such cells are left out (build_tide_grids.lake_cells)."""
+    import rasterio
+    import build_tide_grids as TG
+    for grid, lo in (("ie_msl_lat.tif", 2.6), ("eu_mhhw_msl.tif", 1.4)):
+        with rasterio.open(os.path.join(S.DATUM_DIR, grid)) as d:
+            a = d.read(1)
+            for lon, lat in ((-9.06, 53.31), (-9.19, 53.19), (-9.06, 53.06), (-9.31, 53.44)):
+                r, c = d.index(lon, lat)
+                assert float(a[r, c]) >= lo, (grid, lon, lat, float(a[r, c]))
+    v = np.full((9, 9), 1.5)
+    v[:4, :] = np.array([0.1, 0.3, 0.6, 1.0])[:, None]    # an amphidrome (Islay: 0.27 m), its tide growing away: kept
+    v[6, 6] = 0.05                                        # a lake among real tides: left out
+    have = np.ones_like(v, bool)
+    lakes = TG.lake_cells(v, have)
+    assert lakes[6, 6] and lakes.sum() == 1

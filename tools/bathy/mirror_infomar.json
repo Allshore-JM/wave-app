@@ -2480,21 +2480,6 @@
    "survey": "Li_10"
   },
   {
-   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_LoughSwilly_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
-   "bytes": 6219361,
-   "sha256": "ebe8df545052959d1e3380144f7fa9a44fdf73ab0d4df4f90874e012b6fec894",
-   "member": "Li_10_7.tif",
-   "bbox": [
-    -7.6814,
-    54.9754,
-    -7.4269,
-    55.2949
-   ],
-   "name": "Li_10_7",
-   "year": 2010,
-   "survey": "Li_10"
-  },
-  {
    "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_ManninBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
    "bytes": 4167887,
    "sha256": "4921f5141d34b32b2466017b507fb56d53eb102113bdb6af60ea415e80e3ac37",
@@ -2506,21 +2491,6 @@
     53.5044
    ],
    "name": "Li_10_8",
-   "year": 2010,
-   "survey": "Li_10"
-  },
-  {
-   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_MulroyBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
-   "bytes": 2184133,
-   "sha256": "0b8a6f3e08a33273111ad3d2f12065adf13205dfdd297a90905dbb11cd7b3ddc",
-   "member": "Li_10_9.tif",
-   "bbox": [
-    -7.7353,
-    55.0906,
-    -7.6582,
-    55.2557
-   ],
-   "name": "Li_10_9",
    "year": 2010,
    "survey": "Li_10"
   },
@@ -3033,21 +3003,6 @@
    "name": "CV05_02_1",
    "year": 2005,
    "survey": "CV05_02"
-  },
-  {
-   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2005/Li_05/BY_LiDAR_2005_MulroyBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
-   "bytes": 3826055,
-   "sha256": "776a861d02e11b2b16236b96c260fbf82d59db76b5f57e95d6c7333a017e8696",
-   "member": "Li_05_1.tif",
-   "bbox": [
-    -7.8264,
-    55.1581,
-    -7.6916,
-    55.2723
-   ],
-   "name": "Li_05_1",
-   "year": 2005,
-   "survey": "Li_05"
   },
   {
    "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2004/CE04_01/BY_CE04_01_KerryHead_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",

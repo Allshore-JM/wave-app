@@ -29,6 +29,11 @@ Europe (--area eu, plan section 111b) writes three grids on one 1/8-degree box (
   ie_msl_lat.tif        mean sea level above Lowest Astronomical Tide (the INFOMAR surveys' datum; the builder's `geoid`
                         rule): EOT20's 19-year lowest hour below its mean, corrected at 9 Irish gauges (published values).
   fr_msl_ign69.tif      mean sea level's height in IGN69 (Litto3D's datum): inverse distance from 83 Shom RAM ports.
+
+EOT20 counts a few lakes and rivers as ocean (the Corrib at Galway, M2 1.2 cm beside 146 cm in Galway Bay): a computed
+cell whose MHHW is under LAKE_RATIO of the median of the computed cells round it (5 x 5) is not used for either EOT20
+field, so it never lends its near-zero tide to the coast round it (G82: inner Galway Bay read MSL 0.2 m above LAT, not
+3.0, and MHHW 0.09 m, not 1.6).
 """
 import argparse
 import json
@@ -131,6 +136,22 @@ def model_coast(model_dir, lat, lon, ocean_cells, land_cells):
     ri = np.clip(np.round((lat - mlat[0]) / (mlat[1] - mlat[0])).astype(int), 0, mlat.size - 1)
     ci = np.round((np.mod(lon, 360.0) - mlon[0]) / (mlon[1] - mlon[0])).astype(int) % mlon.size
     return near[np.ix_(ri, ci)]
+
+
+LAKE_RATIO = 0.25        # a computed cell with less than this share of its neighbours' MHHW is a lake or river ...
+LAKE_NEIGHBOURS_M = 0.3  # ... where the neighbours have a real tide (an amphidrome's small tides stay)
+
+
+def lake_cells(values, have):
+    """bool (rows, cols): computed cells (`have`) whose value (EOT20's MHHW - MSL) is under LAKE_RATIO of the median of
+    the computed cells in the 5 x 5 round them, that median over LAKE_NEIGHBOURS_M."""
+    import warnings
+    from scipy import ndimage
+    v = np.where(have, values, np.nan)
+    with warnings.catch_warnings(), np.errstate(all="ignore"):
+        warnings.simplefilter("ignore", RuntimeWarning)
+        med = ndimage.generic_filter(v, np.nanmedian, size=5, mode="constant", cval=np.nan)
+        return have & np.isfinite(med) & (med > LAKE_NEIGHBOURS_M) & (v < LAKE_RATIO * med)
 
 
 def nearest_fill(values, have):
@@ -275,8 +296,12 @@ def main_eu(a):
             np.savez(a.cache, want=want, values=cached[0], low=cached[1])
     m1, m2 = np.full(glat.shape, np.nan), np.full(glat.shape, np.nan)
     m1[want], m2[want] = cached
-    mhhw = nearest_fill(m1, want) + G.idw(glat, glon, hlat, hlon, hdiff).reshape(glat.shape)
-    msl_lat = nearest_fill(m2, want) + G.idw(glat, glon, ilat, ilon, idiff).reshape(glat.shape)
+    lakes = lake_cells(m1, want)
+    for y, x in np.argwhere(lakes):
+        print("  not used (a lake or river in EOT20): %.3f E %.3f N" % (lon[x], lat[y]), flush=True)
+    have = want & ~lakes
+    mhhw = nearest_fill(m1, have) + G.idw(glat, glon, hlat, hlon, hdiff).reshape(glat.shape)
+    msl_lat = nearest_fill(m2, have) + G.idw(glat, glon, ilat, ilon, idiff).reshape(glat.shape)
     fr = G.idw(glat, glon, flat, flon, fval).reshape(glat.shape)
     for field, v in (("mhhw", mhhw), ("msl_lat", msl_lat), ("fr_msl", fr)):
         sane_write(cfg, field, v)

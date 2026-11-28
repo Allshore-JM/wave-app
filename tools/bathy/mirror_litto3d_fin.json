@@ -1,0 +1,3440 @@
+{
+ "set": "litto3d-fin-2014",
+ "credit": "Shom - IGN, 2014. Litto3D Finistere (surveys 2011-2013)",
+ "licence": "Licence Ouverte 2.0 (Etalab), https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+ "derived": "each Shom pack's 1-m DEM tiles (MNT1m, Lambert-93, IGN69 heights) holding a value at or below +6 m IGN69, mosaicked into one GeoTIFF per pack (DEFLATE, overviews 4 and 16); the point clouds, the 5-m DEM and the masks are left out. Values unchanged.",
+ "files": [
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0085_6835/file/0085_6835.7z",
+   "bytes": 16953783,
+   "sha256": "4b5dd04565f35648f6f9683f5ea287d66e22d53cb6f1c4b78691c942041d17ff",
+   "member": "0085_6835.tif",
+   "bbox": [
+    -5.3128,
+    48.2785,
+    -5.2376,
+    48.3289
+   ],
+   "name": "0085_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0085_6840/file/0085_6840.7z",
+   "bytes": 13780708,
+   "sha256": "64fccdd6141c9cc25317b0a9b75133fd8f1de0298803eb03ba9430be18c601ff",
+   "member": "0085_6840.tif",
+   "bbox": [
+    -5.3064,
+    48.3242,
+    -5.2447,
+    48.3737
+   ],
+   "name": "0085_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0085_6845/file/0085_6845.7z",
+   "bytes": 29414,
+   "sha256": "a79f240cf1cd6ba8027b013afc15b40809fabed75bd65ba78df3c8729f32d46c",
+   "member": "0085_6845.tif",
+   "bbox": [
+    -5.281,
+    48.3708,
+    -5.2651,
+    48.3817
+   ],
+   "name": "0085_6845"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0090_6835/file/0090_6835.7z",
+   "bytes": 7566777,
+   "sha256": "7b90ab2aa3321282233c9e25b97f9efe24b55d7802a4fae2da0b9c4a5495e0e7",
+   "member": "0090_6835.tif",
+   "bbox": [
+    -5.2457,
+    48.2832,
+    -5.184,
+    48.3327
+   ],
+   "name": "0090_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0090_6840/file/0090_6840.7z",
+   "bytes": 5087378,
+   "sha256": "7335837f8205f965be532ec547879b0516aaa2e7e6050f02053c9ae2159de9ec",
+   "member": "0090_6840.tif",
+   "bbox": [
+    -5.2513,
+    48.3279,
+    -5.2044,
+    48.3675
+   ],
+   "name": "0090_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0090_6845/file/0090_6845.7z",
+   "bytes": 2983562,
+   "sha256": "e1e2540f8fea0d7950bb36a78aa24281240b9b6cc95c1826ea650735fa162b18",
+   "member": "0090_6845.tif",
+   "bbox": [
+    -5.2194,
+    48.3755,
+    -5.1846,
+    48.4231
+   ],
+   "name": "0090_6845"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0095_6805/file/0095_6805.7z",
+   "bytes": 726119,
+   "sha256": "d124c3dfe41c88703b1919ba9a7ef39245063402b846f58d569b2479a2be86ee",
+   "member": "0095_6805.tif",
+   "bbox": [
+    -5.0955,
+    48.04,
+    -5.0651,
+    48.0608
+   ],
+   "name": "0095_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0095_6840/file/0095_6840.7z",
+   "bytes": 6300724,
+   "sha256": "00725999ea31899853c22c7ededfb562bfd7c49c65474e4b1a71ab4398ee8271",
+   "member": "0095_6840.tif",
+   "bbox": [
+    -5.1856,
+    48.3505,
+    -5.1132,
+    48.383
+   ],
+   "name": "0095_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0095_6845/file/0095_6845.7z",
+   "bytes": 34456881,
+   "sha256": "7098c1f2ab76f3af4548552f9391555685b8c4da38cbcf8c27f032b65fc2e9b5",
+   "member": "0095_6845.tif",
+   "bbox": [
+    -5.1925,
+    48.3773,
+    -5.1174,
+    48.4277
+   ],
+   "name": "0095_6845"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0095_6850/file/0095_6850.7z",
+   "bytes": 15669629,
+   "sha256": "6c1dd19c44c46e93123b889c42c9b5a1b782e9b09261698415d9f57543751463",
+   "member": "0095_6850.tif",
+   "bbox": [
+    -5.1996,
+    48.4221,
+    -5.1243,
+    48.4725
+   ],
+   "name": "0095_6850"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0095_6855/file/0095_6855.7z",
+   "bytes": 128381,
+   "sha256": "2ca07d64fb0e0719e44a5f8a1b3733bd78bcc3218ed21c40cac53f58f4315823",
+   "member": "0095_6855.tif",
+   "bbox": [
+    -5.1471,
+    48.4705,
+    -5.1313,
+    48.4814
+   ],
+   "name": "0095_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0100_6805/file/0100_6805.7z",
+   "bytes": 10892949,
+   "sha256": "47b0786b087df9f333625f27b76c036c6af60315d12c256c858a7c1a353c4ea1",
+   "member": "0100_6805.tif",
+   "bbox": [
+    -5.0688,
+    48.0329,
+    -4.9969,
+    48.0653
+   ],
+   "name": "0100_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0100_6840/file/0100_6840.7z",
+   "bytes": 11287110,
+   "sha256": "1b565d47052b5343cb4231f1f6962d7d4887b680593f1cd84b91ede1605415d7",
+   "member": "0100_6840.tif",
+   "bbox": [
+    -5.1184,
+    48.3641,
+    -5.0475,
+    48.3876
+   ],
+   "name": "0100_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0100_6845/file/0100_6845.7z",
+   "bytes": 42886512,
+   "sha256": "ac3c3fca96d6b9e7cbe12acb9bb266f19307dfa5e5811e5647b34893263500ea",
+   "member": "0100_6845.tif",
+   "bbox": [
+    -5.1253,
+    48.382,
+    -5.0502,
+    48.4323
+   ],
+   "name": "0100_6845"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0100_6850/file/0100_6850.7z",
+   "bytes": 45674629,
+   "sha256": "4b9fcbfc2b7ec6f8b0d03a88e0c7725d31bcdaa2272a7fcaae0039abb29dbe91",
+   "member": "0100_6850.tif",
+   "bbox": [
+    -5.1323,
+    48.4267,
+    -5.0571,
+    48.4771
+   ],
+   "name": "0100_6850"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0100_6855/file/0100_6855.7z",
+   "bytes": 8874334,
+   "sha256": "ef82466e65b21cb66054a97fb83e3ae19f0b322574bf26b5666485644bdd2e7b",
+   "member": "0100_6855.tif",
+   "bbox": [
+    -5.1351,
+    48.4715,
+    -5.064,
+    48.495
+   ],
+   "name": "0100_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0105_6800/file/0105_6800.7z",
+   "bytes": 740915,
+   "sha256": "13df5aac0ae6fbc90ab95a166aea5605a4bd1a0bb38c155a62a082b2a135b240",
+   "member": "0105_6800.tif",
+   "bbox": [
+    -4.9565,
+    48.0133,
+    -4.9262,
+    48.0341
+   ],
+   "name": "0105_6800"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0105_6805/file/0105_6805.7z",
+   "bytes": 24616896,
+   "sha256": "71a443c1e70384e0d3af7811b4858b24962fb206a8a7b09c4ab0ff7699b965da",
+   "member": "0105_6805.tif",
+   "bbox": [
+    -5.002,
+    48.0285,
+    -4.9288,
+    48.0699
+   ],
+   "name": "0105_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0105_6835/file/0105_6835.7z",
+   "bytes": 6088735,
+   "sha256": "2040905780b62217bb852ec8a28c29df973df74e76ae1c86b1ecc10076afe3d0",
+   "member": "0105_6835.tif",
+   "bbox": [
+    -5.0309,
+    48.298,
+    -4.9694,
+    48.3474
+   ],
+   "name": "0105_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0105_6840/file/0105_6840.7z",
+   "bytes": 39960737,
+   "sha256": "19e760f66f1bc53eafa8777d550ff985aff16ff187a0d613839a6f59b5cb69c2",
+   "member": "0105_6840.tif",
+   "bbox": [
+    -5.0512,
+    48.3418,
+    -4.9762,
+    48.3921
+   ],
+   "name": "0105_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0105_6845/file/0105_6845.7z",
+   "bytes": 52353166,
+   "sha256": "96064f0a50d8fb2627810ca36b1e5bb5b502cd5328894da00738f2c4f96a3f79",
+   "member": "0105_6845.tif",
+   "bbox": [
+    -5.0581,
+    48.3866,
+    -4.983,
+    48.4369
+   ],
+   "name": "0105_6845"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0105_6850/file/0105_6850.7z",
+   "bytes": 44917147,
+   "sha256": "bc1c3fd22c2135e5609ecf9883808bf24c9a8eeeba9aab3301f74058ad29b97e",
+   "member": "0105_6850.tif",
+   "bbox": [
+    -5.065,
+    48.4313,
+    -4.9898,
+    48.4816
+   ],
+   "name": "0105_6850"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0105_6855/file/0105_6855.7z",
+   "bytes": 18223891,
+   "sha256": "ad6d50a5c644327f9a26376cae5a329479d566cd52240a7b626c747fe8617788",
+   "member": "0105_6855.tif",
+   "bbox": [
+    -5.0719,
+    48.4761,
+    -4.9967,
+    48.5264
+   ],
+   "name": "0105_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0105_6860/file/0105_6860.7z",
+   "bytes": 8885647,
+   "sha256": "42be09c567e32eebfce52e022cf3d2eea34e1428866cb6224363986eb8a7af47",
+   "member": "0105_6860.tif",
+   "bbox": [
+    -5.0518,
+    48.5227,
+    -5.0035,
+    48.5711
+   ],
+   "name": "0105_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0105_6865/file/0105_6865.7z",
+   "bytes": 3739998,
+   "sha256": "4a7f8a527a54b761d9668c9a51cc092fd297ffba83ca8e044b19340c977fb0c4",
+   "member": "0105_6865.tif",
+   "bbox": [
+    -5.0411,
+    48.5683,
+    -5.0104,
+    48.589
+   ],
+   "name": "0105_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0110_6800/file/0110_6800.7z",
+   "bytes": 16778017,
+   "sha256": "73f8d17c417c26a069823ea2808e0abfc0e88bebf989c1419e6d4805ced864f8",
+   "member": "0110_6800.tif",
+   "bbox": [
+    -4.9298,
+    48.0062,
+    -4.8581,
+    48.0385
+   ],
+   "name": "0110_6800"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0110_6805/file/0110_6805.7z",
+   "bytes": 25743020,
+   "sha256": "6f03c3bb3f1aa3653a26d15e5058f21842edbadbec24622067c81fe9d4a08b29",
+   "member": "0110_6805.tif",
+   "bbox": [
+    -4.9339,
+    48.0331,
+    -4.8621,
+    48.0654
+   ],
+   "name": "0110_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0110_6830/file/0110_6830.7z",
+   "bytes": 5558868,
+   "sha256": "999efca7916e85c5a6627463d440cf059909f7174f64b7d09e82110ec72a569b",
+   "member": "0110_6830.tif",
+   "bbox": [
+    -4.957,
+    48.2846,
+    -4.8996,
+    48.3071
+   ],
+   "name": "0110_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0110_6835/file/0110_6835.7z",
+   "bytes": 47179796,
+   "sha256": "fb6e6424d463c59357b06cb876cd3e479959dce09076307c22c5ddfa86050025",
+   "member": "0110_6835.tif",
+   "bbox": [
+    -4.9772,
+    48.3016,
+    -4.9023,
+    48.3519
+   ],
+   "name": "0110_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0110_6840/file/0110_6840.7z",
+   "bytes": 57691910,
+   "sha256": "e0c616006646518e24ff674bc589158cceeaf23ebf928886d6dc6f0f42f066d7",
+   "member": "0110_6840.tif",
+   "bbox": [
+    -4.984,
+    48.3464,
+    -4.9091,
+    48.3967
+   ],
+   "name": "0110_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0110_6845/file/0110_6845.7z",
+   "bytes": 53574797,
+   "sha256": "fc90a4a14c68da6e8ffec21d34a5700c94d11dc366469fc046a81ded63f8990a",
+   "member": "0110_6845.tif",
+   "bbox": [
+    -4.9908,
+    48.3911,
+    -4.9158,
+    48.4414
+   ],
+   "name": "0110_6845"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0110_6850/file/0110_6850.7z",
+   "bytes": 25149275,
+   "sha256": "d5f8ba60c86df2fc87b6d67b82585d230eed17de59efda5660636b3dfa1673a3",
+   "member": "0110_6850.tif",
+   "bbox": [
+    -4.9977,
+    48.4359,
+    -4.9226,
+    48.4862
+   ],
+   "name": "0110_6850"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0110_6855/file/0110_6855.7z",
+   "bytes": 26769855,
+   "sha256": "0cbc7b99380710c8dd6e14c235399af2d002f29b50a61deb66dd017d16da0ae2",
+   "member": "0110_6855.tif",
+   "bbox": [
+    -5.0045,
+    48.4806,
+    -4.9294,
+    48.5309
+   ],
+   "name": "0110_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0110_6860/file/0110_6860.7z",
+   "bytes": 25459111,
+   "sha256": "98bb74f127d529b1136db35231c2e3fbeeba7ba0d0c6f91ab4db3b75dcdae8ac",
+   "member": "0110_6860.tif",
+   "bbox": [
+    -5.0114,
+    48.5254,
+    -4.9361,
+    48.5757
+   ],
+   "name": "0110_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0110_6865/file/0110_6865.7z",
+   "bytes": 11765948,
+   "sha256": "d8f4f82d1d037404faddd9a34bacf2a7a530d2fe4e24e1e206b79d1a5d3ec6e1",
+   "member": "0110_6865.tif",
+   "bbox": [
+    -5.0141,
+    48.5701,
+    -4.943,
+    48.5936
+   ],
+   "name": "0110_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0115_6800/file/0115_6800.7z",
+   "bytes": 32332180,
+   "sha256": "7767083635f6c0e4954b048b2b58547d91d5ed6ec31e5861a746576400f04bd5",
+   "member": "0115_6800.tif",
+   "bbox": [
+    -4.8631,
+    48.0017,
+    -4.79,
+    48.043
+   ],
+   "name": "0115_6800"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0115_6805/file/0115_6805.7z",
+   "bytes": 14453802,
+   "sha256": "74399592bfea60770a4027a41cdc80df6f13a421212aa7db60d28c3a2a6eb574",
+   "member": "0115_6805.tif",
+   "bbox": [
+    -4.8684,
+    48.0375,
+    -4.7953,
+    48.0788
+   ],
+   "name": "0115_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0115_6830/file/0115_6830.7z",
+   "bytes": 20492602,
+   "sha256": "fa260d1ced3d0b1cbcb9f5e11c365beee9d35b5e41697bde7ba81904a8b96455",
+   "member": "0115_6830.tif",
+   "bbox": [
+    -4.9033,
+    48.2793,
+    -4.8312,
+    48.3116
+   ],
+   "name": "0115_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0115_6835/file/0115_6835.7z",
+   "bytes": 56288231,
+   "sha256": "4c25a47cf78cde0a63b67de42ec34f9e274178b9a692d5f5bc0ce0a58f9be87b",
+   "member": "0115_6835.tif",
+   "bbox": [
+    -4.9101,
+    48.3061,
+    -4.8352,
+    48.3564
+   ],
+   "name": "0115_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0115_6840/file/0115_6840.7z",
+   "bytes": 57824381,
+   "sha256": "34493336fbdeffc811d5b9985da3c42801554ae0fbfff900a1ddf95296ac5d2e",
+   "member": "0115_6840.tif",
+   "bbox": [
+    -4.9168,
+    48.3509,
+    -4.8419,
+    48.4011
+   ],
+   "name": "0115_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0115_6845/file/0115_6845.7z",
+   "bytes": 44072956,
+   "sha256": "547675bf7ac500f0938cc0cb0fe3099b330684a2b63e361a8c16755dbe5c9b4d",
+   "member": "0115_6845.tif",
+   "bbox": [
+    -4.9236,
+    48.3957,
+    -4.8486,
+    48.4459
+   ],
+   "name": "0115_6845"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0115_6850/file/0115_6850.7z",
+   "bytes": 13109528,
+   "sha256": "fe25d8bc76b7628a4c1102c625ee9d936de766c79f8d34cea39fa9735adcb68f",
+   "member": "0115_6850.tif",
+   "bbox": [
+    -4.9304,
+    48.4404,
+    -4.8553,
+    48.4907
+   ],
+   "name": "0115_6850"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0115_6855/file/0115_6855.7z",
+   "bytes": 29330616,
+   "sha256": "3e232afd00f51cac1c49ec2ef7d5f88f2271cd81b2289b564439e871f45f8701",
+   "member": "0115_6855.tif",
+   "bbox": [
+    -4.9371,
+    48.4852,
+    -4.862,
+    48.5354
+   ],
+   "name": "0115_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0115_6860/file/0115_6860.7z",
+   "bytes": 27893361,
+   "sha256": "8f8fdc15fc3055be921d3e931adcd59aeccf179fc30aed1bac0c0f4c7059dd26",
+   "member": "0115_6860.tif",
+   "bbox": [
+    -4.944,
+    48.5299,
+    -4.8688,
+    48.5802
+   ],
+   "name": "0115_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0115_6865/file/0115_6865.7z",
+   "bytes": 9053760,
+   "sha256": "a35972b39aee626d062daea912227e8abe6d590e2df7d2cd78b5a095770eb842",
+   "member": "0115_6865.tif",
+   "bbox": [
+    -4.9467,
+    48.5747,
+    -4.8755,
+    48.5981
+   ],
+   "name": "0115_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0120_6795/file/0120_6795.7z",
+   "bytes": 459043,
+   "sha256": "347d7859762b1688848909522526e91e5e2d76004c9b079aed4495e7dd5f150a",
+   "member": "0120_6795.tif",
+   "bbox": [
+    -4.7497,
+    47.9909,
+    -4.7207,
+    48.0026
+   ],
+   "name": "0120_6795"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0120_6800/file/0120_6800.7z",
+   "bytes": 41180373,
+   "sha256": "19bd768b076bd9be29cbd01e8613c30d3fb4bebd4112a82db43d1f6a2da5dc92",
+   "member": "0120_6800.tif",
+   "bbox": [
+    -4.7963,
+    47.9972,
+    -4.722,
+    48.0474
+   ],
+   "name": "0120_6800"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0120_6805/file/0120_6805.7z",
+   "bytes": 16939123,
+   "sha256": "3006acdb6584818d5facfae304bdf3b729b643653289d9400c9ca525742f2a3f",
+   "member": "0120_6805.tif",
+   "bbox": [
+    -4.803,
+    48.042,
+    -4.7286,
+    48.0922
+   ],
+   "name": "0120_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0120_6830/file/0120_6830.7z",
+   "bytes": 12475886,
+   "sha256": "e04d6578aa01695d87781626f2391136733939ba2ff74f14767a7f1e73dcb9d5",
+   "member": "0120_6830.tif",
+   "bbox": [
+    -4.8362,
+    48.2838,
+    -4.7641,
+    48.3161
+   ],
+   "name": "0120_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0120_6835/file/0120_6835.7z",
+   "bytes": 52310034,
+   "sha256": "003449a2831f9bd311d1ed26c7485f3888807ab9e70c18ef3351b510233775f0",
+   "member": "0120_6835.tif",
+   "bbox": [
+    -4.8429,
+    48.3106,
+    -4.7681,
+    48.3608
+   ],
+   "name": "0120_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0120_6840/file/0120_6840.7z",
+   "bytes": 50213730,
+   "sha256": "bfd49cb2d23ceb0ace03620243a6e1d9999fd28b8204431066582b78eb226de3",
+   "member": "0120_6840.tif",
+   "bbox": [
+    -4.8496,
+    48.3554,
+    -4.7747,
+    48.4056
+   ],
+   "name": "0120_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0120_6845/file/0120_6845.7z",
+   "bytes": 45872475,
+   "sha256": "b6412a6d3a5c0ac6b6d8c551ad77cd04f4324062481afec187f18475adcc29d1",
+   "member": "0120_6845.tif",
+   "bbox": [
+    -4.8563,
+    48.4001,
+    -4.7814,
+    48.4504
+   ],
+   "name": "0120_6845"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0120_6850/file/0120_6850.7z",
+   "bytes": 16366750,
+   "sha256": "bfdd1b77c6f09e549542393707a0919b3d67c1086e51625f54ce64c8aeebebd8",
+   "member": "0120_6850.tif",
+   "bbox": [
+    -4.863,
+    48.4449,
+    -4.788,
+    48.4951
+   ],
+   "name": "0120_6850"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0120_6855/file/0120_6855.7z",
+   "bytes": 16189486,
+   "sha256": "a42161a72a0f273e472f9f6f2541a6c89b71f6d58bae463c4162f0d4d448b0e3",
+   "member": "0120_6855.tif",
+   "bbox": [
+    -4.8698,
+    48.4897,
+    -4.7947,
+    48.5399
+   ],
+   "name": "0120_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0120_6860/file/0120_6860.7z",
+   "bytes": 31500318,
+   "sha256": "1aa3907b45d1ecf18ba9c4d9ce0f3128055e090d1322e826a1264be956fcd840",
+   "member": "0120_6860.tif",
+   "bbox": [
+    -4.8765,
+    48.5344,
+    -4.8014,
+    48.5846
+   ],
+   "name": "0120_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0120_6865/file/0120_6865.7z",
+   "bytes": 9286635,
+   "sha256": "458135220923c47026e410088ca65796c521fe6360734e65015a523dfb2d0727",
+   "member": "0120_6865.tif",
+   "bbox": [
+    -4.8792,
+    48.5792,
+    -4.8081,
+    48.6025
+   ],
+   "name": "0120_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6795/file/0125_6795.7z",
+   "bytes": 10390554,
+   "sha256": "904d68bf30442b7dfc73ac24b6458e76ae24572266aec1e9aaebe6bbb0ca13eb",
+   "member": "0125_6795.tif",
+   "bbox": [
+    -4.723,
+    47.9837,
+    -4.6527,
+    48.007
+   ],
+   "name": "0125_6795"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6800/file/0125_6800.7z",
+   "bytes": 39364211,
+   "sha256": "deb2a6e4c938565134db7c3bd62aa343da7a8ef165d308d8acadbbcfa67be467",
+   "member": "0125_6800.tif",
+   "bbox": [
+    -4.7296,
+    48.0016,
+    -4.6553,
+    48.0518
+   ],
+   "name": "0125_6800"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6805/file/0125_6805.7z",
+   "bytes": 18156823,
+   "sha256": "59743f0e55140ca73f10b9c5ba79bc6b3a0d2496f2f4e2139f5fbed22028d541",
+   "member": "0125_6805.tif",
+   "bbox": [
+    -4.7335,
+    48.0464,
+    -4.6618,
+    48.0787
+   ],
+   "name": "0125_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6825/file/0125_6825.7z",
+   "bytes": 3292567,
+   "sha256": "b79df0269b03c597c674c381a72853732ae6bf26051a6b1b25d774a4776e5466",
+   "member": "0125_6825.tif",
+   "bbox": [
+    -4.7491,
+    48.2533,
+    -4.6918,
+    48.2757
+   ],
+   "name": "0125_6825"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6830/file/0125_6830.7z",
+   "bytes": 21995863,
+   "sha256": "abcf4dd1d0aa4f8586a5a37147cbe0cb5ebdcf2ca1b2831f7b3c5fe1da18f9b0",
+   "member": "0125_6830.tif",
+   "bbox": [
+    -4.7691,
+    48.2703,
+    -4.6944,
+    48.3205
+   ],
+   "name": "0125_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6835/file/0125_6835.7z",
+   "bytes": 32377604,
+   "sha256": "10f232f01d1794dfa27419c06e90f4f0ace4f65c4c8bc9925555e01a91068aa2",
+   "member": "0125_6835.tif",
+   "bbox": [
+    -4.7757,
+    48.3151,
+    -4.701,
+    48.3652
+   ],
+   "name": "0125_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6840/file/0125_6840.7z",
+   "bytes": 20644582,
+   "sha256": "808449627aef7af185f3475717016608d1689bdb612fa9c81ca135db390596b2",
+   "member": "0125_6840.tif",
+   "bbox": [
+    -4.7824,
+    48.3598,
+    -4.7344,
+    48.4082
+   ],
+   "name": "0125_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6845/file/0125_6845.7z",
+   "bytes": 10395759,
+   "sha256": "0728dee5dbb9861720331e311a44e2e6246268fd01d5c975ac7421975271699c",
+   "member": "0125_6845.tif",
+   "bbox": [
+    -4.789,
+    48.4046,
+    -4.7545,
+    48.4521
+   ],
+   "name": "0125_6845"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6850/file/0125_6850.7z",
+   "bytes": 36300891,
+   "sha256": "2cf155f73984a8795d040030824b078a22e95580a822359385ec72d6bab15986",
+   "member": "0125_6850.tif",
+   "bbox": [
+    -4.7957,
+    48.4494,
+    -4.7207,
+    48.4995
+   ],
+   "name": "0125_6850"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6855/file/0125_6855.7z",
+   "bytes": 38296980,
+   "sha256": "4b7b5eb1d9767049a365fb88ec83dfc0d9d6d917ff0d5e15a8c8494c2e5fadae",
+   "member": "0125_6855.tif",
+   "bbox": [
+    -4.8024,
+    48.4941,
+    -4.7273,
+    48.5443
+   ],
+   "name": "0125_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6860/file/0125_6860.7z",
+   "bytes": 31622977,
+   "sha256": "cb8a1b752843e4e32c3e583fd75a0190ea1da3b592dca5bf4300f53c4df44dcf",
+   "member": "0125_6860.tif",
+   "bbox": [
+    -4.8091,
+    48.5389,
+    -4.734,
+    48.5891
+   ],
+   "name": "0125_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0125_6865/file/0125_6865.7z",
+   "bytes": 9510184,
+   "sha256": "fcccb0e975e3c2e16c493bdbef2ed8ad834a4fe70fc1fdeec7e2a265c665d469",
+   "member": "0125_6865.tif",
+   "bbox": [
+    -4.8117,
+    48.5836,
+    -4.7406,
+    48.607
+   ],
+   "name": "0125_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0130_6795/file/0130_6795.7z",
+   "bytes": 24619594,
+   "sha256": "7e1d1a6b54e3e3ecc04bf6af904feda907394ff549d602845dd6c7bfdf57499b",
+   "member": "0130_6795.tif",
+   "bbox": [
+    -4.6563,
+    47.9702,
+    -4.5834,
+    48.0113
+   ],
+   "name": "0130_6795"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0130_6800/file/0130_6800.7z",
+   "bytes": 27044189,
+   "sha256": "b9a643780bcd01ff3f02910e728a8d88e02a820166537d66a702ceece905475b",
+   "member": "0130_6800.tif",
+   "bbox": [
+    -4.6615,
+    48.006,
+    -4.5885,
+    48.0472
+   ],
+   "name": "0130_6800"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0130_6805/file/0130_6805.7z",
+   "bytes": 21424993,
+   "sha256": "d2a502708408fa13db680c77a6b92361b6959add29b0cabd43d898ffec57658f",
+   "member": "0130_6805.tif",
+   "bbox": [
+    -4.668,
+    48.0597,
+    -4.5963,
+    48.092
+   ],
+   "name": "0130_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0130_6820/file/0130_6820.7z",
+   "bytes": 1523790,
+   "sha256": "03c8c585ce6b765bc84c747063a888488008b9c0ccbfc65d9f43c493c6a48559",
+   "member": "0130_6820.tif",
+   "bbox": [
+    -4.6353,
+    48.1886,
+    -4.6144,
+    48.2353
+   ],
+   "name": "0130_6820"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0130_6825/file/0130_6825.7z",
+   "bytes": 23575086,
+   "sha256": "298f02cd71b339f8125b5394da95a63c9ae171dfb07bcb789b6e0e4c5b723c81",
+   "member": "0130_6825.tif",
+   "bbox": [
+    -4.6954,
+    48.2299,
+    -4.6208,
+    48.28
+   ],
+   "name": "0130_6825"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0130_6830/file/0130_6830.7z",
+   "bytes": 19890821,
+   "sha256": "6dbe3e3bf5e57be92855b1a29565f16a009bd313d660d14f4b4cd29afc7047f8",
+   "member": "0130_6830.tif",
+   "bbox": [
+    -4.702,
+    48.2747,
+    -4.6273,
+    48.3248
+   ],
+   "name": "0130_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0130_6835/file/0130_6835.7z",
+   "bytes": 37300319,
+   "sha256": "e8027f31734871613257bd80b33f70c39bfa375973fc958b6d504a124c3711bc",
+   "member": "0130_6835.tif",
+   "bbox": [
+    -4.7072,
+    48.3195,
+    -4.6338,
+    48.3606
+   ],
+   "name": "0130_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0130_6850/file/0130_6850.7z",
+   "bytes": 7420251,
+   "sha256": "8f8e7ad07e152a0a278019a3d289a7d7f57a007e4ab16b77b36ca6be77016b3e",
+   "member": "0130_6850.tif",
+   "bbox": [
+    -4.7257,
+    48.4538,
+    -4.6938,
+    48.4834
+   ],
+   "name": "0130_6850"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0130_6860/file/0130_6860.7z",
+   "bytes": 46347969,
+   "sha256": "81fcbc87b10657e1ad23af01dac5185bf02cb529ed84af21eec0137a07a2e27e",
+   "member": "0130_6860.tif",
+   "bbox": [
+    -4.7416,
+    48.5433,
+    -4.6665,
+    48.5934
+   ],
+   "name": "0130_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0130_6865/file/0130_6865.7z",
+   "bytes": 14040308,
+   "sha256": "5ca7d56c868213be57bff04868a43e6c6b4c86e89e975683748812ab56a9c774",
+   "member": "0130_6865.tif",
+   "bbox": [
+    -4.7469,
+    48.5881,
+    -4.6731,
+    48.6292
+   ],
+   "name": "0130_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6795/file/0135_6795.7z",
+   "bytes": 40177999,
+   "sha256": "b5033693640984eee50a37f9c822e6f7a92970811747ca494b0b26bf2d382df8",
+   "member": "0135_6795.tif",
+   "bbox": [
+    -4.5895,
+    47.9656,
+    -4.5154,
+    48.0156
+   ],
+   "name": "0135_6795"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6800/file/0135_6800.7z",
+   "bytes": 11426615,
+   "sha256": "b5f430d078a03c947fdd9b54f2c250dce3e67f1f5cefe3a97ad8f5859e34d15a",
+   "member": "0135_6800.tif",
+   "bbox": [
+    -4.5533,
+    48.0129,
+    -4.5218,
+    48.0425
+   ],
+   "name": "0135_6800"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6805/file/0135_6805.7z",
+   "bytes": 24957221,
+   "sha256": "0ed3b5edde7be7b9e5b37da3c86631e46e5ec9d74d42f553c7475b516607626a",
+   "member": "0135_6805.tif",
+   "bbox": [
+    -4.6024,
+    48.0641,
+    -4.5294,
+    48.1052
+   ],
+   "name": "0135_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6810/file/0135_6810.7z",
+   "bytes": 2659522,
+   "sha256": "331cad8ea72c648641abf7e714d5c5a317ca2b43513ac3171e92b61e2f94f306",
+   "member": "0135_6810.tif",
+   "bbox": [
+    -4.6089,
+    48.1357,
+    -4.5397,
+    48.15
+   ],
+   "name": "0135_6810"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6815/file/0135_6815.7z",
+   "bytes": 29343191,
+   "sha256": "44916012dfede2b98f785dba97e0d43d51a545b4838070c5485746991b5dc5ec",
+   "member": "0135_6815.tif",
+   "bbox": [
+    -4.6154,
+    48.1447,
+    -4.541,
+    48.1948
+   ],
+   "name": "0135_6815"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6820/file/0135_6820.7z",
+   "bytes": 42575578,
+   "sha256": "770a29aa758d1080d9311ae520cd4c4f569652512b9bf03faf9af104a098dd91",
+   "member": "0135_6820.tif",
+   "bbox": [
+    -4.6218,
+    48.1895,
+    -4.5474,
+    48.2396
+   ],
+   "name": "0135_6820"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6825/file/0135_6825.7z",
+   "bytes": 42326559,
+   "sha256": "d37d5306cae7db6d1e2b343d1183c7e95b0a77495f37f2889b0110921c3e26e2",
+   "member": "0135_6825.tif",
+   "bbox": [
+    -4.6283,
+    48.2343,
+    -4.5538,
+    48.2844
+   ],
+   "name": "0135_6825"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6830/file/0135_6830.7z",
+   "bytes": 38666274,
+   "sha256": "beedacb7b6c1019a7f186c873ce41afe78ea7ec3ea85d026f5d1d87f14626f76",
+   "member": "0135_6830.tif",
+   "bbox": [
+    -4.6348,
+    48.279,
+    -4.5603,
+    48.3291
+   ],
+   "name": "0135_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6835/file/0135_6835.7z",
+   "bytes": 14295339,
+   "sha256": "6ee7c98047fdf12a3b2dbc1a7fda548d22fde16356f9230ceaf14f7f5dcba057",
+   "member": "0135_6835.tif",
+   "bbox": [
+    -4.6388,
+    48.3238,
+    -4.5667,
+    48.356
+   ],
+   "name": "0135_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6860/file/0135_6860.7z",
+   "bytes": 35394363,
+   "sha256": "5546d2dea6f847bb35662bdd6788bb0594bdfa67a1a1c8a449b93051fdfb593c",
+   "member": "0135_6860.tif",
+   "bbox": [
+    -4.6741,
+    48.5566,
+    -4.6004,
+    48.5978
+   ],
+   "name": "0135_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6865/file/0135_6865.7z",
+   "bytes": 36825240,
+   "sha256": "8ce247ad7b93504ebc4abc1391ffcf7764109efa6cfd3b6714b1b63f84a710dd",
+   "member": "0135_6865.tif",
+   "bbox": [
+    -4.6807,
+    48.5924,
+    -4.6056,
+    48.6425
+   ],
+   "name": "0135_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0135_6870/file/0135_6870.7z",
+   "bytes": 46706,
+   "sha256": "daf424b5907f682ba6549f607a90ccdbb0e96c0d2aea939e748e63fcf5a29d00",
+   "member": "0135_6870.tif",
+   "bbox": [
+    -4.628,
+    48.6407,
+    -4.6122,
+    48.6515
+   ],
+   "name": "0135_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6785/file/0140_6785.7z",
+   "bytes": 108247,
+   "sha256": "6522d740c8f2436dd48e5d369444e48e1b3e40789921f24bb5b2d2b50dd938ad",
+   "member": "0140_6785.tif",
+   "bbox": [
+    -4.4567,
+    47.9195,
+    -4.4411,
+    47.9303
+   ],
+   "name": "0140_6785"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6790/file/0140_6790.7z",
+   "bytes": 14678423,
+   "sha256": "05265613f3bac8e2ff9b760b6e16561eb9a57635c23e5e632f8ccb0fcea6b31e",
+   "member": "0140_6790.tif",
+   "bbox": [
+    -4.5164,
+    47.9251,
+    -4.4424,
+    47.9751
+   ],
+   "name": "0140_6790"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6795/file/0140_6795.7z",
+   "bytes": 31507204,
+   "sha256": "dc4cf1c6e7c08b8e4bc8fa49dffece057f97b9740971e44b868fb9ddac6d1a4d",
+   "member": "0140_6795.tif",
+   "bbox": [
+    -4.5228,
+    47.9699,
+    -4.4487,
+    48.0199
+   ],
+   "name": "0140_6795"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6800/file/0140_6800.7z",
+   "bytes": 13554037,
+   "sha256": "d4094cd6d4cba6b4064611023d208bf0271bd88bded5d2a0114bf7f714c84862",
+   "member": "0140_6800.tif",
+   "bbox": [
+    -4.5279,
+    48.0326,
+    -4.4575,
+    48.0557
+   ],
+   "name": "0140_6800"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6805/file/0140_6805.7z",
+   "bytes": 23576974,
+   "sha256": "3fe4249e53675d34f2a08070e42679671683f6021bae4149fbc1bad37210a7fb",
+   "member": "0140_6805.tif",
+   "bbox": [
+    -4.5356,
+    48.0773,
+    -4.4639,
+    48.1095
+   ],
+   "name": "0140_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6810/file/0140_6810.7z",
+   "bytes": 514808,
+   "sha256": "7ba8cb96d0d3506b0894ad1380519622b3d83270735c8f1a4a55e30eb618eee5",
+   "member": "0140_6810.tif",
+   "bbox": [
+    -4.4967,
+    48.1068,
+    -4.4677,
+    48.1184
+   ],
+   "name": "0140_6810"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6815/file/0140_6815.7z",
+   "bytes": 28186442,
+   "sha256": "a495067988550c84256a43ecc03cf7cc1c27766f05ac6710a1dc3f85c57d8872",
+   "member": "0140_6815.tif",
+   "bbox": [
+    -4.5484,
+    48.149,
+    -4.474,
+    48.1991
+   ],
+   "name": "0140_6815"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6820/file/0140_6820.7z",
+   "bytes": 24272057,
+   "sha256": "1b8001a7750190655b6a08e4ac449ccce859a73f1945318220969cded4a33e07",
+   "member": "0140_6820.tif",
+   "bbox": [
+    -4.528,
+    48.1955,
+    -4.4804,
+    48.2439
+   ],
+   "name": "0140_6820"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6825/file/0140_6825.7z",
+   "bytes": 22890540,
+   "sha256": "ceb17e74cfd8b584a8df4ae5df467e6d33031ce5650a49c31bfd3ab14133b4d0",
+   "member": "0140_6825.tif",
+   "bbox": [
+    -4.5613,
+    48.2386,
+    -4.4868,
+    48.2886
+   ],
+   "name": "0140_6825"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6830/file/0140_6830.7z",
+   "bytes": 32345776,
+   "sha256": "87c496f9a1b8d08c1a9d3f492c37e21f6379c73bdc05b87d131fd6ea1e74905c",
+   "member": "0140_6830.tif",
+   "bbox": [
+    -4.5677,
+    48.2834,
+    -4.4932,
+    48.3334
+   ],
+   "name": "0140_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6835/file/0140_6835.7z",
+   "bytes": 17193840,
+   "sha256": "9a50928baa5debdeee64fbc235f92b25c9185fd1191f34f79e079279a53b9cc7",
+   "member": "0140_6835.tif",
+   "bbox": [
+    -4.5729,
+    48.3281,
+    -4.4995,
+    48.3692
+   ],
+   "name": "0140_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6840/file/0140_6840.7z",
+   "bytes": 7854693,
+   "sha256": "cc6cce98f716f45b43e2c844aa89838f43d9025da82cf43ecce76301eec33111",
+   "member": "0140_6840.tif",
+   "bbox": [
+    -4.5403,
+    48.3845,
+    -4.5072,
+    48.423
+   ],
+   "name": "0140_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6855/file/0140_6855.7z",
+   "bytes": 7433180,
+   "sha256": "cafc409dc50a83c0a1d3ed108dc74a51313d59cc9dacd306c0c6997252230d5b",
+   "member": "0140_6855.tif",
+   "bbox": [
+    -4.6001,
+    48.5341,
+    -4.5291,
+    48.5573
+   ],
+   "name": "0140_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6860/file/0140_6860.7z",
+   "bytes": 27291193,
+   "sha256": "0e03c09692fa9c9c28cebe1a561845c8fd419ad9a778797ec684059e25ff2d6e",
+   "member": "0140_6860.tif",
+   "bbox": [
+    -4.6066,
+    48.552,
+    -4.5317,
+    48.6021
+   ],
+   "name": "0140_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6865/file/0140_6865.7z",
+   "bytes": 54156426,
+   "sha256": "4b374f3f61a5cae9ef0c1fb0d52f1efa37914c1049207fa4c9eda79aea66e483",
+   "member": "0140_6865.tif",
+   "bbox": [
+    -4.6132,
+    48.5968,
+    -4.5381,
+    48.6469
+   ],
+   "name": "0140_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0140_6870/file/0140_6870.7z",
+   "bytes": 4238074,
+   "sha256": "0b1465e47d66c78c8352b9acc7c196768a584d2e13d92eb83a8fcb6780cc08cc",
+   "member": "0140_6870.tif",
+   "bbox": [
+    -4.5913,
+    48.6433,
+    -4.5446,
+    48.6827
+   ],
+   "name": "0140_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6770/file/0145_6770.7z",
+   "bytes": 13703832,
+   "sha256": "46bf90149ad6c91b633fad25da92f7cb13c273ad7d37ee8d597e3aa76c48c45c",
+   "member": "0145_6770.tif",
+   "bbox": [
+    -4.4112,
+    47.7689,
+    -4.3533,
+    47.8001
+   ],
+   "name": "0145_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6775/file/0145_6775.7z",
+   "bytes": 26943225,
+   "sha256": "19201efe6c25983783118a4579b626c779c4cf8967297eda5472672a66f3d0f8",
+   "member": "0145_6775.tif",
+   "bbox": [
+    -4.4175,
+    47.7958,
+    -4.357,
+    47.8449
+   ],
+   "name": "0145_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6780/file/0145_6780.7z",
+   "bytes": 20215204,
+   "sha256": "930694a6db96f6e0fc2a55833f7b2e176e2fb4a786e3e75950ac563b3eff82fd",
+   "member": "0145_6780.tif",
+   "bbox": [
+    -4.4238,
+    47.8406,
+    -4.3633,
+    47.8897
+   ],
+   "name": "0145_6780"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6785/file/0145_6785.7z",
+   "bytes": 34683740,
+   "sha256": "1874489638643f5af725240e0dbb42e8fc0c71c33f41e15c17f1eed0462d735d",
+   "member": "0145_6785.tif",
+   "bbox": [
+    -4.4434,
+    47.8845,
+    -4.3695,
+    47.9345
+   ],
+   "name": "0145_6785"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6790/file/0145_6790.7z",
+   "bytes": 34700370,
+   "sha256": "281e98f1eec524300b768c0eb63da91b57390e7926e0265af354062c8fe89b25",
+   "member": "0145_6790.tif",
+   "bbox": [
+    -4.4497,
+    47.9293,
+    -4.3891,
+    47.9785
+   ],
+   "name": "0145_6790"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6795/file/0145_6795.7z",
+   "bytes": 1883851,
+   "sha256": "4a9d7eff512e133b84f222391981048066a5672350cf5fe9f66bd5581317c497",
+   "member": "0145_6795.tif",
+   "bbox": [
+    -4.451,
+    47.9741,
+    -4.4354,
+    47.9849
+   ],
+   "name": "0145_6795"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6800/file/0145_6800.7z",
+   "bytes": 651371,
+   "sha256": "cdc1c225a66539a1cc80ccf43f034d750e49f2cb59a66bf999a977bd63bc464f",
+   "member": "0145_6800.tif",
+   "bbox": [
+    -4.4598,
+    48.0368,
+    -4.4442,
+    48.0476
+   ],
+   "name": "0145_6800"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6805/file/0145_6805.7z",
+   "bytes": 18794227,
+   "sha256": "91dd0a9d5c89955af08cd72cf274f3df09222acffb0c39723d5f02b8fa49ac60",
+   "member": "0145_6805.tif",
+   "bbox": [
+    -4.4687,
+    48.0906,
+    -4.3983,
+    48.1137
+   ],
+   "name": "0145_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6810/file/0145_6810.7z",
+   "bytes": 4218012,
+   "sha256": "4cd4bf4d1f0ae7f3331eb5074828f1471f5798d3f222a2c5636183631d24e86b",
+   "member": "0145_6810.tif",
+   "bbox": [
+    -4.475,
+    48.1085,
+    -4.4008,
+    48.1585
+   ],
+   "name": "0145_6810"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6815/file/0145_6815.7z",
+   "bytes": 18743531,
+   "sha256": "14e6947a2e7356b3821661940435737e0629777b24dfd308b55748c31bdeb783",
+   "member": "0145_6815.tif",
+   "bbox": [
+    -4.4814,
+    48.1533,
+    -4.4071,
+    48.2033
+   ],
+   "name": "0145_6815"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6820/file/0145_6820.7z",
+   "bytes": 47609336,
+   "sha256": "e885bc94cb4f4d99a42579666911ced23da9a65898a7acbf6a8d22463c44f12e",
+   "member": "0145_6820.tif",
+   "bbox": [
+    -4.4878,
+    48.1981,
+    -4.4134,
+    48.2481
+   ],
+   "name": "0145_6820"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6825/file/0145_6825.7z",
+   "bytes": 6997974,
+   "sha256": "399d1b4d2b64a287e8a9f29b0416dc18d81b23a546989d5b7d110d366d5fe181",
+   "member": "0145_6825.tif",
+   "bbox": [
+    -4.4942,
+    48.2787,
+    -4.4248,
+    48.2929
+   ],
+   "name": "0145_6825"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6830/file/0145_6830.7z",
+   "bytes": 19899138,
+   "sha256": "161cacbf05697b8c0f0c47708b1f768dff50a603614488130877d9e022ebacfa",
+   "member": "0145_6830.tif",
+   "bbox": [
+    -4.5005,
+    48.2876,
+    -4.426,
+    48.3377
+   ],
+   "name": "0145_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6835/file/0145_6835.7z",
+   "bytes": 28686674,
+   "sha256": "affd2979f0e5e3db4b02251dd8df236857cdf0fc6a2deb54be07a35f475b3c65",
+   "member": "0145_6835.tif",
+   "bbox": [
+    -4.5069,
+    48.3324,
+    -4.4324,
+    48.3825
+   ],
+   "name": "0145_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6840/file/0145_6840.7z",
+   "bytes": 10733565,
+   "sha256": "8885e07293bc0131c47fe104e31667d9e1f7bd97422bc91eac448933bf592359",
+   "member": "0145_6840.tif",
+   "bbox": [
+    -4.4961,
+    48.3781,
+    -4.4387,
+    48.4004
+   ],
+   "name": "0145_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6855/file/0145_6855.7z",
+   "bytes": 11358466,
+   "sha256": "9a9c7aecbffe60fb512b9ca082d45dad05ca59e2808ad90ae1fe07272a2ca62c",
+   "member": "0145_6855.tif",
+   "bbox": [
+    -4.5327,
+    48.5384,
+    -4.4886,
+    48.5599
+   ],
+   "name": "0145_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6860/file/0145_6860.7z",
+   "bytes": 22307557,
+   "sha256": "cc8910c69c25fc934c1cec711d5147c21670c689fe899c79a1a419e899a364ae",
+   "member": "0145_6860.tif",
+   "bbox": [
+    -4.5391,
+    48.5563,
+    -4.4642,
+    48.6064
+   ],
+   "name": "0145_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6865/file/0145_6865.7z",
+   "bytes": 34794304,
+   "sha256": "ee02c483ae1be97d47e8a949b44acae622fc894c1db0059aca1a33e62768bade",
+   "member": "0145_6865.tif",
+   "bbox": [
+    -4.5456,
+    48.61,
+    -4.4719,
+    48.6511
+   ],
+   "name": "0145_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0145_6870/file/0145_6870.7z",
+   "bytes": 27981779,
+   "sha256": "a776f528dccbc844df9d634cf34a1c2776d0987bd907ba29a00aebea6765c9ed",
+   "member": "0145_6870.tif",
+   "bbox": [
+    -4.5508,
+    48.6459,
+    -4.477,
+    48.6869
+   ],
+   "name": "0145_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6765/file/0150_6765.7z",
+   "bytes": 597413,
+   "sha256": "e22925f57de91c8664b8728e8d822c1b7a1625652f7f145b30d4a51571dad05a",
+   "member": "0150_6765.tif",
+   "bbox": [
+    -4.3253,
+    47.747,
+    -4.2832,
+    47.7595
+   ],
+   "name": "0150_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6770/file/0150_6770.7z",
+   "bytes": 48121825,
+   "sha256": "162bf28231778e8a4f831fbcb89f81a9eea963737146cfc2fb6f86402d6e404c",
+   "member": "0150_6770.tif",
+   "bbox": [
+    -4.358,
+    47.7543,
+    -4.2844,
+    47.8043
+   ],
+   "name": "0150_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6775/file/0150_6775.7z",
+   "bytes": 28375159,
+   "sha256": "c474c07b98031efe5eca023f00e1ba66b279047831c8d54d6008fc924363935b",
+   "member": "0150_6775.tif",
+   "bbox": [
+    -4.3643,
+    47.7991,
+    -4.2905,
+    47.8491
+   ],
+   "name": "0150_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6780/file/0150_6780.7z",
+   "bytes": 23097696,
+   "sha256": "37b9a28e5fc34fefaab1c468de79039008f207678c234ff8f4b4a35f304c0da7",
+   "member": "0150_6780.tif",
+   "bbox": [
+    -4.3705,
+    47.8439,
+    -4.31,
+    47.8931
+   ],
+   "name": "0150_6780"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6785/file/0150_6785.7z",
+   "bytes": 14470472,
+   "sha256": "61c868779375d663311df54b8b980b2aaec18cfe53768beef548085ab79a9a17",
+   "member": "0150_6785.tif",
+   "bbox": [
+    -4.3755,
+    47.8887,
+    -4.3029,
+    47.9297
+   ],
+   "name": "0150_6785"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6805/file/0150_6805.7z",
+   "bytes": 23965841,
+   "sha256": "1b17cdd7111cb7d135573e4aeead5aea6f536f61bd0f1bf8c3a9af5c25984180",
+   "member": "0150_6805.tif",
+   "bbox": [
+    -4.4018,
+    48.0679,
+    -4.3277,
+    48.1179
+   ],
+   "name": "0150_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6810/file/0150_6810.7z",
+   "bytes": 20809670,
+   "sha256": "32c13f9c08bb81b7c70c44df334f74b691c4dbe943a9db6bc638ab8728ebaebc",
+   "member": "0150_6810.tif",
+   "bbox": [
+    -4.4081,
+    48.1127,
+    -4.3339,
+    48.1627
+   ],
+   "name": "0150_6810"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6815/file/0150_6815.7z",
+   "bytes": 37226626,
+   "sha256": "0efb6222825f71f8b855cb26b8beca0f2aa363208b01af3272778c06eab628d2",
+   "member": "0150_6815.tif",
+   "bbox": [
+    -4.4144,
+    48.1575,
+    -4.3401,
+    48.2075
+   ],
+   "name": "0150_6815"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6820/file/0150_6820.7z",
+   "bytes": 25880952,
+   "sha256": "4cec94b965d2f7f7ce51083fcec03f5c2c2f639365081068cccd8e32c06628cf",
+   "member": "0150_6820.tif",
+   "bbox": [
+    -4.4207,
+    48.2023,
+    -4.3464,
+    48.2523
+   ],
+   "name": "0150_6820"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6825/file/0150_6825.7z",
+   "bytes": 18688510,
+   "sha256": "80f51167dd494923908a36fa2bf256e141c35bb12ecf553ee4708fd8b1c722e4",
+   "member": "0150_6825.tif",
+   "bbox": [
+    -4.427,
+    48.265,
+    -4.3552,
+    48.2971
+   ],
+   "name": "0150_6825"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6830/file/0150_6830.7z",
+   "bytes": 33547298,
+   "sha256": "2d7b4838d9789e44e1ba512f66d84ac62fc75c7d9f6b794ba46c52cdd00c686e",
+   "member": "0150_6830.tif",
+   "bbox": [
+    -4.4334,
+    48.2919,
+    -4.3589,
+    48.3419
+   ],
+   "name": "0150_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6835/file/0150_6835.7z",
+   "bytes": 22681637,
+   "sha256": "4d6ede6ad234c83a04c0fa62b9a9e561aac49bf4bfa500754bc215c217987eaf",
+   "member": "0150_6835.tif",
+   "bbox": [
+    -4.4397,
+    48.3367,
+    -4.3652,
+    48.3867
+   ],
+   "name": "0150_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6840/file/0150_6840.7z",
+   "bytes": 17119890,
+   "sha256": "d18bd50742c477c6937d5dc17e16692eaa6eee0b03641378f7116d9aa25f6633",
+   "member": "0150_6840.tif",
+   "bbox": [
+    -4.4435,
+    48.3815,
+    -4.3715,
+    48.4135
+   ],
+   "name": "0150_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6860/file/0150_6860.7z",
+   "bytes": 7058490,
+   "sha256": "7358026dfd4b792830f3ad872d0f4e78b826dff6e30a14d1e35d585453395d27",
+   "member": "0150_6860.tif",
+   "bbox": [
+    -4.4678,
+    48.5606,
+    -4.4372,
+    48.5812
+   ],
+   "name": "0150_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6865/file/0150_6865.7z",
+   "bytes": 36398428,
+   "sha256": "90e86ece338d87a8f7ffbd73af0619ad1cb9fd62318b8efdef8c7c2188361ad5",
+   "member": "0150_6865.tif",
+   "bbox": [
+    -4.478,
+    48.6143,
+    -4.4044,
+    48.6554
+   ],
+   "name": "0150_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0150_6870/file/0150_6870.7z",
+   "bytes": 39274789,
+   "sha256": "ae717878f39507b4fa6daad6388896c5ab481d193e3eb7cf5aeab2f69cbd2811",
+   "member": "0150_6870.tif",
+   "bbox": [
+    -4.4845,
+    48.6501,
+    -4.4095,
+    48.7001
+   ],
+   "name": "0150_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6765/file/0155_6765.7z",
+   "bytes": 5605948,
+   "sha256": "17aa113c0e47ec7e0ba9268edae1339b8155cb2fa62f68d687c76299a59abd25",
+   "member": "0155_6765.tif",
+   "bbox": [
+    -4.2854,
+    47.7495,
+    -4.2167,
+    47.7636
+   ],
+   "name": "0155_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6770/file/0155_6770.7z",
+   "bytes": 53645238,
+   "sha256": "8a2a905ef5684c8a1d87d25e6d3e85ed1b34c1597abd837cfd9d7350eedb4dd1",
+   "member": "0155_6770.tif",
+   "bbox": [
+    -4.2915,
+    47.7585,
+    -4.2179,
+    47.8084
+   ],
+   "name": "0155_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6775/file/0155_6775.7z",
+   "bytes": 9527983,
+   "sha256": "4768563ea580ff69757e273294ca6a0ff59f9eb78d5c30851a4cab920c26da17",
+   "member": "0155_6775.tif",
+   "bbox": [
+    -4.2952,
+    47.8033,
+    -4.224,
+    47.8353
+   ],
+   "name": "0155_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6780/file/0155_6780.7z",
+   "bytes": 3762071,
+   "sha256": "fce49f1bb63dcb0f30fb9c6c753965d2e0f6b58462d235f15764f358d95a4f86",
+   "member": "0155_6780.tif",
+   "bbox": [
+    -4.2627,
+    47.8595,
+    -4.2314,
+    47.8891
+   ],
+   "name": "0155_6780"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6800/file/0155_6800.7z",
+   "bytes": 1855038,
+   "sha256": "36c18b124885feadbfd98483283e27f7c739947795c9286272f6539218c8a399",
+   "member": "0155_6800.tif",
+   "bbox": [
+    -4.3287,
+    48.0632,
+    -4.3131,
+    48.0739
+   ],
+   "name": "0155_6800"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6805/file/0155_6805.7z",
+   "bytes": 33195870,
+   "sha256": "6b14dd928cba512d00df2a5c6642755b079781871750177e6fb9b69a08bf088d",
+   "member": "0155_6805.tif",
+   "bbox": [
+    -4.3349,
+    48.0721,
+    -4.2608,
+    48.1221
+   ],
+   "name": "0155_6805"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6810/file/0155_6810.7z",
+   "bytes": 45674284,
+   "sha256": "c9bd94d95b3a78aa9892cae3a0bb1a2de0db6153949a23bf0a395f3be4d27e37",
+   "member": "0155_6810.tif",
+   "bbox": [
+    -4.3411,
+    48.1169,
+    -4.267,
+    48.1669
+   ],
+   "name": "0155_6810"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6815/file/0155_6815.7z",
+   "bytes": 41226489,
+   "sha256": "b9c6db625f8207e2344a73081b3137d1b95024e2d60a67e75c65ab5b1fcd8893",
+   "member": "0155_6815.tif",
+   "bbox": [
+    -4.3474,
+    48.1617,
+    -4.2732,
+    48.2117
+   ],
+   "name": "0155_6815"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6825/file/0155_6825.7z",
+   "bytes": 13097685,
+   "sha256": "836d5375691d7d099264d47bb00bfd9c5e8e5f02c2128ba100d0926bcce0c908",
+   "member": "0155_6825.tif",
+   "bbox": [
+    -4.3599,
+    48.2603,
+    -4.2868,
+    48.3013
+   ],
+   "name": "0155_6825"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6830/file/0155_6830.7z",
+   "bytes": 38815996,
+   "sha256": "90038df6c32dd05f3c4097c302f461f4071e8e9dea0c51627044ac549441e7e7",
+   "member": "0155_6830.tif",
+   "bbox": [
+    -4.3662,
+    48.2961,
+    -4.2918,
+    48.3461
+   ],
+   "name": "0155_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6835/file/0155_6835.7z",
+   "bytes": 22447678,
+   "sha256": "3c0ee4eef9f09dbf284712f384ed5b8f4bfd8e94ed4d7676dfdf8c44b712df06",
+   "member": "0155_6835.tif",
+   "bbox": [
+    -4.37,
+    48.3409,
+    -4.298,
+    48.3729
+   ],
+   "name": "0155_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6840/file/0155_6840.7z",
+   "bytes": 20567412,
+   "sha256": "cd3640dec5b48e6ca54b68bbf7803616979c708715a6ebcfe8a4c3a8a8de10c8",
+   "member": "0155_6840.tif",
+   "bbox": [
+    -4.3788,
+    48.3857,
+    -4.3042,
+    48.4356
+   ],
+   "name": "0155_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6865/file/0155_6865.7z",
+   "bytes": 18719848,
+   "sha256": "4ee398d0afe4d2a693257a42703fa9a61c6d1edfd5fdfc7c62ba7aaf39fe60d2",
+   "member": "0155_6865.tif",
+   "bbox": [
+    -4.4105,
+    48.6185,
+    -4.3503,
+    48.6587
+   ],
+   "name": "0155_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0155_6870/file/0155_6870.7z",
+   "bytes": 38797396,
+   "sha256": "777e5de6326daf7606b40fc77cacff3fbbec0b3372640128d52b917edca3bf43",
+   "member": "0155_6870.tif",
+   "bbox": [
+    -4.4168,
+    48.6544,
+    -4.3419,
+    48.7043
+   ],
+   "name": "0155_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6765/file/0160_6765.7z",
+   "bytes": 4802389,
+   "sha256": "e4eedf2727bdfdb483fbc597010f7b85801e9969aaadb9cdcbaf7d7e4fbf0517",
+   "member": "0160_6765.tif",
+   "bbox": [
+    -4.2189,
+    47.7536,
+    -4.1502,
+    47.7677
+   ],
+   "name": "0160_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6770/file/0160_6770.7z",
+   "bytes": 52620985,
+   "sha256": "96c4c48f94ba2998504341e67931c29b424d505e0a977e85508bfa8718cf089d",
+   "member": "0160_6770.tif",
+   "bbox": [
+    -4.225,
+    47.7626,
+    -4.1515,
+    47.8125
+   ],
+   "name": "0160_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6775/file/0160_6775.7z",
+   "bytes": 38620174,
+   "sha256": "4bed05ced2391dcb07572588b93462f889174184b4dd92b10b702d66345d4121",
+   "member": "0160_6775.tif",
+   "bbox": [
+    -4.2311,
+    47.8074,
+    -4.1575,
+    47.8573
+   ],
+   "name": "0160_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6780/file/0160_6780.7z",
+   "bytes": 39017631,
+   "sha256": "662ae1755e99a4951336ec47a2d6aa31133cba3631c901a342847fc2b67b7365",
+   "member": "0160_6780.tif",
+   "bbox": [
+    -4.2372,
+    47.8522,
+    -4.1635,
+    47.9021
+   ],
+   "name": "0160_6780"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6785/file/0160_6785.7z",
+   "bytes": 3785334,
+   "sha256": "633aa015e0081ef37220d292c97e73c5e922f701c6a1bb4fbadb193e364661a4",
+   "member": "0160_6785.tif",
+   "bbox": [
+    -4.1864,
+    47.9003,
+    -4.1696,
+    47.9201
+   ],
+   "name": "0160_6785"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6810/file/0160_6810.7z",
+   "bytes": 12216051,
+   "sha256": "7c395be59505b2268839c8858b3bd4f637ea95de32f6eddf32a4fcf528fe60e0",
+   "member": "0160_6810.tif",
+   "bbox": [
+    -4.2742,
+    48.1211,
+    -4.2402,
+    48.1685
+   ],
+   "name": "0160_6810"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6820/file/0160_6820.7z",
+   "bytes": 8502087,
+   "sha256": "abe2b3032be97b878b614942d13f9b1b02e2d34f246a8f070373bf74d345a25a",
+   "member": "0160_6820.tif",
+   "bbox": [
+    -4.2732,
+    48.2384,
+    -4.216,
+    48.2606
+   ],
+   "name": "0160_6820"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6825/file/0160_6825.7z",
+   "bytes": 34449639,
+   "sha256": "bfa6817eb6c0c87393da03794b9a73263a39bb6e23d38a5304b13326806b2622",
+   "member": "0160_6825.tif",
+   "bbox": [
+    -4.2928,
+    48.2555,
+    -4.2185,
+    48.3054
+   ],
+   "name": "0160_6825"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6830/file/0160_6830.7z",
+   "bytes": 32457866,
+   "sha256": "7657a9fba33a9ae4ee06a4f427a55bcdb81d7886681b66a4414df735c05975e2",
+   "member": "0160_6830.tif",
+   "bbox": [
+    -4.299,
+    48.3003,
+    -4.2246,
+    48.3502
+   ],
+   "name": "0160_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6835/file/0160_6835.7z",
+   "bytes": 14269079,
+   "sha256": "22362019e73f906b3407362e9c408edf055ac29a88a37851814194646c095f1b",
+   "member": "0160_6835.tif",
+   "bbox": [
+    -4.3015,
+    48.3451,
+    -4.2442,
+    48.3673
+   ],
+   "name": "0160_6835"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6840/file/0160_6840.7z",
+   "bytes": 9674048,
+   "sha256": "926ae781c1dfbb7c9b88a1e5b462a81ed5e612550c8343be13313511e4b87393",
+   "member": "0160_6840.tif",
+   "bbox": [
+    -4.3115,
+    48.4167,
+    -4.2676,
+    48.4381
+   ],
+   "name": "0160_6840"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6845/file/0160_6845.7z",
+   "bytes": 11908962,
+   "sha256": "99ebc155b4bfca525d0326e26be4eb60eeebe60403700335cbc6eacc233c224f",
+   "member": "0160_6845.tif",
+   "bbox": [
+    -4.3005,
+    48.4355,
+    -4.2432,
+    48.4577
+   ],
+   "name": "0160_6845"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6860/file/0160_6860.7z",
+   "bytes": 2089275,
+   "sha256": "bf0fc0de186a49b95159f753b58999bb725d628f6745900ef47a0a1ecabf0092",
+   "member": "0160_6860.tif",
+   "bbox": [
+    -4.2825,
+    48.5902,
+    -4.2643,
+    48.6189
+   ],
+   "name": "0160_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6865/file/0160_6865.7z",
+   "bytes": 35553312,
+   "sha256": "a0b5153dac19982dc018913f5a12db7d45d50c80c4b54187562baaf7ce8daa95",
+   "member": "0160_6865.tif",
+   "bbox": [
+    -4.3294,
+    48.6146,
+    -4.268,
+    48.6637
+   ],
+   "name": "0160_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0160_6870/file/0160_6870.7z",
+   "bytes": 46173304,
+   "sha256": "f0f2de73cf3c8ee8d71bac7ebd26bc64f78834b4dbae5d76b67e1d1f6d799b51",
+   "member": "0160_6870.tif",
+   "bbox": [
+    -4.3492,
+    48.6586,
+    -4.2743,
+    48.7085
+   ],
+   "name": "0160_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6765/file/0165_6765.7z",
+   "bytes": 4477524,
+   "sha256": "ed8993689ac8de84f833dc58eae728eb250c0acf44b03460aa9c1e3c40ceea3a",
+   "member": "0165_6765.tif",
+   "bbox": [
+    -4.1525,
+    47.7488,
+    -4.0959,
+    47.7709
+   ],
+   "name": "0165_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6770/file/0165_6770.7z",
+   "bytes": 42716348,
+   "sha256": "5d5432bc1e07181f5d906499d330bef3b6d721944108a08b55f26f71de13f939",
+   "member": "0165_6770.tif",
+   "bbox": [
+    -4.1585,
+    47.7667,
+    -4.085,
+    47.8166
+   ],
+   "name": "0165_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6775/file/0165_6775.7z",
+   "bytes": 53764004,
+   "sha256": "2571dc498c19d31a97482596f7c06b78f206da59a7c7a95761cd2fadd131fc07",
+   "member": "0165_6775.tif",
+   "bbox": [
+    -4.1645,
+    47.8115,
+    -4.091,
+    47.8614
+   ],
+   "name": "0165_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6780/file/0165_6780.7z",
+   "bytes": 42180082,
+   "sha256": "0ba7ede8d570be8448e57e7e98bddb5a71872fe3daf18442494eae622509bb5c",
+   "member": "0165_6780.tif",
+   "bbox": [
+    -4.1706,
+    47.8563,
+    -4.097,
+    47.9062
+   ],
+   "name": "0165_6780"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6785/file/0165_6785.7z",
+   "bytes": 16343182,
+   "sha256": "85087138d9633f44f2c4fee27ea60dfcb3cb29c894fe27bb8b3460d11f3e742e",
+   "member": "0165_6785.tif",
+   "bbox": [
+    -4.1633,
+    47.902,
+    -4.103,
+    47.951
+   ],
+   "name": "0165_6785"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6790/file/0165_6790.7z",
+   "bytes": 14972999,
+   "sha256": "22a0e32ea892ac19f26da648cdd4cc7c81b90a53551fd7864a02b51cb8ecfeff",
+   "member": "0165_6790.tif",
+   "bbox": [
+    -4.1427,
+    47.9484,
+    -4.109,
+    47.9958
+   ],
+   "name": "0165_6790"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6795/file/0165_6795.7z",
+   "bytes": 3014466,
+   "sha256": "143a38983ad88a11a603e37d6862131fc6a852949c81f6e3db76283850ceba61",
+   "member": "0165_6795.tif",
+   "bbox": [
+    -4.133,
+    47.994,
+    -4.115,
+    48.0227
+   ],
+   "name": "0165_6795"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6820/file/0165_6820.7z",
+   "bytes": 19464030,
+   "sha256": "26065aaf8c0295dd940c9fdef3480665de44dc3328bffc61cf33446375cf9c7f",
+   "member": "0165_6820.tif",
+   "bbox": [
+    -4.2195,
+    48.2327,
+    -4.1477,
+    48.2647
+   ],
+   "name": "0165_6820"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6825/file/0165_6825.7z",
+   "bytes": 16225557,
+   "sha256": "3082834c0c92f85f9e5352e33e54489608f3a616cca7c469045ec047f731ad31",
+   "member": "0165_6825.tif",
+   "bbox": [
+    -4.2256,
+    48.2596,
+    -4.1648,
+    48.3087
+   ],
+   "name": "0165_6825"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6830/file/0165_6830.7z",
+   "bytes": 1914068,
+   "sha256": "3e991c76a8e0c3e9f5edaa9a8a0d610fccf61e4f7bf3cb103d4aef7f1e8d5b75",
+   "member": "0165_6830.tif",
+   "bbox": [
+    -4.2269,
+    48.3044,
+    -4.2112,
+    48.3152
+   ],
+   "name": "0165_6830"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6845/file/0165_6845.7z",
+   "bytes": 1340269,
+   "sha256": "1a1545eabef76a133ce892731c5c68a3370eb6aff0864e67f0363fa1c9a4f4d4",
+   "member": "0165_6845.tif",
+   "bbox": [
+    -4.2479,
+    48.4477,
+    -4.2175,
+    48.4683
+   ],
+   "name": "0165_6845"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6860/file/0165_6860.7z",
+   "bytes": 337171,
+   "sha256": "c69465b7c5a915a3826832211293d2ca944bc8908475efbe7db3b64bb8812bf8",
+   "member": "0165_6860.tif",
+   "bbox": [
+    -4.269,
+    48.609,
+    -4.2533,
+    48.6198
+   ],
+   "name": "0165_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6865/file/0165_6865.7z",
+   "bytes": 36793078,
+   "sha256": "32417414fcf0ff68a42e8378181e40d6524b14df60175113664cf1435f3a9860",
+   "member": "0165_6865.tif",
+   "bbox": [
+    -4.2753,
+    48.6179,
+    -4.2005,
+    48.6678
+   ],
+   "name": "0165_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6870/file/0165_6870.7z",
+   "bytes": 46203273,
+   "sha256": "f3a1c389821070108e6e4c82fff4830ba5f8459e706a8fd6978e56f9e2b28edd",
+   "member": "0165_6870.tif",
+   "bbox": [
+    -4.2815,
+    48.6627,
+    -4.2067,
+    48.7126
+   ],
+   "name": "0165_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0165_6875/file/0165_6875.7z",
+   "bytes": 74201,
+   "sha256": "22161e256fbf06a9b870a31f624e99ed424f386c32baabd92bea218d5f40550f",
+   "member": "0165_6875.tif",
+   "bbox": [
+    -4.2557,
+    48.7091,
+    -4.2399,
+    48.7199
+   ],
+   "name": "0165_6875"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6755/file/0170_6755.7z",
+   "bytes": 4022219,
+   "sha256": "8dbdcd394873ce8934101037fb54e95b1df1d70e3b5333a2916c3e6c7f68b98f",
+   "member": "0170_6755.tif",
+   "bbox": [
+    -4.0608,
+    47.655,
+    -4.0031,
+    47.6861
+   ],
+   "name": "0170_6755"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6760/file/0170_6760.7z",
+   "bytes": 27556534,
+   "sha256": "2a40b42f6b09816b1835d4550791471d75902a287de5c995d6b99bdc7a6c3b56",
+   "member": "0170_6760.tif",
+   "bbox": [
+    -4.08,
+    47.6811,
+    -4.0066,
+    47.7309
+   ],
+   "name": "0170_6760"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6765/file/0170_6765.7z",
+   "bytes": 27615934,
+   "sha256": "e2f66a2d680bbae3bf920a8ecdfd9e058d144fcd12554e228271b98ff5a4a54f",
+   "member": "0170_6765.tif",
+   "bbox": [
+    -4.086,
+    47.7259,
+    -4.0126,
+    47.7758
+   ],
+   "name": "0170_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6770/file/0170_6770.7z",
+   "bytes": 30171259,
+   "sha256": "91b63aa6cb44e38496c2c34105bd36c6986440ab34f2fd7bb5b38a8b629c965c",
+   "member": "0170_6770.tif",
+   "bbox": [
+    -4.092,
+    47.7707,
+    -4.0185,
+    47.8206
+   ],
+   "name": "0170_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6775/file/0170_6775.7z",
+   "bytes": 39408492,
+   "sha256": "22657895eeabbe4f7241b9d31a3498edb56dca7b1d68785db38cfd49f0b28063",
+   "member": "0170_6775.tif",
+   "bbox": [
+    -4.098,
+    47.8156,
+    -4.0244,
+    47.8654
+   ],
+   "name": "0170_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6780/file/0170_6780.7z",
+   "bytes": 15655176,
+   "sha256": "62594788a95419e725a5cd3a3e0dc3b22fd21cfdd37950c323320aafcadfc8d4",
+   "member": "0170_6780.tif",
+   "bbox": [
+    -4.1016,
+    47.8604,
+    -4.0304,
+    47.8923
+   ],
+   "name": "0170_6780"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6785/file/0170_6785.7z",
+   "bytes": 20896530,
+   "sha256": "0c073caacc1ec32a91638a4260be229a17d638cdf1599053b54d12c41c78c3c6",
+   "member": "0170_6785.tif",
+   "bbox": [
+    -4.11,
+    47.9231,
+    -4.0387,
+    47.955
+   ],
+   "name": "0170_6785"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6790/file/0170_6790.7z",
+   "bytes": 19074789,
+   "sha256": "fb8a21cf988fbdd1fe91a1b76baac5a03593fc7eddf739bd2f20addf1141aa05",
+   "member": "0170_6790.tif",
+   "bbox": [
+    -4.116,
+    47.95,
+    -4.0556,
+    47.9991
+   ],
+   "name": "0170_6790"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6795/file/0170_6795.7z",
+   "bytes": 5931537,
+   "sha256": "4f3c262e5537ef6f5b9386e581c6077349c3d8eecd60134e31b7740b12bf4493",
+   "member": "0170_6795.tif",
+   "bbox": [
+    -4.1196,
+    47.9948,
+    -4.0883,
+    48.0243
+   ],
+   "name": "0170_6795"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6815/file/0170_6815.7z",
+   "bytes": 19482788,
+   "sha256": "c3772e1d60912319d27bc37d1ad500b00cddce292aeb9e61cb761ab372eb1200",
+   "member": "0170_6815.tif",
+   "bbox": [
+    -4.1329,
+    48.1838,
+    -4.0734,
+    48.2239
+   ],
+   "name": "0170_6815"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6820/file/0170_6820.7z",
+   "bytes": 26125164,
+   "sha256": "dc18f8e4665bb9f7c7c379baac8c374152234ab9cb53f3dd71a18920173ec06c",
+   "member": "0170_6820.tif",
+   "bbox": [
+    -4.1524,
+    48.2189,
+    -4.0782,
+    48.2687
+   ],
+   "name": "0170_6820"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6865/file/0170_6865.7z",
+   "bytes": 10722978,
+   "sha256": "a0544758c7d378d240e9b0bc3ae4e3d919499f2a6b23ea6c90ada81a6d01111a",
+   "member": "0170_6865.tif",
+   "bbox": [
+    -4.2064,
+    48.631,
+    -4.1612,
+    48.6613
+   ],
+   "name": "0170_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6870/file/0170_6870.7z",
+   "bytes": 45014781,
+   "sha256": "b00470ccbb1d5d17cae366a6137d479b32d1e980ae3c8f21bc9ebdde15fc5f8f",
+   "member": "0170_6870.tif",
+   "bbox": [
+    -4.2139,
+    48.6668,
+    -4.139,
+    48.7167
+   ],
+   "name": "0170_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0170_6875/file/0170_6875.7z",
+   "bytes": 1684626,
+   "sha256": "6ccf0be9cbe20f06cecbde2f22247129e215560e361bad128687e4bf8b0038c1",
+   "member": "0170_6875.tif",
+   "bbox": [
+    -4.188,
+    48.7133,
+    -4.1452,
+    48.7257
+   ],
+   "name": "0170_6875"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0175_6755/file/0175_6755.7z",
+   "bytes": 14557041,
+   "sha256": "de1e70e8a01aa3d138dd442e543c81d562b4ef10e1d1e173fbff43bf4a261b66",
+   "member": "0175_6755.tif",
+   "bbox": [
+    -4.0076,
+    47.6492,
+    -3.9356,
+    47.6901
+   ],
+   "name": "0175_6755"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0175_6760/file/0175_6760.7z",
+   "bytes": 43933635,
+   "sha256": "59fc757e6ae4f23cb736b4e96a9455acd0d9521bd69ebd3cddc90351f9cc0908",
+   "member": "0175_6760.tif",
+   "bbox": [
+    -4.0136,
+    47.6851,
+    -3.9403,
+    47.7349
+   ],
+   "name": "0175_6760"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0175_6765/file/0175_6765.7z",
+   "bytes": 23892143,
+   "sha256": "e45a0402a143b44f406d75501298faa692f40eca986532aa306f72969df9398c",
+   "member": "0175_6765.tif",
+   "bbox": [
+    -4.0195,
+    47.7299,
+    -3.9461,
+    47.7797
+   ],
+   "name": "0175_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0175_6770/file/0175_6770.7z",
+   "bytes": 17408410,
+   "sha256": "5938cf9a3583c58eb1607aa8fff8ce3e9fb564930f5161ee3156c57217d3893e",
+   "member": "0175_6770.tif",
+   "bbox": [
+    -4.0254,
+    47.7748,
+    -3.952,
+    47.8246
+   ],
+   "name": "0175_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0175_6775/file/0175_6775.7z",
+   "bytes": 41784353,
+   "sha256": "38185025e9cd94c0c0630e31d329514899c8152a565cf372a861505d6d380363",
+   "member": "0175_6775.tif",
+   "bbox": [
+    -4.0314,
+    47.8196,
+    -3.9579,
+    47.8694
+   ],
+   "name": "0175_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0175_6780/file/0175_6780.7z",
+   "bytes": 26152147,
+   "sha256": "740169398e058dcdf3edb321c4d9730c76fd7b8d3c35e9ae2cc349fb1af424b2",
+   "member": "0175_6780.tif",
+   "bbox": [
+    -4.0106,
+    47.866,
+    -3.9637,
+    47.9142
+   ],
+   "name": "0175_6780"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0175_6815/file/0175_6815.7z",
+   "bytes": 2628971,
+   "sha256": "b21694868dd2ee679222e56f179668ba62f8ee0618ddec79f4250cbd069f6ea9",
+   "member": "0175_6815.tif",
+   "bbox": [
+    -4.0792,
+    48.205,
+    -4.0624,
+    48.2247
+   ],
+   "name": "0175_6815"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0175_6820/file/0175_6820.7z",
+   "bytes": 1947413,
+   "sha256": "cd456eb70e029da92c4c88eb8ac5de0a5c7eaeff441a116dc3ae87a3932d9521",
+   "member": "0175_6820.tif",
+   "bbox": [
+    -4.0853,
+    48.2588,
+    -4.0697,
+    48.2695
+   ],
+   "name": "0175_6820"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0175_6870/file/0175_6870.7z",
+   "bytes": 39219249,
+   "sha256": "66e5c2913fb1abb26359e726d0907d55c9e0a3d87bf16c2bf1900a10e34e104c",
+   "member": "0175_6870.tif",
+   "bbox": [
+    -4.1462,
+    48.6709,
+    -4.0714,
+    48.7207
+   ],
+   "name": "0175_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0175_6875/file/0175_6875.7z",
+   "bytes": 176208,
+   "sha256": "ee1b33807aa785d7d0dfe96371927ecf1251d9653fe8c80e4c57aebc60011422",
+   "member": "0175_6875.tif",
+   "bbox": [
+    -4.1474,
+    48.7157,
+    -4.0775,
+    48.7297
+   ],
+   "name": "0175_6875"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0180_6755/file/0180_6755.7z",
+   "bytes": 3870647,
+   "sha256": "6b9b3bb0ebd343aa0aaa5846852973b2fda9bb0863199baf6b950e50f845abe7",
+   "member": "0180_6755.tif",
+   "bbox": [
+    -3.9413,
+    47.6532,
+    -3.909,
+    47.6917
+   ],
+   "name": "0180_6755"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0180_6760/file/0180_6760.7z",
+   "bytes": 6083522,
+   "sha256": "20c9f707d904a5dac7d77e44a1c8d788e9673b4b9715d67f45fdf8fb0630a0a4",
+   "member": "0180_6760.tif",
+   "bbox": [
+    -3.9471,
+    47.6891,
+    -3.9004,
+    47.7373
+   ],
+   "name": "0180_6760"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0180_6765/file/0180_6765.7z",
+   "bytes": 294311,
+   "sha256": "c472c2166d282825a548c254fcb3b51bc6f16f900b0e8081c3b0ab87a00b515c",
+   "member": "0180_6765.tif",
+   "bbox": [
+    -3.8998,
+    47.7729,
+    -3.8843,
+    47.7837
+   ],
+   "name": "0180_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0180_6770/file/0180_6770.7z",
+   "bytes": 13110703,
+   "sha256": "2073a8da84704d49dd312e2fbb86f2c8d96c605c509c737f00d7b55f085f481f",
+   "member": "0180_6770.tif",
+   "bbox": [
+    -3.9589,
+    47.7787,
+    -3.8855,
+    47.8285
+   ],
+   "name": "0180_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0180_6775/file/0180_6775.7z",
+   "bytes": 40774216,
+   "sha256": "076570f9790ee6e54c5157cb331198b53108b5487400a33d102ee7070fd8e2b7",
+   "member": "0180_6775.tif",
+   "bbox": [
+    -3.9647,
+    47.8236,
+    -3.8913,
+    47.8733
+   ],
+   "name": "0180_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0180_6780/file/0180_6780.7z",
+   "bytes": 25909604,
+   "sha256": "0ec01530fde317dfcb824b0875e59276775e34909d2a2d92ee9a32bec68e1452",
+   "member": "0180_6780.tif",
+   "bbox": [
+    -3.9706,
+    47.8684,
+    -3.8971,
+    47.9182
+   ],
+   "name": "0180_6780"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0180_6865/file/0180_6865.7z",
+   "bytes": 7256974,
+   "sha256": "03f12609b85ce9696ca7fa57158e45c75055c70f6d455263d36ade5e2c200572",
+   "member": "0180_6865.tif",
+   "bbox": [
+    -4.0724,
+    48.657,
+    -4.0149,
+    48.6792
+   ],
+   "name": "0180_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0180_6870/file/0180_6870.7z",
+   "bytes": 46622520,
+   "sha256": "fb5a0ce25cd26cf28fa4bb0aacc80fb7b53e337239e21faceebfe99e910f6ea6",
+   "member": "0180_6870.tif",
+   "bbox": [
+    -4.0785,
+    48.675,
+    -4.0038,
+    48.7248
+   ],
+   "name": "0180_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0180_6875/file/0180_6875.7z",
+   "bytes": 37901936,
+   "sha256": "a061fff150f09506922ad79ff82c44c95cb10f4f684a1b24e10751d7d2417665",
+   "member": "0180_6875.tif",
+   "bbox": [
+    -4.0846,
+    48.7197,
+    -4.0098,
+    48.7695
+   ],
+   "name": "0180_6875"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0180_6880/file/0180_6880.7z",
+   "bytes": 1208440,
+   "sha256": "91b1e001d86556d95416d34d04f58fb5234775d0a32c461f4a9f8a1afd63578f",
+   "member": "0180_6880.tif",
+   "bbox": [
+    -4.0451,
+    48.7669,
+    -4.0158,
+    48.7785
+   ],
+   "name": "0180_6880"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0185_6765/file/0185_6765.7z",
+   "bytes": 19473659,
+   "sha256": "a924202572c7864c96a5a12a6c5e6e0bc1048356631c8b8ce788962c55a6bf73",
+   "member": "0185_6765.tif",
+   "bbox": [
+    -3.8865,
+    47.7468,
+    -3.8143,
+    47.7876
+   ],
+   "name": "0185_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0185_6770/file/0185_6770.7z",
+   "bytes": 38964633,
+   "sha256": "33c76c9864b7058e852dc680bb6c7341ff3439aa6acdc0e36daa053beeb07495",
+   "member": "0185_6770.tif",
+   "bbox": [
+    -3.8923,
+    47.7827,
+    -3.8189,
+    47.8324
+   ],
+   "name": "0185_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0185_6775/file/0185_6775.7z",
+   "bytes": 13868581,
+   "sha256": "aac7dc0696b01d73dcfa875294e02ac4e281be5ca766256e9a3077cdaa0f7ea3",
+   "member": "0185_6775.tif",
+   "bbox": [
+    -3.8981,
+    47.8275,
+    -3.8647,
+    47.8749
+   ],
+   "name": "0185_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0185_6780/file/0185_6780.7z",
+   "bytes": 5385773,
+   "sha256": "2d43b600b2db4b8c6ef67aad0fe25a3ceee81f8221c3b1620174fc05d8ac06bd",
+   "member": "0185_6780.tif",
+   "bbox": [
+    -3.9005,
+    47.8723,
+    -3.8705,
+    47.8928
+   ],
+   "name": "0185_6780"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0185_6855/file/0185_6855.7z",
+   "bytes": 1888508,
+   "sha256": "166b11b34e5c18c8284772ab3645a9607562155d066d68ffbb69a50b81e2db5e",
+   "member": "0185_6855.tif",
+   "bbox": [
+    -3.9387,
+    48.5836,
+    -3.923,
+    48.5943
+   ],
+   "name": "0185_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0185_6860/file/0185_6860.7z",
+   "bytes": 19413659,
+   "sha256": "46266efefc1bd4166772faaf32edc806eab37517d02fa4b19b3ecfead1a5b94d",
+   "member": "0185_6860.tif",
+   "bbox": [
+    -3.9717,
+    48.5909,
+    -3.9242,
+    48.6391
+   ],
+   "name": "0185_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0185_6865/file/0185_6865.7z",
+   "bytes": 26218094,
+   "sha256": "639ab5a4c8f776df1ae5eae7431b3c1a4ad83a6c34ac22edde23df0e280b1723",
+   "member": "0185_6865.tif",
+   "bbox": [
+    -3.9912,
+    48.635,
+    -3.9302,
+    48.6839
+   ],
+   "name": "0185_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0185_6870/file/0185_6870.7z",
+   "bytes": 38058542,
+   "sha256": "498ad7ddc49dac066926a0aa97cb5e7ea3511f39a4b31ce393132caa85e63986",
+   "member": "0185_6870.tif",
+   "bbox": [
+    -4.0108,
+    48.679,
+    -3.9361,
+    48.7287
+   ],
+   "name": "0185_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0185_6875/file/0185_6875.7z",
+   "bytes": 36771604,
+   "sha256": "c565b1458033343d2e6d4de304c001e1634998d347861eec47004418424e3825",
+   "member": "0185_6875.tif",
+   "bbox": [
+    -4.0168,
+    48.7238,
+    -3.9421,
+    48.7735
+   ],
+   "name": "0185_6875"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0185_6880/file/0185_6880.7z",
+   "bytes": 124227,
+   "sha256": "37f556805aa0768d9d1a1ed9c9569d2cb99daa609566ad0043655d1b38ac548b",
+   "member": "0185_6880.tif",
+   "bbox": [
+    -4.018,
+    48.7685,
+    -4.0023,
+    48.7793
+   ],
+   "name": "0185_6880"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0190_6765/file/0190_6765.7z",
+   "bytes": 32312028,
+   "sha256": "81702d7ddd8ce1d43c720f1eb6eb523251218e3906eb46a658412a0b9ef267e1",
+   "member": "0190_6765.tif",
+   "bbox": [
+    -3.8199,
+    47.7507,
+    -3.7479,
+    47.7914
+   ],
+   "name": "0190_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0190_6770/file/0190_6770.7z",
+   "bytes": 17726756,
+   "sha256": "9ad8347cffde23ba63c7c4ddaefa37f64828624b361536307fe94fb5cd430a5b",
+   "member": "0190_6770.tif",
+   "bbox": [
+    -3.8257,
+    47.7866,
+    -3.7524,
+    47.8363
+   ],
+   "name": "0190_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0190_6775/file/0190_6775.7z",
+   "bytes": 1804097,
+   "sha256": "133085cf770e74cee9c79fc50de85ad3df4a373462477d1f5b38e4594c7646a1",
+   "member": "0190_6775.tif",
+   "bbox": [
+    -3.7736,
+    47.8345,
+    -3.7581,
+    47.8452
+   ],
+   "name": "0190_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0190_6855/file/0190_6855.7z",
+   "bytes": 1685780,
+   "sha256": "3e6fc8392d528482b5e169c1c37b3a09ea10e0c070a77d773572b1134055193e",
+   "member": "0190_6855.tif",
+   "bbox": [
+    -3.9252,
+    48.5844,
+    -3.9095,
+    48.5951
+   ],
+   "name": "0190_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0190_6860/file/0190_6860.7z",
+   "bytes": 14812704,
+   "sha256": "352b0c43c67ef08edda212853549fe4b5086a7028264f8b793531093df455e43",
+   "member": "0190_6860.tif",
+   "bbox": [
+    -3.9041,
+    48.5949,
+    -3.8567,
+    48.643
+   ],
+   "name": "0190_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0190_6865/file/0190_6865.7z",
+   "bytes": 41631181,
+   "sha256": "b776b8d24400abd8c41b545045bff965eeedf722ab06f3a873765488f11a5123",
+   "member": "0190_6865.tif",
+   "bbox": [
+    -3.9371,
+    48.6381,
+    -3.8626,
+    48.6878
+   ],
+   "name": "0190_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0190_6870/file/0190_6870.7z",
+   "bytes": 47823654,
+   "sha256": "59b0d9d3456196781282b07c180c1fbd4977b2277bfe357590e30e3c4fff9e88",
+   "member": "0190_6870.tif",
+   "bbox": [
+    -3.9431,
+    48.6829,
+    -3.8685,
+    48.7326
+   ],
+   "name": "0190_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0190_6875/file/0190_6875.7z",
+   "bytes": 11489658,
+   "sha256": "9fc1ab852695d1c24898fc70ecdf68def30a4035b92ece87756f9dfa7f788292",
+   "member": "0190_6875.tif",
+   "bbox": [
+    -3.9467,
+    48.7277,
+    -3.8744,
+    48.7595
+   ],
+   "name": "0190_6875"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0195_6765/file/0195_6765.7z",
+   "bytes": 38077503,
+   "sha256": "e469d365e7cf7b344cf2db42dd7a1ad88de96d0ab5340990f167e097de86f3ae",
+   "member": "0195_6765.tif",
+   "bbox": [
+    -3.7534,
+    47.7456,
+    -3.6802,
+    47.7953
+   ],
+   "name": "0195_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0195_6770/file/0195_6770.7z",
+   "bytes": 34351085,
+   "sha256": "7c6012d47171165b989eb0077bf00836434a97f23cfebe4a93e1583d79989fe7",
+   "member": "0195_6770.tif",
+   "bbox": [
+    -3.7591,
+    47.7904,
+    -3.6859,
+    47.8401
+   ],
+   "name": "0195_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0195_6775/file/0195_6775.7z",
+   "bytes": 11380636,
+   "sha256": "d716c2885562b26042ee294c76e0e346a30b37b6f8cf860596c611a0ed92663b",
+   "member": "0195_6775.tif",
+   "bbox": [
+    -3.7626,
+    47.8353,
+    -3.7315,
+    47.8647
+   ],
+   "name": "0195_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0195_6855/file/0195_6855.7z",
+   "bytes": 7787507,
+   "sha256": "6bc80190f17cf8f9ef7a0faabac28cbbb1fe0412fcb9cc8d15a2a3b4856663f6",
+   "member": "0195_6855.tif",
+   "bbox": [
+    -3.8442,
+    48.5622,
+    -3.825,
+    48.5998
+   ],
+   "name": "0195_6855"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0195_6860/file/0195_6860.7z",
+   "bytes": 22073592,
+   "sha256": "399211faf05962d08fe02d4c637d4025d19bbeb2abf281196640ea7a57f1a308",
+   "member": "0195_6860.tif",
+   "bbox": [
+    -3.8636,
+    48.5972,
+    -3.8026,
+    48.6462
+   ],
+   "name": "0195_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0195_6865/file/0195_6865.7z",
+   "bytes": 18484416,
+   "sha256": "a8189a868d78d77cfd9e958d8c702a16fa05567d9d83948c4127228261d14f8e",
+   "member": "0195_6865.tif",
+   "bbox": [
+    -3.8695,
+    48.642,
+    -3.8355,
+    48.6894
+   ],
+   "name": "0195_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0195_6870/file/0195_6870.7z",
+   "bytes": 43226565,
+   "sha256": "3eabb49862e0a90542b1d7d43575e835badbff3eac84be19c444f00447be8094",
+   "member": "0195_6870.tif",
+   "bbox": [
+    -3.8754,
+    48.6868,
+    -3.8008,
+    48.7365
+   ],
+   "name": "0195_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0195_6875/file/0195_6875.7z",
+   "bytes": 4332882,
+   "sha256": "e3aeda43870a99073dc42e17356e167dfb540fb9cf3cca792f75c8b4c5299c2b",
+   "member": "0195_6875.tif",
+   "bbox": [
+    -3.8801,
+    48.7316,
+    -3.8066,
+    48.7724
+   ],
+   "name": "0195_6875"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0200_6760/file/0200_6760.7z",
+   "bytes": 1471022,
+   "sha256": "21bb1a3938740fb272a98ad5fd6911e034e8946c93e5a61bee51770c8518b8e2",
+   "member": "0200_6760.tif",
+   "bbox": [
+    -3.6812,
+    47.7405,
+    -3.6126,
+    47.7542
+   ],
+   "name": "0200_6760"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0200_6765/file/0200_6765.7z",
+   "bytes": 39991153,
+   "sha256": "dd9d3181721cce9598657dfcc791716aa760d83cf72945eb3d65107f1b9d74c5",
+   "member": "0200_6765.tif",
+   "bbox": [
+    -3.6869,
+    47.7494,
+    -3.6137,
+    47.799
+   ],
+   "name": "0200_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0200_6770/file/0200_6770.7z",
+   "bytes": 15068414,
+   "sha256": "2b2921a20dd7de27d0d00d3e03165315c14e654985be8ab77b862c03e356c29e",
+   "member": "0200_6770.tif",
+   "bbox": [
+    -3.6914,
+    47.8122,
+    -3.6349,
+    47.8342
+   ],
+   "name": "0200_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0200_6870/file/0200_6870.7z",
+   "bytes": 37289946,
+   "sha256": "3facbd52bb8596de70f82b20e3171c2c0048787cea3bc87095d33cbc609587b0",
+   "member": "0200_6870.tif",
+   "bbox": [
+    -3.8076,
+    48.6907,
+    -3.7331,
+    48.7404
+   ],
+   "name": "0200_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0200_6875/file/0200_6875.7z",
+   "bytes": 3425242,
+   "sha256": "030dca4099deb295a4139ff7bd171c3cc0f645319586a490a48d07c9150890fa",
+   "member": "0200_6875.tif",
+   "bbox": [
+    -3.81,
+    48.7355,
+    -3.7389,
+    48.7583
+   ],
+   "name": "0200_6875"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0205_6760/file/0205_6760.7z",
+   "bytes": 10623519,
+   "sha256": "ce0908333b16b6f6aa9458871808623b4b43662d6f3efea62d308daf70568a39",
+   "member": "0205_6760.tif",
+   "bbox": [
+    -3.6147,
+    47.7263,
+    -3.5439,
+    47.7579
+   ],
+   "name": "0205_6760"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0205_6765/file/0205_6765.7z",
+   "bytes": 25021113,
+   "sha256": "79ba0436d38fd5c6d17dcdcc4375061a56a8403538849e6019bbf92c40efe397",
+   "member": "0205_6765.tif",
+   "bbox": [
+    -3.6192,
+    47.7532,
+    -3.5472,
+    47.7938
+   ],
+   "name": "0205_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0205_6860/file/0205_6860.7z",
+   "bytes": 1969559,
+   "sha256": "8e933be40cdabe768eda05a54bf579d7d0e5dfe564939a32a10bdbce9c431e58",
+   "member": "0205_6860.tif",
+   "bbox": [
+    -3.6742,
+    48.6439,
+    -3.6585,
+    48.6546
+   ],
+   "name": "0205_6860"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0205_6865/file/0205_6865.7z",
+   "bytes": 13495554,
+   "sha256": "9858fd5ff8466059e94d8faa844a69d87b648a55c31f09559a1693b693ec4786",
+   "member": "0205_6865.tif",
+   "bbox": [
+    -3.7206,
+    48.6505,
+    -3.6597,
+    48.6994
+   ],
+   "name": "0205_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0205_6870/file/0205_6870.7z",
+   "bytes": 35135983,
+   "sha256": "9528a3736cf0f91527642c5ee70ec29ccc79e933f5fef08d445a133084641ec1",
+   "member": "0205_6870.tif",
+   "bbox": [
+    -3.7399,
+    48.6946,
+    -3.6654,
+    48.7442
+   ],
+   "name": "0205_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0205_6875/file/0205_6875.7z",
+   "bytes": 39877,
+   "sha256": "6c9c2a693b7752395c905fd149278f91bef1280a8b8989c37d4dd8e2e087fd3a",
+   "member": "0205_6875.tif",
+   "bbox": [
+    -3.7411,
+    48.7394,
+    -3.7253,
+    48.7501
+   ],
+   "name": "0205_6875"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0210_6760/file/0210_6760.7z",
+   "bytes": 14797448,
+   "sha256": "85ae7582eec1f57aca213c44cd54a690820b71b6069c4f4ba6c30ff3ab30ee33",
+   "member": "0210_6760.tif",
+   "bbox": [
+    -3.5482,
+    47.7211,
+    -3.4896,
+    47.7609
+   ],
+   "name": "0210_6760"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0210_6765/file/0210_6765.7z",
+   "bytes": 20447390,
+   "sha256": "f2ad105cc22cb751f45009dcd8ffcae5b1344f36a706ec46b2465665062bf189",
+   "member": "0210_6765.tif",
+   "bbox": [
+    -3.5538,
+    47.7569,
+    -3.5073,
+    47.805
+   ],
+   "name": "0210_6765"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0210_6770/file/0210_6770.7z",
+   "bytes": 16274069,
+   "sha256": "d3a241f527a2de47ce85695096700007c74471e8269bcb612cc73c22a2279947",
+   "member": "0210_6770.tif",
+   "bbox": [
+    -3.5593,
+    47.8018,
+    -3.5128,
+    47.8499
+   ],
+   "name": "0210_6770"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0210_6775/file/0210_6775.7z",
+   "bytes": 14334964,
+   "sha256": "fe974eb60463c394b959c4214bb938877ee98767711cb443100cd7f084bcd27b",
+   "member": "0210_6775.tif",
+   "bbox": [
+    -3.5515,
+    47.8474,
+    -3.505,
+    47.8955
+   ],
+   "name": "0210_6775"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0210_6865/file/0210_6865.7z",
+   "bytes": 41109926,
+   "sha256": "290577d0a6876c68c01665cbad747559ae3157c758a134fcb3b2bd1de62afd43",
+   "member": "0210_6865.tif",
+   "bbox": [
+    -3.6664,
+    48.6536,
+    -3.592,
+    48.7032
+   ],
+   "name": "0210_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0210_6870/file/0210_6870.7z",
+   "bytes": 22950343,
+   "sha256": "9099eaeed642b599fd34a477a32f39cb82f6c3c7afaac52a26cfe9b3c7f83792",
+   "member": "0210_6870.tif",
+   "bbox": [
+    -3.671,
+    48.6984,
+    -3.5977,
+    48.739
+   ],
+   "name": "0210_6870"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0215_6865/file/0215_6865.7z",
+   "bytes": 21345396,
+   "sha256": "8f2033612cb96df730e9ff2bc506dd8a5a6cb67092ddf36596bb903cffb07e92",
+   "member": "0215_6865.tif",
+   "bbox": [
+    -3.5987,
+    48.6574,
+    -3.5515,
+    48.7054
+   ],
+   "name": "0215_6865"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_FINISTR_2014_PACK_DL/prepackage/0215_6870/file/0215_6870.7z",
+   "bytes": 6684872,
+   "sha256": "fbd6a7355ef99c23d53529fca4379e43d0861fe3d1812da751468f891338e836",
+   "member": "0215_6870.tif",
+   "bbox": [
+    -3.601,
+    48.7022,
+    -3.5706,
+    48.7226
+   ],
+   "name": "0215_6870"
+  }
+ ]
+}

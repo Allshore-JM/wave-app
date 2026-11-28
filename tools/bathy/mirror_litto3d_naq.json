@@ -1,0 +1,4012 @@
+{
+ "set": "litto3d-naq-2020",
+ "credit": "Shom - IGN, 2025. Litto3D Nouvelle-Aquitaine 2020-2022, https://doi.org/10.17183/LITTO3D_NAQ_2020_2022",
+ "licence": "Licence Ouverte 2.0 (Etalab), https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+ "derived": "each Shom pack's 1-m DEM tiles (MNT1m, Lambert-93, IGN69 heights) holding a value at or below +6 m IGN69, mosaicked into one GeoTIFF per pack (DEFLATE, overviews 4 and 16); the point clouds, the 5-m DEM and the masks are left out. Values unchanged.",
+ "files": [
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0310_6260/file/0310_6260.7z",
+   "bytes": 444379,
+   "sha256": "81b9209c4cd72e2ee6ffbb6b8c97ad542eb78489f7d54e749473ed44c62d78e8",
+   "member": "0310_6260.tif",
+   "bbox": [
+    -1.7604,
+    43.3249,
+    -1.7464,
+    43.3355
+   ],
+   "name": "0310_6260"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0310_6265/file/0310_6265.7z",
+   "bytes": 23203030,
+   "sha256": "8f4faf36c6592148bc3cbbf7b0d01d67f65022660639e36f5d1996e6d32b3f30",
+   "member": "0310_6265.tif",
+   "bbox": [
+    -1.8011,
+    43.3323,
+    -1.7471,
+    43.3804
+   ],
+   "name": "0310_6265"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0310_6270/file/0310_6270.7z",
+   "bytes": 9134815,
+   "sha256": "59fe69b93cf3a3cd148776917fa79ec3c67fb7ed4808913c4d9f5915666bb55c",
+   "member": "0310_6270.tif",
+   "bbox": [
+    -1.8033,
+    43.3772,
+    -1.7508,
+    43.4073
+   ],
+   "name": "0310_6270"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0315_6260/file/0315_6260.7z",
+   "bytes": 2827310,
+   "sha256": "d9bd057421b0f75b9aa81926bbe645f0e04b4e92fcd801dab861b861503f1d82",
+   "member": "0315_6260.tif",
+   "bbox": [
+    -1.7481,
+    43.2985,
+    -1.7319,
+    43.336
+   ],
+   "name": "0315_6260"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0315_6265/file/0315_6265.7z",
+   "bytes": 15523460,
+   "sha256": "b92c410c77b7adf8566520d638a8daea9008167861e4600b89b8541fa92a6fc8",
+   "member": "0315_6265.tif",
+   "bbox": [
+    -1.7518,
+    43.3345,
+    -1.6856,
+    43.383
+   ],
+   "name": "0315_6265"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0315_6270/file/0315_6270.7z",
+   "bytes": 25479652,
+   "sha256": "64fc156c7b0d47f5f6ad61d9c5e55f5b880f3abe840706a8a820a4a4fcaaa337",
+   "member": "0315_6270.tif",
+   "bbox": [
+    -1.7548,
+    43.3794,
+    -1.6893,
+    43.419
+   ],
+   "name": "0315_6270"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0320_6265/file/0320_6265.7z",
+   "bytes": 28582280,
+   "sha256": "554f05b49f6c4cebdbfb4d66d37798b50ce64d54febe49bc502ac2df6b1f4102",
+   "member": "0320_6265.tif",
+   "bbox": [
+    -1.6903,
+    43.3371,
+    -1.6241,
+    43.3857
+   ],
+   "name": "0320_6265"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0320_6270/file/0320_6270.7z",
+   "bytes": 35351724,
+   "sha256": "4d561827ce17714137f08da3361db9fe3a1b1c81508c73af6c421a15dd25fb7b",
+   "member": "0320_6270.tif",
+   "bbox": [
+    -1.6939,
+    43.382,
+    -1.6277,
+    43.4306
+   ],
+   "name": "0320_6270"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0325_6265/file/0325_6265.7z",
+   "bytes": 3690790,
+   "sha256": "c4e1c6c5166acf7ee91900a71f1d663b38ee4564cebac4072b3f80b44c4e8187",
+   "member": "0325_6265.tif",
+   "bbox": [
+    -1.6273,
+    43.3398,
+    -1.5749,
+    43.3698
+   ],
+   "name": "0325_6265"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0325_6270/file/0325_6270.7z",
+   "bytes": 14112812,
+   "sha256": "678e52bcea526a6f6c41b65f2e1fb6fcf20308f42760e46e8736060725ef52e4",
+   "member": "0325_6270.tif",
+   "bbox": [
+    -1.6323,
+    43.4116,
+    -1.5683,
+    43.4332
+   ],
+   "name": "0325_6270"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0325_6275/file/0325_6275.7z",
+   "bytes": 31154702,
+   "sha256": "1bf497058ca2445b00ebe46ede232f666a813e2c290b2a908af0c8a381d92439",
+   "member": "0325_6275.tif",
+   "bbox": [
+    -1.6359,
+    43.4296,
+    -1.5697,
+    43.4781
+   ],
+   "name": "0325_6275"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0325_6280/file/0325_6280.7z",
+   "bytes": 9327757,
+   "sha256": "abd4358a08a2a37e29f19842cc4f8f4876c7ab00e828db883db831be11720126",
+   "member": "0325_6280.tif",
+   "bbox": [
+    -1.6381,
+    43.4745,
+    -1.5733,
+    43.5051
+   ],
+   "name": "0325_6280"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0330_6270/file/0330_6270.7z",
+   "bytes": 1234555,
+   "sha256": "ab3160159fb832c502aefe820a9e9c15dab058527bc10e20e5ecfd83b71071b3",
+   "member": "0330_6270.tif",
+   "bbox": [
+    -1.5707,
+    43.4232,
+    -1.5567,
+    43.4337
+   ],
+   "name": "0330_6270"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0330_6275/file/0330_6275.7z",
+   "bytes": 7590703,
+   "sha256": "9b64b1627dc446d06c968ea263cb6286ac8b3050c4cddd7ac665a713ef0f9f5a",
+   "member": "0330_6275.tif",
+   "bbox": [
+    -1.5743,
+    43.4322,
+    -1.5451,
+    43.4792
+   ],
+   "name": "0330_6275"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0330_6280/file/0330_6280.7z",
+   "bytes": 27940345,
+   "sha256": "a77cb310fab47a927454c30c1348fca7fe62f7fb946fbeb8f329de596a2bc045",
+   "member": "0330_6280.tif",
+   "bbox": [
+    -1.5779,
+    43.4771,
+    -1.5116,
+    43.5256
+   ],
+   "name": "0330_6280"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0330_6285/file/0330_6285.7z",
+   "bytes": 8208012,
+   "sha256": "97fff891a8dacf729844fc2f1f8c19377d33e3db2756c9db98a13f9ca8948e78",
+   "member": "0330_6285.tif",
+   "bbox": [
+    -1.5567,
+    43.5231,
+    -1.5151,
+    43.5705
+   ],
+   "name": "0330_6285"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0335_6265/file/0335_6265.7z",
+   "bytes": 1299875,
+   "sha256": "38f42931c954451d964900fadc7d88a85669bc20203059378252cd15f24143ea",
+   "member": "0335_6265.tif",
+   "bbox": [
+    -1.4563,
+    43.383,
+    -1.4423,
+    43.3934
+   ],
+   "name": "0335_6265"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0335_6270/file/0335_6270.7z",
+   "bytes": 16619511,
+   "sha256": "58121e5f78cbed5998a3f54255cc32f34ae251e6db336233ad8ba019d84860ce",
+   "member": "0335_6270.tif",
+   "bbox": [
+    -1.5091,
+    43.3899,
+    -1.443,
+    43.4384
+   ],
+   "name": "0335_6270"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0335_6275/file/0335_6275.7z",
+   "bytes": 27297174,
+   "sha256": "c77a1c3a5890a1bd5c4f9f88826fc7d4671d1da09ef735b50a5666965a70268d",
+   "member": "0335_6275.tif",
+   "bbox": [
+    -1.5126,
+    43.4348,
+    -1.4464,
+    43.4833
+   ],
+   "name": "0335_6275"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0335_6280/file/0335_6280.7z",
+   "bytes": 47989392,
+   "sha256": "f02a4d22a7cccb700c32d95cd7b779ff8d010beb3c2e0856600833a0ad254380",
+   "member": "0335_6280.tif",
+   "bbox": [
+    -1.5161,
+    43.4797,
+    -1.4499,
+    43.5282
+   ],
+   "name": "0335_6280"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0335_6285/file/0335_6285.7z",
+   "bytes": 48473481,
+   "sha256": "9df4d3c3f3c72e92cc1fcc404addd51c4c8a46193ce1dbc8f2edba1474c4473e",
+   "member": "0335_6285.tif",
+   "bbox": [
+    -1.5197,
+    43.5246,
+    -1.4534,
+    43.5731
+   ],
+   "name": "0335_6285"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0335_6290/file/0335_6290.7z",
+   "bytes": 33625130,
+   "sha256": "7ff3de7b6d70fc7c8cda489ff81853978b531a07811dbc48a1a3b0899abe0475",
+   "member": "0335_6290.tif",
+   "bbox": [
+    -1.5232,
+    43.5695,
+    -1.4569,
+    43.618
+   ],
+   "name": "0335_6290"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0335_6295/file/0335_6295.7z",
+   "bytes": 10438025,
+   "sha256": "62120563572035254525f09ac8e65a9195304666ed23af6025734e03ebdb9ea6",
+   "member": "0335_6295.tif",
+   "bbox": [
+    -1.502,
+    43.6155,
+    -1.4604,
+    43.6629
+   ],
+   "name": "0335_6295"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0335_6300/file/0335_6300.7z",
+   "bytes": 3076769,
+   "sha256": "86fdc8b51b18232ec6340420909615060ead53cf5a8cb170746bc2a2d252c1e7",
+   "member": "0335_6300.tif",
+   "bbox": [
+    -1.4932,
+    43.6789,
+    -1.4653,
+    43.7078
+   ],
+   "name": "0335_6300"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0335_6305/file/0335_6305.7z",
+   "bytes": 146797,
+   "sha256": "e914ddd8054dcffd4be377954105c4f134f89be8b0112da358ee1c605b8b7c2d",
+   "member": "0335_6305.tif",
+   "bbox": [
+    -1.4815,
+    43.7063,
+    -1.4674,
+    43.7168
+   ],
+   "name": "0335_6305"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0335_6585/file/0335_6585.7z",
+   "bytes": 2939299,
+   "sha256": "0471d5d7dbee06ea8b01932cf99e25074d83691e250ae75e231900a9611c8390",
+   "member": "0335_6585.tif",
+   "bbox": [
+    -1.7036,
+    46.2494,
+    -1.6751,
+    46.2694
+   ],
+   "name": "0335_6585"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0335_6590/file/0335_6590.7z",
+   "bytes": 3340852,
+   "sha256": "80421b934037f4eb696c7e364ba488d2bcf8cbef636aa31db2d68179344501e4",
+   "member": "0335_6590.tif",
+   "bbox": [
+    -1.6945,
+    46.2679,
+    -1.6767,
+    46.3143
+   ],
+   "name": "0335_6590"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6265/file/0340_6265.7z",
+   "bytes": 545520,
+   "sha256": "b603c116eea8af1417f867459fd73600953ba3d3f53bb663d0e7605a252bacbf",
+   "member": "0340_6265.tif",
+   "bbox": [
+    -1.444,
+    43.3835,
+    -1.43,
+    43.3939
+   ],
+   "name": "0340_6265"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6275/file/0340_6275.7z",
+   "bytes": 5374569,
+   "sha256": "25c2d20034b41b6fbffccb05fb4d19235fad0306219c67d875de4b9c7c504281",
+   "member": "0340_6275.tif",
+   "bbox": [
+    -1.4509,
+    43.4553,
+    -1.3985,
+    43.4853
+   ],
+   "name": "0340_6275"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6280/file/0340_6280.7z",
+   "bytes": 30612739,
+   "sha256": "ec9c8d85dee8490732278ff39a5e283273c8d3a453a0feb5fd8a599e154d7837",
+   "member": "0340_6280.tif",
+   "bbox": [
+    -1.4537,
+    43.4823,
+    -1.3882,
+    43.5217
+   ],
+   "name": "0340_6280"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6285/file/0340_6285.7z",
+   "bytes": 6203338,
+   "sha256": "32e5b7006ccee7f9655b9bd270a1b8f26528eb199807f7d3feda6efdfe5a3d50",
+   "member": "0340_6285.tif",
+   "bbox": [
+    -1.4579,
+    43.5272,
+    -1.3917,
+    43.5756
+   ],
+   "name": "0340_6285"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6290/file/0340_6290.7z",
+   "bytes": 28017636,
+   "sha256": "4416e0020d2d1449bb8fea6514fae269d6fd4a54cea6c1d2bfcb05e7a7fe474d",
+   "member": "0340_6290.tif",
+   "bbox": [
+    -1.4614,
+    43.5721,
+    -1.3951,
+    43.6205
+   ],
+   "name": "0340_6290"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6295/file/0340_6295.7z",
+   "bytes": 46193902,
+   "sha256": "a06e56280ebb0e27a6ae88d1c27f20ab017cbd367e8b0bfd1c246f2bb8fb87d0",
+   "member": "0340_6295.tif",
+   "bbox": [
+    -1.4649,
+    43.617,
+    -1.3986,
+    43.6655
+   ],
+   "name": "0340_6295"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6300/file/0340_6300.7z",
+   "bytes": 47135715,
+   "sha256": "bb231ffb311d38833e8c688b760cc4ba7bd559b190f0e05f2b401943c205367c",
+   "member": "0340_6300.tif",
+   "bbox": [
+    -1.4684,
+    43.6619,
+    -1.402,
+    43.7104
+   ],
+   "name": "0340_6300"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6305/file/0340_6305.7z",
+   "bytes": 44706053,
+   "sha256": "b7adc9d26f191ce613907961e5b8ea1a37d102e843e0d07bcd8e513e5956a6fe",
+   "member": "0340_6305.tif",
+   "bbox": [
+    -1.4719,
+    43.7068,
+    -1.4055,
+    43.7553
+   ],
+   "name": "0340_6305"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6310/file/0340_6310.7z",
+   "bytes": 29544837,
+   "sha256": "7f421dccee13653e9424706241e755dc42f0f1ec106c0c789b49042e549912ad",
+   "member": "0340_6310.tif",
+   "bbox": [
+    -1.4754,
+    43.7518,
+    -1.4089,
+    43.8002
+   ],
+   "name": "0340_6310"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6315/file/0340_6315.7z",
+   "bytes": 11998501,
+   "sha256": "c449eaa62fb6137fd5b87a8061482bf9641af38f967fedcfb01416d23b427f74",
+   "member": "0340_6315.tif",
+   "bbox": [
+    -1.4541,
+    43.7977,
+    -1.4124,
+    43.8451
+   ],
+   "name": "0340_6315"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6320/file/0340_6320.7z",
+   "bytes": 1289189,
+   "sha256": "0217bfa42306fb02b56b8658b6bb077f0014bf2f4921ca428b2267127849076b",
+   "member": "0340_6320.tif",
+   "bbox": [
+    -1.4431,
+    43.8431,
+    -1.4159,
+    43.8631
+   ],
+   "name": "0340_6320"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6580/file/0340_6580.7z",
+   "bytes": 5435222,
+   "sha256": "ff3aea7d59c903cdeab80c5cdb0b541b1166b80cb20fc0dbb157b806ebbad1b2",
+   "member": "0340_6580.tif",
+   "bbox": [
+    -1.6479,
+    46.1975,
+    -1.6058,
+    46.2271
+   ],
+   "name": "0340_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6585/file/0340_6585.7z",
+   "bytes": 33729258,
+   "sha256": "4d7e3bbe6dd38e9c4787c4914d175f744fb452f5ae9ba79bbe5720085975c18d",
+   "member": "0340_6585.tif",
+   "bbox": [
+    -1.6777,
+    46.2235,
+    -1.6081,
+    46.272
+   ],
+   "name": "0340_6585"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0340_6590/file/0340_6590.7z",
+   "bytes": 28990028,
+   "sha256": "230b09568fbda0f3b1943f2d785ecf03a2ab235d782752df127d17f852eecb06",
+   "member": "0340_6590.tif",
+   "bbox": [
+    -1.6815,
+    46.2684,
+    -1.6119,
+    46.317
+   ],
+   "name": "0340_6590"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6275/file/0345_6275.7z",
+   "bytes": 6720833,
+   "sha256": "179005f0e965d2cd7d75d1c1d1ef84f4a5ff3b7299fc8ba47f437ae6095141d2",
+   "member": "0345_6275.tif",
+   "bbox": [
+    -1.3892,
+    43.4578,
+    -1.3245,
+    43.4883
+   ],
+   "name": "0345_6275"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6280/file/0345_6280.7z",
+   "bytes": 41879921,
+   "sha256": "c66983474f6f44d39ee50c132422700fd1a01f88ab65a9b6eeb7a8580e20ab4d",
+   "member": "0345_6280.tif",
+   "bbox": [
+    -1.3927,
+    43.4848,
+    -1.3266,
+    43.5332
+   ],
+   "name": "0345_6280"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6285/file/0345_6285.7z",
+   "bytes": 5530898,
+   "sha256": "5b2dd654fe8697f4c70f47c4c0a8c5269055cc6090226f346a49f47ef3118bc4",
+   "member": "0345_6285.tif",
+   "bbox": [
+    -1.3961,
+    43.5297,
+    -1.3299,
+    43.5781
+   ],
+   "name": "0345_6285"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6290/file/0345_6290.7z",
+   "bytes": 23150663,
+   "sha256": "30d2e321b79a8609d16548e4b55aa9c4c3f60650e4d3e79b3f05bcd309b68225",
+   "member": "0345_6290.tif",
+   "bbox": [
+    -1.3996,
+    43.5746,
+    -1.3333,
+    43.623
+   ],
+   "name": "0345_6290"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6295/file/0345_6295.7z",
+   "bytes": 31247413,
+   "sha256": "c3c3aeaf63aea9ee852bbf53ea822659c7f5dc220a6e921ef3ed80788e4ddcf2",
+   "member": "0345_6295.tif",
+   "bbox": [
+    -1.403,
+    43.6195,
+    -1.3367,
+    43.6679
+   ],
+   "name": "0345_6295"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6300/file/0345_6300.7z",
+   "bytes": 1477508,
+   "sha256": "5d1aa127781f941a1b5329715855684ac1f69c46ef1a971f58379f4f2ca84602",
+   "member": "0345_6300.tif",
+   "bbox": [
+    -1.3913,
+    43.665,
+    -1.3649,
+    43.6759
+   ],
+   "name": "0345_6300"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6305/file/0345_6305.7z",
+   "bytes": 14780734,
+   "sha256": "3663f4aa93319d479d5b2aa2d90af2d2290c866ebcfa77f95ec1d147816fb28a",
+   "member": "0345_6305.tif",
+   "bbox": [
+    -1.4099,
+    43.7273,
+    -1.3449,
+    43.7578
+   ],
+   "name": "0345_6305"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6310/file/0345_6310.7z",
+   "bytes": 47393360,
+   "sha256": "6eb9e0f2dd845c652527a019878e67b43de5eb7a972747f47b013b755e71499b",
+   "member": "0345_6310.tif",
+   "bbox": [
+    -1.4134,
+    43.7543,
+    -1.347,
+    43.8027
+   ],
+   "name": "0345_6310"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6315/file/0345_6315.7z",
+   "bytes": 46320802,
+   "sha256": "178e17a6e8a7813a9fcddede31beef8f3234986ad4234faab61a269c6fc73276",
+   "member": "0345_6315.tif",
+   "bbox": [
+    -1.4169,
+    43.7992,
+    -1.3628,
+    43.8471
+   ],
+   "name": "0345_6315"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6320/file/0345_6320.7z",
+   "bytes": 39207959,
+   "sha256": "a6b23bdef8d80c53a31f8cff4df212037d7a116e7a85503d95faa1adf10e5b03",
+   "member": "0345_6320.tif",
+   "bbox": [
+    -1.4203,
+    43.8441,
+    -1.3538,
+    43.8926
+   ],
+   "name": "0345_6320"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6325/file/0345_6325.7z",
+   "bytes": 30150090,
+   "sha256": "18e110299586d232f833607c12860b1056591969c9a58ebcc4bb17d3b2705aed",
+   "member": "0345_6325.tif",
+   "bbox": [
+    -1.4114,
+    43.8896,
+    -1.3572,
+    43.9375
+   ],
+   "name": "0345_6325"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6330/file/0345_6330.7z",
+   "bytes": 13918281,
+   "sha256": "bf77d6a28a91e8fb355824e1836ba80354b28ddc604570faad4b1c627e64fb4e",
+   "member": "0345_6330.tif",
+   "bbox": [
+    -1.4024,
+    43.935,
+    -1.3607,
+    43.9824
+   ],
+   "name": "0345_6330"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6335/file/0345_6335.7z",
+   "bytes": 1779150,
+   "sha256": "5a5c8b72edb2a275b761e06001ca919545beb8b8b0c7ccf728c94f11945da39a",
+   "member": "0345_6335.tif",
+   "bbox": [
+    -1.3796,
+    43.9809,
+    -1.3641,
+    44.0094
+   ],
+   "name": "0345_6335"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6575/file/0345_6575.7z",
+   "bytes": 7016105,
+   "sha256": "80874756fcedd30a06ea72be19f68884f70d112ea312790e7be2f4f9e6b10cdf",
+   "member": "0345_6575.tif",
+   "bbox": [
+    -1.5923,
+    46.1547,
+    -1.5373,
+    46.1848
+   ],
+   "name": "0345_6575"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6580/file/0345_6580.7z",
+   "bytes": 38265631,
+   "sha256": "b7a316c7c254a5c4e4714019233fc5e26d077f6885c57055332795d15ca2c593",
+   "member": "0345_6580.tif",
+   "bbox": [
+    -1.6091,
+    46.1812,
+    -1.5396,
+    46.2297
+   ],
+   "name": "0345_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6585/file/0345_6585.7z",
+   "bytes": 44640334,
+   "sha256": "05093fcbbf74e5566fdc57d07d83afef352133e0479887b55302c7980c75a02a",
+   "member": "0345_6585.tif",
+   "bbox": [
+    -1.6129,
+    46.2261,
+    -1.5433,
+    46.2747
+   ],
+   "name": "0345_6585"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0345_6590/file/0345_6590.7z",
+   "bytes": 13391907,
+   "sha256": "151e427afcf48c45a564d6d1431c4ee5d051b18b5b9d66541b7b7fffa313aec9",
+   "member": "0345_6590.tif",
+   "bbox": [
+    -1.6159,
+    46.271,
+    -1.547,
+    46.3106
+   ],
+   "name": "0345_6590"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6275/file/0350_6275.7z",
+   "bytes": 16260198,
+   "sha256": "21d7f2972bf18927c9173ec2f69b6e1311e958d9505104db2cc77a937d23a5e9",
+   "member": "0350_6275.tif",
+   "bbox": [
+    -1.3276,
+    43.4423,
+    -1.2615,
+    43.4907
+   ],
+   "name": "0350_6275"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6280/file/0350_6280.7z",
+   "bytes": 49405000,
+   "sha256": "9b9bfa4dd3f56a2b237a6dbc584b51004fc56cb483892802aff50a35e2dfce47",
+   "member": "0350_6280.tif",
+   "bbox": [
+    -1.3309,
+    43.4873,
+    -1.2649,
+    43.5356
+   ],
+   "name": "0350_6280"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6285/file/0350_6285.7z",
+   "bytes": 5607279,
+   "sha256": "8c4308be221fc35d1e5368db7ee64d9a6e8b0b14fde3e7f8817a0cb6b54b93ba",
+   "member": "0350_6285.tif",
+   "bbox": [
+    -1.3343,
+    43.5322,
+    -1.2805,
+    43.5801
+   ],
+   "name": "0350_6285"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6290/file/0350_6290.7z",
+   "bytes": 700968,
+   "sha256": "5145a4ea26ba6850bdaadd0ecd9288119ece62afbed8044611d2032c1fd6ce95",
+   "member": "0350_6290.tif",
+   "bbox": [
+    -1.335,
+    43.5771,
+    -1.321,
+    43.5876
+   ],
+   "name": "0350_6290"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6295/file/0350_6295.7z",
+   "bytes": 805972,
+   "sha256": "56b7b8a44215d778efe06ab2a3df51b5064a007d815e696f8291bc214fdd3867",
+   "member": "0350_6295.tif",
+   "bbox": [
+    -1.3404,
+    43.649,
+    -1.3264,
+    43.6595
+   ],
+   "name": "0350_6295"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6305/file/0350_6305.7z",
+   "bytes": 5590471,
+   "sha256": "2e793a565e29170b06183952a3ea697e4d426f81a3f4c38037abba3510406db9",
+   "member": "0350_6305.tif",
+   "bbox": [
+    -1.348,
+    43.7388,
+    -1.3208,
+    43.7588
+   ],
+   "name": "0350_6305"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6310/file/0350_6310.7z",
+   "bytes": 30424394,
+   "sha256": "a3b86ac3adbd170b2d7ab8c56025d5b2f1afb2260ded9bab804e2328d832d28b",
+   "member": "0350_6310.tif",
+   "bbox": [
+    -1.3507,
+    43.7568,
+    -1.285,
+    43.7962
+   ],
+   "name": "0350_6310"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6320/file/0350_6320.7z",
+   "bytes": 550869,
+   "sha256": "00b68aad08d967c6825bdf1855173d179d8155a236f63236a6d41227126ab2ce",
+   "member": "0350_6320.tif",
+   "bbox": [
+    -1.3582,
+    43.8826,
+    -1.3441,
+    43.8931
+   ],
+   "name": "0350_6320"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6325/file/0350_6325.7z",
+   "bytes": 6498326,
+   "sha256": "1b4cda1bef7dd7d6a15788bfc7c15f966138b86a90dbe4bb0de2d2727907182a",
+   "member": "0350_6325.tif",
+   "bbox": [
+    -1.3617,
+    43.8916,
+    -1.3448,
+    43.938
+   ],
+   "name": "0350_6325"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6330/file/0350_6330.7z",
+   "bytes": 18069434,
+   "sha256": "e8b69a7098131b665fdb33989b983f48fb7de9eb3580795d73f613f6acbd68e8",
+   "member": "0350_6330.tif",
+   "bbox": [
+    -1.3651,
+    43.9365,
+    -1.3358,
+    43.9834
+   ],
+   "name": "0350_6330"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6335/file/0350_6335.7z",
+   "bytes": 25678776,
+   "sha256": "02949d8e6b943d561880edfd9db9a85afc41f38c2d27c47204c758de4d9592c7",
+   "member": "0350_6335.tif",
+   "bbox": [
+    -1.3685,
+    43.9814,
+    -1.3268,
+    44.0288
+   ],
+   "name": "0350_6335"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6340/file/0350_6340.7z",
+   "bytes": 34781906,
+   "sha256": "5cd009918610f83abfd726b2d04d4b0332f32b93bc22a1bf52118d185ba72f9f",
+   "member": "0350_6340.tif",
+   "bbox": [
+    -1.372,
+    44.0264,
+    -1.3053,
+    44.0748
+   ],
+   "name": "0350_6340"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6345/file/0350_6345.7z",
+   "bytes": 27018128,
+   "sha256": "84150a187531e147e792eedc14b099e5dc468f6b332dd7d3e1dc2e69058395bd",
+   "member": "0350_6345.tif",
+   "bbox": [
+    -1.363,
+    44.0718,
+    -1.3087,
+    44.1197
+   ],
+   "name": "0350_6345"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6350/file/0350_6350.7z",
+   "bytes": 13107257,
+   "sha256": "d22e054779da8e0947f3e91036a8884a0a42894f362939a221dc677c8269d238",
+   "member": "0350_6350.tif",
+   "bbox": [
+    -1.3539,
+    44.1172,
+    -1.3121,
+    44.1646
+   ],
+   "name": "0350_6350"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6355/file/0350_6355.7z",
+   "bytes": 6627140,
+   "sha256": "304f825bfe19cf7b64c545ee2fd01ed8aaf1231df123f8786885cfcdf1d14607",
+   "member": "0350_6355.tif",
+   "bbox": [
+    -1.3449,
+    44.1626,
+    -1.3155,
+    44.2096
+   ],
+   "name": "0350_6355"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6360/file/0350_6360.7z",
+   "bytes": 1322819,
+   "sha256": "41bb979f0c4c8c9571c4612eb5e54cfd52d6adc3c54bc21a4ab56fc068835483",
+   "member": "0350_6360.tif",
+   "bbox": [
+    -1.3345,
+    44.2081,
+    -1.3189,
+    44.2365
+   ],
+   "name": "0350_6360"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6575/file/0350_6575.7z",
+   "bytes": 27447602,
+   "sha256": "81347ef7037f59fa9b59289bc75e6662343c47170c77b766004dc53c36f1388c",
+   "member": "0350_6575.tif",
+   "bbox": [
+    -1.5406,
+    46.1388,
+    -1.4712,
+    46.1873
+   ],
+   "name": "0350_6575"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6580/file/0350_6580.7z",
+   "bytes": 54810300,
+   "sha256": "14be958c6c192d1dc75c87e95e0227b4dfa5a6bb78fc5d47f259809f2b0a1ffc",
+   "member": "0350_6580.tif",
+   "bbox": [
+    -1.5443,
+    46.1838,
+    -1.4749,
+    46.2323
+   ],
+   "name": "0350_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6585/file/0350_6585.7z",
+   "bytes": 46129097,
+   "sha256": "3c2a56b518e21417cc08e117653dda6922d9edf39ce4c93dab60a7cc133cac23",
+   "member": "0350_6585.tif",
+   "bbox": [
+    -1.548,
+    46.2287,
+    -1.4785,
+    46.2772
+   ],
+   "name": "0350_6585"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0350_6590/file/0350_6590.7z",
+   "bytes": 37164,
+   "sha256": "c8284b9811e5fab57cb83aa3af2e50cd78865ee46fdc4eec2e61f93b2d90a026",
+   "member": "0350_6590.tif",
+   "bbox": [
+    -1.5488,
+    46.2737,
+    -1.5341,
+    46.2842
+   ],
+   "name": "0350_6590"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6310/file/0355_6310.7z",
+   "bytes": 1641134,
+   "sha256": "9616918021bdd76a430679221d0ecb4855dbb7bc05db7835edd7377e1165009c",
+   "member": "0355_6310.tif",
+   "bbox": [
+    -1.2873,
+    43.7682,
+    -1.2732,
+    43.7787
+   ],
+   "name": "0355_6310"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6340/file/0355_6340.7z",
+   "bytes": 34890448,
+   "sha256": "327106562f348d6a7575ba98a45b25fe233fb430284f51425366baf361cd838d",
+   "member": "0355_6340.tif",
+   "bbox": [
+    -1.2972,
+    44.0293,
+    -1.243,
+    44.0772
+   ],
+   "name": "0355_6340"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6345/file/0355_6345.7z",
+   "bytes": 21258642,
+   "sha256": "141982d51babf9a63fb7832c6c5f3143094ab70272bf7d59ad0b09ea8dfe2527",
+   "member": "0355_6345.tif",
+   "bbox": [
+    -1.3131,
+    44.0738,
+    -1.2463,
+    44.1221
+   ],
+   "name": "0355_6345"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6350/file/0355_6350.7z",
+   "bytes": 23389333,
+   "sha256": "972f723811f0ea9f44353875b0938e02c47a2ea610926391833967468b012efe",
+   "member": "0355_6350.tif",
+   "bbox": [
+    -1.3165,
+    44.1187,
+    -1.2871,
+    44.1656
+   ],
+   "name": "0355_6350"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6355/file/0355_6355.7z",
+   "bytes": 39233647,
+   "sha256": "4c82acdd458cd24f4bba8e19f44fa0ececfd55c4f0563924fa6b1200ed6a721d",
+   "member": "0355_6355.tif",
+   "bbox": [
+    -1.3199,
+    44.1636,
+    -1.2531,
+    44.212
+   ],
+   "name": "0355_6355"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6360/file/0355_6360.7z",
+   "bytes": 41857269,
+   "sha256": "956b779f750132428699807a33f11430293d804cbdf51ac364bf47df7290dc1a",
+   "member": "0355_6360.tif",
+   "bbox": [
+    -1.3233,
+    44.2086,
+    -1.2564,
+    44.257
+   ],
+   "name": "0355_6360"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6365/file/0355_6365.7z",
+   "bytes": 27895280,
+   "sha256": "94935dde415ad5fae1d117370bb8c8f06a64d6c38060f3a8f51ca100218012c8",
+   "member": "0355_6365.tif",
+   "bbox": [
+    -1.3268,
+    44.2535,
+    -1.2598,
+    44.3019
+   ],
+   "name": "0355_6365"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6370/file/0355_6370.7z",
+   "bytes": 26767484,
+   "sha256": "8b9853f2970a63c4c2204ba0b23b401c6010f712548782cc9188a16bb2dba56d",
+   "member": "0355_6370.tif",
+   "bbox": [
+    -1.3177,
+    44.2989,
+    -1.2632,
+    44.3468
+   ],
+   "name": "0355_6370"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6375/file/0355_6375.7z",
+   "bytes": 4111955,
+   "sha256": "a5ff7e16cbc2939f517659e67f8b63896bdd85149bc902b9df70c441d8e864cd",
+   "member": "0355_6375.tif",
+   "bbox": [
+    -1.3086,
+    44.3444,
+    -1.2666,
+    44.3918
+   ],
+   "name": "0355_6375"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6380/file/0355_6380.7z",
+   "bytes": 8528948,
+   "sha256": "292758d3b15badadf403ee123f00495adf1a149254eeb8126478289ce709a616",
+   "member": "0355_6380.tif",
+   "bbox": [
+    -1.2994,
+    44.3898,
+    -1.27,
+    44.4367
+   ],
+   "name": "0355_6380"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6385/file/0355_6385.7z",
+   "bytes": 761189,
+   "sha256": "44a350bb4dfc4714f53a233ae839bd546ff37584e23208781ff714c50830a0f4",
+   "member": "0355_6385.tif",
+   "bbox": [
+    -1.2883,
+    44.4352,
+    -1.2734,
+    44.4547
+   ],
+   "name": "0355_6385"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6390/file/0355_6390.7z",
+   "bytes": 1088592,
+   "sha256": "3a3745e2a58ec0179be3c1075030b628fd95877d5fbb399ffb9087ff77a82113",
+   "member": "0355_6390.tif",
+   "bbox": [
+    -1.2937,
+    44.5071,
+    -1.2788,
+    44.5266
+   ],
+   "name": "0355_6390"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6395/file/0355_6395.7z",
+   "bytes": 6670180,
+   "sha256": "d4dc285b1e4a59bbf0fbd0fc9a6624d6d4c89644d2f9c0421fbd068f2b81f681",
+   "member": "0355_6395.tif",
+   "bbox": [
+    -1.3097,
+    44.5246,
+    -1.2802,
+    44.5716
+   ],
+   "name": "0355_6395"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6400/file/0355_6400.7z",
+   "bytes": 4117566,
+   "sha256": "3da36a258f407ba301ca411b469be43bb22fc218f3c5ffc1b2960ff8741535f6",
+   "member": "0355_6400.tif",
+   "bbox": [
+    -1.3132,
+    44.5696,
+    -1.2836,
+    44.6165
+   ],
+   "name": "0355_6400"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6550/file/0355_6550.7z",
+   "bytes": 21978180,
+   "sha256": "5079c0b911b0dfb993e8b7def0b8dd0f4deb69ac5f50ddf6b8004f2fd0a476bd",
+   "member": "0355_6550.tif",
+   "bbox": [
+    -1.4576,
+    45.9166,
+    -1.3885,
+    45.9651
+   ],
+   "name": "0355_6550"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6555/file/0355_6555.7z",
+   "bytes": 36188942,
+   "sha256": "9a0aea1dd58bdc5e536b14ce24bbb046136cf83aefe57a16000fdf5083580427",
+   "member": "0355_6555.tif",
+   "bbox": [
+    -1.4612,
+    45.9616,
+    -1.3921,
+    46.01
+   ],
+   "name": "0355_6555"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6560/file/0355_6560.7z",
+   "bytes": 24752981,
+   "sha256": "bf7ba4eecf66f25fbc582329d9a118b01ca209e789fdb27f90b24b54f80884d8",
+   "member": "0355_6560.tif",
+   "bbox": [
+    -1.452,
+    46.007,
+    -1.3957,
+    46.055
+   ],
+   "name": "0355_6560"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6565/file/0355_6565.7z",
+   "bytes": 3371085,
+   "sha256": "bc1da0759436d027a10b5e0bea6425b98ae39c8e2791b650bc1c55cc7162b4de",
+   "member": "0355_6565.tif",
+   "bbox": [
+    -1.4283,
+    46.053,
+    -1.3993,
+    46.082
+   ],
+   "name": "0355_6565"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6570/file/0355_6570.7z",
+   "bytes": 2570238,
+   "sha256": "5b485ca0332646d732792b7ecca89110fa6501fa6681a55c52df934d202624a3",
+   "member": "0355_6570.tif",
+   "bbox": [
+    -1.4593,
+    46.1239,
+    -1.4051,
+    46.1449
+   ],
+   "name": "0355_6570"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6575/file/0355_6575.7z",
+   "bytes": 36475283,
+   "sha256": "a1b94ec8d42f457ee9d7e102891242252fc0dda68f256d1a9a556e9ec209d0c2",
+   "member": "0355_6575.tif",
+   "bbox": [
+    -1.4759,
+    46.1414,
+    -1.4065,
+    46.1899
+   ],
+   "name": "0355_6575"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6580/file/0355_6580.7z",
+   "bytes": 53349529,
+   "sha256": "a9d43ec9656fd9a6cf28aff328fb1f4a9720cddbe1c01c04857b4014abf22a6b",
+   "member": "0355_6580.tif",
+   "bbox": [
+    -1.4795,
+    46.1863,
+    -1.4101,
+    46.2348
+   ],
+   "name": "0355_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0355_6585/file/0355_6585.7z",
+   "bytes": 11481075,
+   "sha256": "9cc9ccfdd17eedaf6e266cb705b70f8d778c22998cd8459e4b38575f3bed06c4",
+   "member": "0355_6585.tif",
+   "bbox": [
+    -1.4832,
+    46.2313,
+    -1.4138,
+    46.2798
+   ],
+   "name": "0355_6585"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6340/file/0360_6340.7z",
+   "bytes": 12130077,
+   "sha256": "1e16fb0e3e2cda968702c55fe33dbbb163885bfd9e27d9a5d723fa600f89931a",
+   "member": "0360_6340.tif",
+   "bbox": [
+    -1.2473,
+    44.0403,
+    -1.2187,
+    44.0782
+   ],
+   "name": "0360_6340"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6355/file/0360_6355.7z",
+   "bytes": 4257536,
+   "sha256": "594ab5cdc111299204e321e438237654f2c82a682849c6ade571b7941dd5004b",
+   "member": "0360_6355.tif",
+   "bbox": [
+    -1.2574,
+    44.202,
+    -1.2183,
+    44.2135
+   ],
+   "name": "0360_6355"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6360/file/0360_6360.7z",
+   "bytes": 8563411,
+   "sha256": "81ee49e11d3d56cfcc9dde1467dde92c5f4adfe09a633a234cf64e96b84a3a41",
+   "member": "0360_6360.tif",
+   "bbox": [
+    -1.247,
+    44.2115,
+    -1.1939,
+    44.2414
+   ],
+   "name": "0360_6360"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6375/file/0360_6375.7z",
+   "bytes": 540989,
+   "sha256": "ec38b8a7e450dde076015b70c74f344b436f7e079d12aae29bee8700b9ac4d51",
+   "member": "0360_6375.tif",
+   "bbox": [
+    -1.271,
+    44.3818,
+    -1.2567,
+    44.3923
+   ],
+   "name": "0360_6375"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6380/file/0360_6380.7z",
+   "bytes": 21459233,
+   "sha256": "491dc42a4ca47610c11c0d0947bbf18459a4de46a8dd50a5db52f76c233f87fc",
+   "member": "0360_6380.tif",
+   "bbox": [
+    -1.2744,
+    44.3908,
+    -1.2449,
+    44.4377
+   ],
+   "name": "0360_6380"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6385/file/0360_6385.7z",
+   "bytes": 17901601,
+   "sha256": "7de26eb65ec453998b55f62b65f3dba3972819294140993c5f5e39cba5d8f9d2",
+   "member": "0360_6385.tif",
+   "bbox": [
+    -1.2778,
+    44.4357,
+    -1.2357,
+    44.4831
+   ],
+   "name": "0360_6385"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6390/file/0360_6390.7z",
+   "bytes": 25068571,
+   "sha256": "f89e3b0735f6eb69efe0913848772e16457da85899311f56d82f786483380813",
+   "member": "0360_6390.tif",
+   "bbox": [
+    -1.2812,
+    44.4807,
+    -1.2391,
+    44.5281
+   ],
+   "name": "0360_6390"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6395/file/0360_6395.7z",
+   "bytes": 29509918,
+   "sha256": "e4151b779ffa7a00c1975ac22374b332664dd54fc20f41569bd7c969a2929a90",
+   "member": "0360_6395.tif",
+   "bbox": [
+    -1.2846,
+    44.5256,
+    -1.2173,
+    44.574
+   ],
+   "name": "0360_6395"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6400/file/0360_6400.7z",
+   "bytes": 32242744,
+   "sha256": "3e1430e80970a705be9fbf898b4b1ac315c9d1195d4a514859190b62657b1e14",
+   "member": "0360_6400.tif",
+   "bbox": [
+    -1.288,
+    44.5706,
+    -1.2207,
+    44.6189
+   ],
+   "name": "0360_6400"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6405/file/0360_6405.7z",
+   "bytes": 32872003,
+   "sha256": "55d31e7042cf5de91419e75332a53d6706bbb36c07fd50b31f4c4b0e182cae35",
+   "member": "0360_6405.tif",
+   "bbox": [
+    -1.2914,
+    44.6155,
+    -1.2241,
+    44.6639
+   ],
+   "name": "0360_6405"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6410/file/0360_6410.7z",
+   "bytes": 31550231,
+   "sha256": "74f2b4cc4cae7e317f9fae012f61627e5c35bc4b087c2f57632b5b1d94d4a020",
+   "member": "0360_6410.tif",
+   "bbox": [
+    -1.2822,
+    44.6609,
+    -1.2274,
+    44.7088
+   ],
+   "name": "0360_6410"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6415/file/0360_6415.7z",
+   "bytes": 22959465,
+   "sha256": "ea802f5f8a01aa24a7f97cb00c9ff42c782be10be63ed6c33a2325181396272b",
+   "member": "0360_6415.tif",
+   "bbox": [
+    -1.273,
+    44.7064,
+    -1.2308,
+    44.7538
+   ],
+   "name": "0360_6415"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6420/file/0360_6420.7z",
+   "bytes": 10776966,
+   "sha256": "bd1c9f5e11d0067359da13692d388acc7af0207d28377bf4ce3cabefcd89c906",
+   "member": "0360_6420.tif",
+   "bbox": [
+    -1.2638,
+    44.7518,
+    -1.2342,
+    44.7987
+   ],
+   "name": "0360_6420"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6425/file/0360_6425.7z",
+   "bytes": 1968270,
+   "sha256": "93cdac823f00131db5d3c69a4c9372edc1f79a2ad8bf3e3bda69619b4a37aff5",
+   "member": "0360_6425.tif",
+   "bbox": [
+    -1.2539,
+    44.7972,
+    -1.2376,
+    44.8347
+   ],
+   "name": "0360_6425"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6515/file/0360_6515.7z",
+   "bytes": 6096646,
+   "sha256": "20c4cb90a480d9095de61c3ce6ed34cefad6667fbbfe6fc410ee2168b28f9148",
+   "member": "0360_6515.tif",
+   "bbox": [
+    -1.3425,
+    45.6234,
+    -1.3009,
+    45.6529
+   ],
+   "name": "0360_6515"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6520/file/0360_6520.7z",
+   "bytes": 2711188,
+   "sha256": "53e213be94129b0995b2727e01379e6819ed90840a5b9d560667c89b92c2581f",
+   "member": "0360_6520.tif",
+   "bbox": [
+    -1.3318,
+    45.6509,
+    -1.303,
+    45.6798
+   ],
+   "name": "0360_6520"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6540/file/0360_6540.7z",
+   "bytes": 2703778,
+   "sha256": "e245d0af52b1ab7ddefb173fc10d8084e44918a93bf2317409ee1fe0b1be30d6",
+   "member": "0360_6540.tif",
+   "bbox": [
+    -1.3473,
+    45.8577,
+    -1.3192,
+    45.8777
+   ],
+   "name": "0360_6540"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6545/file/0360_6545.7z",
+   "bytes": 17639014,
+   "sha256": "95f6f4b3db116d5da32a1bf376f1791eb9c833c03ff42756938295a526196694",
+   "member": "0360_6545.tif",
+   "bbox": [
+    -1.3895,
+    45.8742,
+    -1.3206,
+    45.9226
+   ],
+   "name": "0360_6545"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6550/file/0360_6550.7z",
+   "bytes": 54748297,
+   "sha256": "48d0d2cd099a212be90de9dcf9a90f859e344e34e4bb0790be75ad7454572fa7",
+   "member": "0360_6550.tif",
+   "bbox": [
+    -1.3931,
+    45.9191,
+    -1.3241,
+    45.9676
+   ],
+   "name": "0360_6550"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6555/file/0360_6555.7z",
+   "bytes": 65853228,
+   "sha256": "1f6e27efb8d594e99cd757d5db6da1fa5dc636e3145e7d18c1dc83500995575a",
+   "member": "0360_6555.tif",
+   "bbox": [
+    -1.3967,
+    45.9641,
+    -1.3276,
+    46.0125
+   ],
+   "name": "0360_6555"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6560/file/0360_6560.7z",
+   "bytes": 42383689,
+   "sha256": "aa1ddc2c17762a0ce3c3bba06eb85464f772504d1977f178fc2f22f6d606fee6",
+   "member": "0360_6560.tif",
+   "bbox": [
+    -1.4003,
+    46.009,
+    -1.3312,
+    46.0575
+   ],
+   "name": "0360_6560"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6565/file/0360_6565.7z",
+   "bytes": 8154400,
+   "sha256": "a89ca7c79d50750ff549f7f57cc5efec1549e9b530a3fb0b1c175c08537662b2",
+   "member": "0360_6565.tif",
+   "bbox": [
+    -1.4025,
+    46.054,
+    -1.3347,
+    46.0845
+   ],
+   "name": "0360_6565"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6570/file/0360_6570.7z",
+   "bytes": 9597615,
+   "sha256": "ab99f1e0c1a779adc93ccf6d3c7b35e8638e6849800a7b8b9c599e31af3e74a5",
+   "member": "0360_6570.tif",
+   "bbox": [
+    -1.4075,
+    46.1169,
+    -1.3397,
+    46.1474
+   ],
+   "name": "0360_6570"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6575/file/0360_6575.7z",
+   "bytes": 44001205,
+   "sha256": "dbdc79c7722655de7575b085c5f5d098b1afc4effde9dc3d697b11663f1c9d77",
+   "member": "0360_6575.tif",
+   "bbox": [
+    -1.4111,
+    46.1439,
+    -1.3418,
+    46.1924
+   ],
+   "name": "0360_6575"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6580/file/0360_6580.7z",
+   "bytes": 34948553,
+   "sha256": "4715f274e1b48aa531d7a9da9aa0bfb49552a0385d9db7cdecc68ca8481a5960",
+   "member": "0360_6580.tif",
+   "bbox": [
+    -1.4148,
+    46.1889,
+    -1.3454,
+    46.2373
+   ],
+   "name": "0360_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0360_6585/file/0360_6585.7z",
+   "bytes": 1039614,
+   "sha256": "4b4b8bd620838b1fd5a314aeb17e0fbbb02d34cb590ae3590d475344fd57657e",
+   "member": "0360_6585.tif",
+   "bbox": [
+    -1.4155,
+    46.2338,
+    -1.349,
+    46.2463
+   ],
+   "name": "0360_6585"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6360/file/0365_6360.7z",
+   "bytes": 9874029,
+   "sha256": "1a2fdd07eda220a27a868c0ae04a7d5df5191a9112e4d7e0bb56c718d2a8160e",
+   "member": "0365_6360.tif",
+   "bbox": [
+    -1.1969,
+    44.2224,
+    -1.1696,
+    44.2423
+   ],
+   "name": "0365_6360"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6400/file/0365_6400.7z",
+   "bytes": 14674544,
+   "sha256": "4bf25071dbbb3c5eb3357d83f43bebefbb777b7012cc79613910ac000ee029bb",
+   "member": "0365_6400.tif",
+   "bbox": [
+    -1.2251,
+    44.573,
+    -1.1955,
+    44.6199
+   ],
+   "name": "0365_6400"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6405/file/0365_6405.7z",
+   "bytes": 42004367,
+   "sha256": "8e9d2866cd407f61df178975bd9147837d7104584488206251edee588eec0e3f",
+   "member": "0365_6405.tif",
+   "bbox": [
+    -1.2284,
+    44.6179,
+    -1.1611,
+    44.6663
+   ],
+   "name": "0365_6405"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6410/file/0365_6410.7z",
+   "bytes": 26190888,
+   "sha256": "9802c659896b7a2022db060986798bea2be8a51234c2cda65014e0c927669c12",
+   "member": "0365_6410.tif",
+   "bbox": [
+    -1.2318,
+    44.6629,
+    -1.1644,
+    44.7112
+   ],
+   "name": "0365_6410"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6415/file/0365_6415.7z",
+   "bytes": 54550997,
+   "sha256": "b67337ac58c714883738b4f44aceed85e222441e5fb4adc8ff89674b82b746c1",
+   "member": "0365_6415.tif",
+   "bbox": [
+    -1.2352,
+    44.7078,
+    -1.1678,
+    44.7562
+   ],
+   "name": "0365_6415"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6420/file/0365_6420.7z",
+   "bytes": 54716003,
+   "sha256": "770202c394f45b33caf96b83ed5a914cfa1c8d3001ace352d36d3747f06facf6",
+   "member": "0365_6420.tif",
+   "bbox": [
+    -1.2386,
+    44.7528,
+    -1.1711,
+    44.8011
+   ],
+   "name": "0365_6420"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6425/file/0365_6425.7z",
+   "bytes": 30253319,
+   "sha256": "1d07ad58bf381cf291b76f7c4a2d7b289706c15585ee6271bd1366f1ec4d2a4c",
+   "member": "0365_6425.tif",
+   "bbox": [
+    -1.242,
+    44.7977,
+    -1.1997,
+    44.8451
+   ],
+   "name": "0365_6425"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6430/file/0365_6430.7z",
+   "bytes": 24268224,
+   "sha256": "f5a2f701646ef883cb85c6b11652ac2ba77b6a151eac74864f084de6d61e324d",
+   "member": "0365_6430.tif",
+   "bbox": [
+    -1.2454,
+    44.8427,
+    -1.2031,
+    44.8901
+   ],
+   "name": "0365_6430"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6435/file/0365_6435.7z",
+   "bytes": 26409611,
+   "sha256": "bf30d9865223a9fc31323a882c5aaf103c7359750a9a5725edefce0c38a5b644",
+   "member": "0365_6435.tif",
+   "bbox": [
+    -1.2361,
+    44.8881,
+    -1.1938,
+    44.9355
+   ],
+   "name": "0365_6435"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6440/file/0365_6440.7z",
+   "bytes": 23307928,
+   "sha256": "0f9837d805057d988628105f79f3ed6814c495923468d263d0b403024b52a525",
+   "member": "0365_6440.tif",
+   "bbox": [
+    -1.2395,
+    44.9331,
+    -1.1845,
+    44.9809
+   ],
+   "name": "0365_6440"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6445/file/0365_6445.7z",
+   "bytes": 23744715,
+   "sha256": "2bdfe3b6b63f665c28f6ef8560b154b3f565f82ae6e468842409c3c3d5985fec",
+   "member": "0365_6445.tif",
+   "bbox": [
+    -1.2303,
+    44.9785,
+    -1.1879,
+    45.0259
+   ],
+   "name": "0365_6445"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6450/file/0365_6450.7z",
+   "bytes": 12777605,
+   "sha256": "0eb99bd8b7f5db23d0b8e45a21ad6c53c78376b702a097ebd69282e33210d52a",
+   "member": "0365_6450.tif",
+   "bbox": [
+    -1.2337,
+    45.0235,
+    -1.1912,
+    45.0709
+   ],
+   "name": "0365_6450"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6455/file/0365_6455.7z",
+   "bytes": 1553781,
+   "sha256": "b80c21c7aea8b5f8414ed02274bb8d6bf7e5cdfb62bddcd0d0bbd2f80dde2a77",
+   "member": "0365_6455.tif",
+   "bbox": [
+    -1.2117,
+    45.0694,
+    -1.1946,
+    45.1158
+   ],
+   "name": "0365_6455"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6500/file/0365_6500.7z",
+   "bytes": 273444,
+   "sha256": "8eda74903c8647c6ec994f6a1b437991cc187b30deb1b033ce55f305e2a3bf6a",
+   "member": "0365_6500.tif",
+   "bbox": [
+    -1.2396,
+    45.474,
+    -1.2252,
+    45.4845
+   ],
+   "name": "0365_6500"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6515/file/0365_6515.7z",
+   "bytes": 3585653,
+   "sha256": "5f4d2d47dcb379269fc9489ddb6897548f0f537baf633ad73f4259058df7649a",
+   "member": "0365_6515.tif",
+   "bbox": [
+    -1.304,
+    45.6339,
+    -1.2632,
+    45.6543
+   ],
+   "name": "0365_6515"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6520/file/0365_6520.7z",
+   "bytes": 24341663,
+   "sha256": "399171895ad607a6e69673214562e464fc097ac38a805395bcad321873f62567",
+   "member": "0365_6520.tif",
+   "bbox": [
+    -1.3075,
+    45.6519,
+    -1.2389,
+    45.7003
+   ],
+   "name": "0365_6520"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6525/file/0365_6525.7z",
+   "bytes": 25520358,
+   "sha256": "32eae2959dce67609f5539db073a26378b2b8657d4181a920aafa54269ac5d25",
+   "member": "0365_6525.tif",
+   "bbox": [
+    -1.311,
+    45.6968,
+    -1.2424,
+    45.7452
+   ],
+   "name": "0365_6525"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6530/file/0365_6530.7z",
+   "bytes": 13865399,
+   "sha256": "4f3e1d9565f8a612e4e30df037345f487a0ba60693ce404d6f580036110288d4",
+   "member": "0365_6530.tif",
+   "bbox": [
+    -1.2888,
+    45.7428,
+    -1.2458,
+    45.7902
+   ],
+   "name": "0365_6530"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6535/file/0365_6535.7z",
+   "bytes": 1473963,
+   "sha256": "5bcc9adac33145318d95ebf4a927ad69a0aca4006ae33fe810b1aa10c8182579",
+   "member": "0365_6535.tif",
+   "bbox": [
+    -1.2666,
+    45.7887,
+    -1.2493,
+    45.8351
+   ],
+   "name": "0365_6535"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6540/file/0365_6540.7z",
+   "bytes": 25306213,
+   "sha256": "31a8c09a0e87a11c6a817dd5e9bc3e83ce14ebbd1a5d516373655f9b23c39b9e",
+   "member": "0365_6540.tif",
+   "bbox": [
+    -1.3216,
+    45.8317,
+    -1.2527,
+    45.8801
+   ],
+   "name": "0365_6540"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6545/file/0365_6545.7z",
+   "bytes": 59597961,
+   "sha256": "4951d284e7276e313e74496fd8c52449da9ed05d66a1b33fae3baa01eabfafc0",
+   "member": "0365_6545.tif",
+   "bbox": [
+    -1.3251,
+    45.8767,
+    -1.2562,
+    45.9251
+   ],
+   "name": "0365_6545"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6550/file/0365_6550.7z",
+   "bytes": 70983582,
+   "sha256": "053bf6523aae2fed54c992db28880e3e1ecd6b2fad534134df72b777f766a8ae",
+   "member": "0365_6550.tif",
+   "bbox": [
+    -1.3286,
+    45.9216,
+    -1.2597,
+    45.97
+   ],
+   "name": "0365_6550"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6555/file/0365_6555.7z",
+   "bytes": 46383840,
+   "sha256": "8e78bdbdcd0f6a28aa56863e36fe394bcb8e9a4bc91616df17494aba65628b82",
+   "member": "0365_6555.tif",
+   "bbox": [
+    -1.3322,
+    45.9666,
+    -1.2632,
+    46.015
+   ],
+   "name": "0365_6555"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6560/file/0365_6560.7z",
+   "bytes": 10331201,
+   "sha256": "8ffafc42e6564f70c21b0c87f632621208dd3732c32c821c91c4106cc23f095f",
+   "member": "0365_6560.tif",
+   "bbox": [
+    -1.3357,
+    46.0115,
+    -1.2667,
+    46.0599
+   ],
+   "name": "0365_6560"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6570/file/0365_6570.7z",
+   "bytes": 25278664,
+   "sha256": "1d1dcd284c6827f57ec9416b38e6352b75866c63a66645f95053904aaee884cb",
+   "member": "0365_6570.tif",
+   "bbox": [
+    -1.3428,
+    46.1104,
+    -1.2744,
+    46.1499
+   ],
+   "name": "0365_6570"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6575/file/0365_6575.7z",
+   "bytes": 45777604,
+   "sha256": "d32571239b037eedd95c9f8d60ba0ded14a967ad3b5bdf279fa063793787d0c2",
+   "member": "0365_6575.tif",
+   "bbox": [
+    -1.3464,
+    46.1464,
+    -1.2772,
+    46.1948
+   ],
+   "name": "0365_6575"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0365_6580/file/0365_6580.7z",
+   "bytes": 13139624,
+   "sha256": "72d6f81534101190fb1c4200b485811786c2b23e29892251898c46c539475bd7",
+   "member": "0365_6580.tif",
+   "bbox": [
+    -1.3493,
+    46.1914,
+    -1.2807,
+    46.2308
+   ],
+   "name": "0365_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6400/file/0370_6400.7z",
+   "bytes": 6191820,
+   "sha256": "49c91ee13bfff20bb3e75868019dad3ebe9128a38ca3ba6564f93a47ae341f05",
+   "member": "0370_6400.tif",
+   "bbox": [
+    -1.1621,
+    44.6113,
+    -1.1227,
+    44.6227
+   ],
+   "name": "0370_6400"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6405/file/0370_6405.7z",
+   "bytes": 54688320,
+   "sha256": "b6a4ec2e1dd2eec70ba302c2809ac7c200391255a2767a82440703613d169730",
+   "member": "0370_6405.tif",
+   "bbox": [
+    -1.1654,
+    44.6203,
+    -1.0982,
+    44.6686
+   ],
+   "name": "0370_6405"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6410/file/0370_6410.7z",
+   "bytes": 22812719,
+   "sha256": "978ac64bc78af1523ed08372050855f093bb469358faff15146bec281e57b2e5",
+   "member": "0370_6410.tif",
+   "bbox": [
+    -1.1688,
+    44.6653,
+    -1.1015,
+    44.7136
+   ],
+   "name": "0370_6410"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6415/file/0370_6415.7z",
+   "bytes": 35976177,
+   "sha256": "f63dad96aaeeada2d5f89606669973cadac27298c43c3b5c63ebe4f0ef932b6f",
+   "member": "0370_6415.tif",
+   "bbox": [
+    -1.1721,
+    44.7102,
+    -1.1047,
+    44.7585
+   ],
+   "name": "0370_6415"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6420/file/0370_6420.7z",
+   "bytes": 43032514,
+   "sha256": "ef2242a7e30a887dca7553fd3b45e3a2dead63f0a15ebd20c1a84475d53fab0e",
+   "member": "0370_6420.tif",
+   "bbox": [
+    -1.1755,
+    44.7552,
+    -1.108,
+    44.8035
+   ],
+   "name": "0370_6420"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6425/file/0370_6425.7z",
+   "bytes": 12721196,
+   "sha256": "3d811cb7d5b3a5419ece9ea0c2bea93f690fc23b122ce944ef2fcb8254c12717",
+   "member": "0370_6425.tif",
+   "bbox": [
+    -1.1788,
+    44.8001,
+    -1.1366,
+    44.8475
+   ],
+   "name": "0370_6425"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6450/file/0370_6450.7z",
+   "bytes": 2633766,
+   "sha256": "79917ad44ff48161d7ed5fb86a655775cdd1260ef512ffc5d174efb777654319",
+   "member": "0370_6450.tif",
+   "bbox": [
+    -1.1956,
+    45.0609,
+    -1.1812,
+    45.0713
+   ],
+   "name": "0370_6450"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6455/file/0370_6455.7z",
+   "bytes": 13705346,
+   "sha256": "5d4d2c38d8d8b986c6c61361a6a9b4232f6f5d9786552b8db91304eb49815369",
+   "member": "0370_6455.tif",
+   "bbox": [
+    -1.199,
+    45.0699,
+    -1.1692,
+    45.1168
+   ],
+   "name": "0370_6455"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6460/file/0370_6460.7z",
+   "bytes": 13762421,
+   "sha256": "748def9ee8f871e7a55edef8743b13c6ecb0b4b372768430e13b2c57303532d4",
+   "member": "0370_6460.tif",
+   "bbox": [
+    -1.2024,
+    45.1148,
+    -1.1726,
+    45.1617
+   ],
+   "name": "0370_6460"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6465/file/0370_6465.7z",
+   "bytes": 16442804,
+   "sha256": "610d644efc39de123c3af18d11848de21c0e4d5bf101ea01850c5c4ab285ca0b",
+   "member": "0370_6465.tif",
+   "bbox": [
+    -1.2057,
+    45.1598,
+    -1.1632,
+    45.2072
+   ],
+   "name": "0370_6465"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6470/file/0370_6470.7z",
+   "bytes": 20265560,
+   "sha256": "753687669fd6c777c625bd1b6589e084703f58008a1150f1373aa5414124be79",
+   "member": "0370_6470.tif",
+   "bbox": [
+    -1.2091,
+    45.2047,
+    -1.1539,
+    45.2526
+   ],
+   "name": "0370_6470"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6475/file/0370_6475.7z",
+   "bytes": 21724556,
+   "sha256": "3685e124c51fb8d8711d7ae7fb2bfaa0c977cf05b5c7cb7d4df551f5388451d2",
+   "member": "0370_6475.tif",
+   "bbox": [
+    -1.2125,
+    45.2497,
+    -1.1572,
+    45.2975
+   ],
+   "name": "0370_6475"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6480/file/0370_6480.7z",
+   "bytes": 31296693,
+   "sha256": "647051d75f97da1ecd96bd67874a547f9213d83880130505b5be5746ec8c6eb6",
+   "member": "0370_6480.tif",
+   "bbox": [
+    -1.2159,
+    45.2946,
+    -1.1478,
+    45.343
+   ],
+   "name": "0370_6480"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6485/file/0370_6485.7z",
+   "bytes": 30496521,
+   "sha256": "9992315e537173c446398fc2a6e3094fc04c78e298c5fe0c0ac60e553494b26d",
+   "member": "0370_6485.tif",
+   "bbox": [
+    -1.2193,
+    45.3396,
+    -1.1512,
+    45.3879
+   ],
+   "name": "0370_6485"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6490/file/0370_6490.7z",
+   "bytes": 34133823,
+   "sha256": "c5e612ffa84e7a7318cfe75cafb6c8ae61cad82f62f161ae98202daa3c090b8d",
+   "member": "0370_6490.tif",
+   "bbox": [
+    -1.2228,
+    45.3846,
+    -1.1545,
+    45.4329
+   ],
+   "name": "0370_6490"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6495/file/0370_6495.7z",
+   "bytes": 32739902,
+   "sha256": "6f82d1eb29ee7c39b0da292da7248b505f4c49d20fc3dd4a7731004b84636090",
+   "member": "0370_6495.tif",
+   "bbox": [
+    -1.2262,
+    45.4295,
+    -1.1579,
+    45.4779
+   ],
+   "name": "0370_6495"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6500/file/0370_6500.7z",
+   "bytes": 22663087,
+   "sha256": "7e145bd2d3b8159c3aa271c401b5d1ecacda5d36a9ed3b4afa657ab0a0c98cfb",
+   "member": "0370_6500.tif",
+   "bbox": [
+    -1.2296,
+    45.4745,
+    -1.1613,
+    45.5228
+   ],
+   "name": "0370_6500"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6510/file/0370_6510.7z",
+   "bytes": 8117381,
+   "sha256": "37fe0d740d6594f6d6fd0bed06a043793f3211c349a2628871deef574e54558c",
+   "member": "0370_6510.tif",
+   "bbox": [
+    -1.2237,
+    45.5739,
+    -1.1687,
+    45.6127
+   ],
+   "name": "0370_6510"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6515/file/0370_6515.7z",
+   "bytes": 5721898,
+   "sha256": "7eb3aa488e238964e533ea8d27732ede307158642552ffb5e554ca9066659860",
+   "member": "0370_6515.tif",
+   "bbox": [
+    -1.2385,
+    45.6093,
+    -1.1714,
+    45.6397
+   ],
+   "name": "0370_6515"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6520/file/0370_6520.7z",
+   "bytes": 31618303,
+   "sha256": "2933f09069c0a1320dfae56d106318346fafac6acd0292b3b2ee4b534268fa6d",
+   "member": "0370_6520.tif",
+   "bbox": [
+    -1.2434,
+    45.6633,
+    -1.1755,
+    45.7027
+   ],
+   "name": "0370_6520"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6525/file/0370_6525.7z",
+   "bytes": 60777614,
+   "sha256": "53c6f696d6d0eeea5b23aff3ddda9558367f66b6e715c5b43c3bb730c99e66b0",
+   "member": "0370_6525.tif",
+   "bbox": [
+    -1.2468,
+    45.6993,
+    -1.1782,
+    45.7476
+   ],
+   "name": "0370_6525"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6530/file/0370_6530.7z",
+   "bytes": 56243300,
+   "sha256": "94b88c84cb05bde737a5450fea453e6effc5a4ce092e58c668b0cb141178e192",
+   "member": "0370_6530.tif",
+   "bbox": [
+    -1.2503,
+    45.7442,
+    -1.1816,
+    45.7926
+   ],
+   "name": "0370_6530"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6535/file/0370_6535.7z",
+   "bytes": 45085609,
+   "sha256": "646f128eabb062ada60e73dd8e7ced2cbe5e3717ed106c9643657f24b33f41fb",
+   "member": "0370_6535.tif",
+   "bbox": [
+    -1.2537,
+    45.7892,
+    -1.185,
+    45.8375
+   ],
+   "name": "0370_6535"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6540/file/0370_6540.7z",
+   "bytes": 63312896,
+   "sha256": "0584e5c5e48a00a707f750cf11ca9b637715f7f0196ea631dffb99d8c790da9a",
+   "member": "0370_6540.tif",
+   "bbox": [
+    -1.2572,
+    45.8341,
+    -1.1884,
+    45.8825
+   ],
+   "name": "0370_6540"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6545/file/0370_6545.7z",
+   "bytes": 61421641,
+   "sha256": "586265bfae1f3de418318d3bfb8554ed6aadb2b86c583c07dcd526a5dae75874",
+   "member": "0370_6545.tif",
+   "bbox": [
+    -1.2607,
+    45.8791,
+    -1.1918,
+    45.9275
+   ],
+   "name": "0370_6545"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6550/file/0370_6550.7z",
+   "bytes": 45441115,
+   "sha256": "b3d8826221848e8cfd36301693e2ef6a7cb644b61ccb7f5835251d9d08847685",
+   "member": "0370_6550.tif",
+   "bbox": [
+    -1.2642,
+    45.9241,
+    -1.1953,
+    45.9724
+   ],
+   "name": "0370_6550"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6555/file/0370_6555.7z",
+   "bytes": 17912884,
+   "sha256": "353c4bbc16194547ee919963f63822310daaed01f34a661878f99393475ee914",
+   "member": "0370_6555.tif",
+   "bbox": [
+    -1.2677,
+    45.969,
+    -1.1987,
+    46.0174
+   ],
+   "name": "0370_6555"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6560/file/0370_6560.7z",
+   "bytes": 5994266,
+   "sha256": "532455e30d8046772fe43e245b6b2468d8f5302a68affc3d0cce74f35f2358cd",
+   "member": "0370_6560.tif",
+   "bbox": [
+    -1.2698,
+    46.014,
+    -1.215,
+    46.0439
+   ],
+   "name": "0370_6560"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6570/file/0370_6570.7z",
+   "bytes": 19253995,
+   "sha256": "f5ac18f6b60be05e3cb6a2771cec5d38af9e23dcba649f0bfa47b11b5d16fc4b",
+   "member": "0370_6570.tif",
+   "bbox": [
+    -1.2782,
+    46.1039,
+    -1.209,
+    46.1523
+   ],
+   "name": "0370_6570"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6575/file/0370_6575.7z",
+   "bytes": 19998460,
+   "sha256": "20525f0fa7d6b5fdb6b66aa090e4da5ea8be7b0afd77b4082416b6c1af57b6ae",
+   "member": "0370_6575.tif",
+   "bbox": [
+    -1.2817,
+    46.1489,
+    -1.2125,
+    46.1972
+   ],
+   "name": "0370_6575"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0370_6580/file/0370_6580.7z",
+   "bytes": 1251622,
+   "sha256": "49a716aa59aeb86e8b4e2fc7e1f85be0bdf8bd6a5dc3ce1463d3386a43d8841a",
+   "member": "0370_6580.tif",
+   "bbox": [
+    -1.2831,
+    46.1938,
+    -1.2418,
+    46.2143
+   ],
+   "name": "0370_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6400/file/0375_6400.7z",
+   "bytes": 4851177,
+   "sha256": "cbdce4316c2fb35f14b76cc9ce87e1ff11390b99731ad846ec78b6caa690a710",
+   "member": "0375_6400.tif",
+   "bbox": [
+    -1.0866,
+    44.6141,
+    -1.0598,
+    44.6251
+   ],
+   "name": "0375_6400"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6405/file/0375_6405.7z",
+   "bytes": 44077653,
+   "sha256": "e6d22c66669683cd279ed29964a7ded36e100f902912f15bab0847ee6fb8c137",
+   "member": "0375_6405.tif",
+   "bbox": [
+    -1.1025,
+    44.6227,
+    -1.0352,
+    44.6709
+   ],
+   "name": "0375_6405"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6410/file/0375_6410.7z",
+   "bytes": 31384393,
+   "sha256": "a7807bbc6ef6f96cab599cb507ed5cb6ce1f1fc023a02d1f28b527982264dcd4",
+   "member": "0375_6410.tif",
+   "bbox": [
+    -1.1057,
+    44.6676,
+    -1.0385,
+    44.7159
+   ],
+   "name": "0375_6410"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6415/file/0375_6415.7z",
+   "bytes": 23895272,
+   "sha256": "ddffeb236565f1513d22a13f4bbd9b4a237b09c37c7be7e9825927d30c579ef3",
+   "member": "0375_6415.tif",
+   "bbox": [
+    -1.109,
+    44.7126,
+    -1.0543,
+    44.7604
+   ],
+   "name": "0375_6415"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6420/file/0375_6420.7z",
+   "bytes": 1674769,
+   "sha256": "a27f761aa6aaa1a1f550fceb4ae9a1d73f7056da6d856bb650042a89c0d1c0b8",
+   "member": "0375_6420.tif",
+   "bbox": [
+    -1.1103,
+    44.7575,
+    -1.0954,
+    44.777
+   ],
+   "name": "0375_6420"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6480/file/0375_6480.7z",
+   "bytes": 26387695,
+   "sha256": "e2a1b90754f62d05a0d2f59f7f0970e67b13eff2d7d36f3a8b8dd12def0e1d26",
+   "member": "0375_6480.tif",
+   "bbox": [
+    -1.1139,
+    45.2984,
+    -1.0841,
+    45.3453
+   ],
+   "name": "0375_6480"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6485/file/0375_6485.7z",
+   "bytes": 36979885,
+   "sha256": "32f174da03ddde2cbf124676ec5cbbf087eaa8d77ea1435f56446d1b5e321e6b",
+   "member": "0375_6485.tif",
+   "bbox": [
+    -1.13,
+    45.3429,
+    -1.0874,
+    45.3903
+   ],
+   "name": "0375_6485"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6490/file/0375_6490.7z",
+   "bytes": 14295814,
+   "sha256": "02f04352f712c681a5b660ed44ac86c9e7dcd31a9d9f0c044f674776a481805b",
+   "member": "0375_6490.tif",
+   "bbox": [
+    -1.1589,
+    45.3869,
+    -1.0907,
+    45.4352
+   ],
+   "name": "0375_6490"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6495/file/0375_6495.7z",
+   "bytes": 32584958,
+   "sha256": "d7baad28c22e2b850dd142d5fa836c95d4f992e71bddbe3c03631647d097f99f",
+   "member": "0375_6495.tif",
+   "bbox": [
+    -1.1623,
+    45.4319,
+    -1.094,
+    45.4802
+   ],
+   "name": "0375_6495"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6500/file/0375_6500.7z",
+   "bytes": 46292057,
+   "sha256": "cd364c92fb017e7691e0680dd8e76dd8c9e3d480c4d587fb3f91cf2bfc0498e2",
+   "member": "0375_6500.tif",
+   "bbox": [
+    -1.1656,
+    45.4769,
+    -1.0974,
+    45.5252
+   ],
+   "name": "0375_6500"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6505/file/0375_6505.7z",
+   "bytes": 4538959,
+   "sha256": "ed38e0dcfeefe89ad1f9c97220c6e4d39a807fbbc9874cb0c49fb67cd942406b",
+   "member": "0375_6505.tif",
+   "bbox": [
+    -1.1293,
+    45.5232,
+    -1.1007,
+    45.5522
+   ],
+   "name": "0375_6505"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6510/file/0375_6510.7z",
+   "bytes": 6560331,
+   "sha256": "3ccb21d8e3a92044f6f1f47acb08a238007e84eb232886408873652ff0d43163",
+   "member": "0375_6510.tif",
+   "bbox": [
+    -1.1724,
+    45.5758,
+    -1.1303,
+    45.6142
+   ],
+   "name": "0375_6510"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6515/file/0375_6515.7z",
+   "bytes": 4849716,
+   "sha256": "c33e7cc861cc1890c242b5d86683959e570f9f73fbf62d0fd2ce00d482eb7fda",
+   "member": "0375_6515.tif",
+   "bbox": [
+    -1.1758,
+    45.6117,
+    -1.1073,
+    45.6601
+   ],
+   "name": "0375_6515"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6520/file/0375_6520.7z",
+   "bytes": 51684073,
+   "sha256": "713add3f73ead941b8c93d4dfb7b321708c26ab4f20ece3256c3ed2473ae9c30",
+   "member": "0375_6520.tif",
+   "bbox": [
+    -1.1792,
+    45.6567,
+    -1.1107,
+    45.705
+   ],
+   "name": "0375_6520"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6525/file/0375_6525.7z",
+   "bytes": 64055351,
+   "sha256": "b02724fe678d391bd0fbcbbe9a981be93a82a1a28b22ca13388c856d2e0acc5e",
+   "member": "0375_6525.tif",
+   "bbox": [
+    -1.1826,
+    45.7017,
+    -1.114,
+    45.75
+   ],
+   "name": "0375_6525"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6530/file/0375_6530.7z",
+   "bytes": 65354734,
+   "sha256": "67fe5b055bcff18365294bd742c41d58220b657dc800ac4dc7bb4b9ac3a04613",
+   "member": "0375_6530.tif",
+   "bbox": [
+    -1.186,
+    45.7466,
+    -1.1174,
+    45.795
+   ],
+   "name": "0375_6530"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6535/file/0375_6535.7z",
+   "bytes": 44540878,
+   "sha256": "579d2f4d3c2437c472cb1d8cedb4d16ff2ccf9eff7928eb1733bc6a122a94052",
+   "member": "0375_6535.tif",
+   "bbox": [
+    -1.1894,
+    45.7916,
+    -1.1207,
+    45.8399
+   ],
+   "name": "0375_6535"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6540/file/0375_6540.7z",
+   "bytes": 39265977,
+   "sha256": "c797fa474c73b44dad71f0041e22b6ab65b268918da58b36d7a6e030b8deb46f",
+   "member": "0375_6540.tif",
+   "bbox": [
+    -1.1928,
+    45.8365,
+    -1.1241,
+    45.8849
+   ],
+   "name": "0375_6540"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6545/file/0375_6545.7z",
+   "bytes": 23196403,
+   "sha256": "3de124f7604b0fb9a1f71509ee6a535addb77eaf4aa8a5efedfc7b2be4dd2ace",
+   "member": "0375_6545.tif",
+   "bbox": [
+    -1.1963,
+    45.8815,
+    -1.1275,
+    45.9298
+   ],
+   "name": "0375_6545"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6550/file/0375_6550.7z",
+   "bytes": 2241884,
+   "sha256": "628223590e9d6b4a494644a3ec113f90401b682ef6cfde6f49e40ba69e411ea8",
+   "member": "0375_6550.tif",
+   "bbox": [
+    -1.1997,
+    45.9265,
+    -1.1308,
+    45.9748
+   ],
+   "name": "0375_6550"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6555/file/0375_6555.7z",
+   "bytes": 5240191,
+   "sha256": "7697ac3881310c164ab78ad7e61d56a3ac39fcf4158f6830ad2f1dc475ec3e85",
+   "member": "0375_6555.tif",
+   "bbox": [
+    -1.2031,
+    45.9804,
+    -1.1349,
+    46.0198
+   ],
+   "name": "0375_6555"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6560/file/0375_6560.7z",
+   "bytes": 5792309,
+   "sha256": "16ddeb4ad0b48a7198493c07799ee5584e3538fae2ead92362cd9886d7fc1665",
+   "member": "0375_6560.tif",
+   "bbox": [
+    -1.1937,
+    46.0169,
+    -1.1376,
+    46.0647
+   ],
+   "name": "0375_6560"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6565/file/0375_6565.7z",
+   "bytes": 16444027,
+   "sha256": "39810a08f5c6e0658e2ae34b5d013911d792f3f1015699351c883077e17d0d2b",
+   "member": "0375_6565.tif",
+   "bbox": [
+    -1.21,
+    46.0614,
+    -1.141,
+    46.1097
+   ],
+   "name": "0375_6565"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6570/file/0375_6570.7z",
+   "bytes": 30983710,
+   "sha256": "ffaa15fcdf9211ff5d56f0739e4a4d25718268c1ef9aaaa76278cd49cefb33e3",
+   "member": "0375_6570.tif",
+   "bbox": [
+    -1.2135,
+    46.1063,
+    -1.1444,
+    46.1547
+   ],
+   "name": "0375_6570"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6575/file/0375_6575.7z",
+   "bytes": 45569613,
+   "sha256": "d59ed1012829af332b4d96efb14e6909526fd5ad2b3efe387bb79f9133c0a3b2",
+   "member": "0375_6575.tif",
+   "bbox": [
+    -1.2169,
+    46.1513,
+    -1.1478,
+    46.1996
+   ],
+   "name": "0375_6575"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6580/file/0375_6580.7z",
+   "bytes": 29580032,
+   "sha256": "c266b891763004f71b3bec9078c043a6355f3e0f2b8d496e9a433f708d7fddf5",
+   "member": "0375_6580.tif",
+   "bbox": [
+    -1.2204,
+    46.1962,
+    -1.1512,
+    46.2446
+   ],
+   "name": "0375_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6585/file/0375_6585.7z",
+   "bytes": 6633995,
+   "sha256": "f420eef55c668c3fb91873ef8eda0c5181f5520e09b5d7135dd7bed0cbfb5360",
+   "member": "0375_6585.tif",
+   "bbox": [
+    -1.1979,
+    46.2422,
+    -1.1546,
+    46.2895
+   ],
+   "name": "0375_6585"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0375_6590/file/0375_6590.7z",
+   "bytes": 45450,
+   "sha256": "3fdb58f95422645be4a7df19c0dc3cc8e8c2225689873e9dd6d2f1dd8a79c04a",
+   "member": "0375_6590.tif",
+   "bbox": [
+    -1.1727,
+    46.2881,
+    -1.158,
+    46.2985
+   ],
+   "name": "0375_6590"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6400/file/0380_6400.7z",
+   "bytes": 17525527,
+   "sha256": "61fca5185d6f51ccb5f9624e0835a8646b8ab2a37ff0f3fb2d2fb1371edcf699",
+   "member": "0380_6400.tif",
+   "bbox": [
+    -1.0237,
+    44.6075,
+    -0.971,
+    44.6283
+   ],
+   "name": "0380_6400"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6405/file/0380_6405.7z",
+   "bytes": 62118591,
+   "sha256": "834575cf917c7ed23ca63e371a25a2c5c5ba368ec3e3a9736f110bebe34d19d7",
+   "member": "0380_6405.tif",
+   "bbox": [
+    -1.0395,
+    44.625,
+    -0.9723,
+    44.6732
+   ],
+   "name": "0380_6405"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6410/file/0380_6410.7z",
+   "bytes": 34825520,
+   "sha256": "96576c25b422428f09f8052f59101d00fd33d984cc5a9ae9a1eb99ffec89e946",
+   "member": "0380_6410.tif",
+   "bbox": [
+    -1.0427,
+    44.6699,
+    -0.9881,
+    44.7177
+   ],
+   "name": "0380_6410"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6480/file/0380_6480.7z",
+   "bytes": 36518373,
+   "sha256": "ee5328032354e109001090e70b4405e7ebd803b5ab43a6f5cbf0bc1ee7510ec7",
+   "member": "0380_6480.tif",
+   "bbox": [
+    -1.0884,
+    45.3084,
+    -1.0211,
+    45.3476
+   ],
+   "name": "0380_6480"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6485/file/0380_6485.7z",
+   "bytes": 71106887,
+   "sha256": "1dd82c885f65fdd49297334a0ce7a96205df3d5557c5322d392713386a55187b",
+   "member": "0380_6485.tif",
+   "bbox": [
+    -1.0917,
+    45.3443,
+    -1.0237,
+    45.3926
+   ],
+   "name": "0380_6485"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6490/file/0380_6490.7z",
+   "bytes": 44666640,
+   "sha256": "c79534ccf75312b1538e451f2ca26c41103a4cef5998a3363d13920bed43d929",
+   "member": "0380_6490.tif",
+   "bbox": [
+    -1.095,
+    45.3893,
+    -1.0269,
+    45.4376
+   ],
+   "name": "0380_6490"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6495/file/0380_6495.7z",
+   "bytes": 72933901,
+   "sha256": "de1325af5f9b18314e96041d7838224ead68a91d6fef3bdb83d92676b8908e8c",
+   "member": "0380_6495.tif",
+   "bbox": [
+    -1.0984,
+    45.4342,
+    -1.0302,
+    45.4825
+   ],
+   "name": "0380_6495"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6500/file/0380_6500.7z",
+   "bytes": 64810362,
+   "sha256": "37852139156fcdfd359f046a2adee838a1a62140dd116b2de240363fe520b635",
+   "member": "0380_6500.tif",
+   "bbox": [
+    -1.1017,
+    45.4792,
+    -1.0334,
+    45.5275
+   ],
+   "name": "0380_6500"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6505/file/0380_6505.7z",
+   "bytes": 51199485,
+   "sha256": "7c0b9321efdd1db72383c9603b526032bcd83abe156ab600efdb52ff6cb2c3ce",
+   "member": "0380_6505.tif",
+   "bbox": [
+    -1.105,
+    45.5242,
+    -1.0367,
+    45.5725
+   ],
+   "name": "0380_6505"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6510/file/0380_6510.7z",
+   "bytes": 369699,
+   "sha256": "ddb7006a9cbe8b70bd350cfcfe41e83362f50be946abe68ff503def82774d33c",
+   "member": "0380_6510.tif",
+   "bbox": [
+    -1.0929,
+    45.5696,
+    -1.0528,
+    45.581
+   ],
+   "name": "0380_6510"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6515/file/0380_6515.7z",
+   "bytes": 26794661,
+   "sha256": "b88ee99774c35c75c700a2dc62dfa075598bc333cce552435d5f3ca42a1040c1",
+   "member": "0380_6515.tif",
+   "bbox": [
+    -1.1117,
+    45.6141,
+    -1.0433,
+    45.6624
+   ],
+   "name": "0380_6515"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6520/file/0380_6520.7z",
+   "bytes": 27683764,
+   "sha256": "fc2d631d064c5a7ddf979e0172386c6dbbf0a49fbb7e92590a852e5ecf863d05",
+   "member": "0380_6520.tif",
+   "bbox": [
+    -1.115,
+    45.6591,
+    -1.0466,
+    45.7074
+   ],
+   "name": "0380_6520"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6525/file/0380_6525.7z",
+   "bytes": 61696723,
+   "sha256": "e9a38c999c4049eebb211d71c98f9cae2baffb7261dc83cff5c6fcfe9e18f83b",
+   "member": "0380_6525.tif",
+   "bbox": [
+    -1.1184,
+    45.704,
+    -1.0499,
+    45.7523
+   ],
+   "name": "0380_6525"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6530/file/0380_6530.7z",
+   "bytes": 69018635,
+   "sha256": "516ef8fe6d512396e026922e4a6f8dfa11cb599f203f67f402a68124ab4432d9",
+   "member": "0380_6530.tif",
+   "bbox": [
+    -1.1217,
+    45.749,
+    -1.0532,
+    45.7973
+   ],
+   "name": "0380_6530"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6535/file/0380_6535.7z",
+   "bytes": 61470793,
+   "sha256": "5c8ccf840ba997056270e35e664887b1be15127286d776cc6049fc8cf958b8ec",
+   "member": "0380_6535.tif",
+   "bbox": [
+    -1.1251,
+    45.794,
+    -1.0565,
+    45.8422
+   ],
+   "name": "0380_6535"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6540/file/0380_6540.7z",
+   "bytes": 63033119,
+   "sha256": "32200d8272bd8dca05f479c3dad60e2aa12a6e49357fc32b7d6f39fac31ed1df",
+   "member": "0380_6540.tif",
+   "bbox": [
+    -1.1285,
+    45.8389,
+    -1.0598,
+    45.8872
+   ],
+   "name": "0380_6540"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6545/file/0380_6545.7z",
+   "bytes": 37995650,
+   "sha256": "41f3ca391be716e94808a474099b36921ce03e1cd8ee89f6477956a72dcbf23b",
+   "member": "0380_6545.tif",
+   "bbox": [
+    -1.1318,
+    45.8839,
+    -1.0631,
+    45.9322
+   ],
+   "name": "0380_6545"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6550/file/0380_6550.7z",
+   "bytes": 32213025,
+   "sha256": "29fad1ae03080356acb1f3f54a0296a3d4a99efb8ea11830b8ecfbac606675ea",
+   "member": "0380_6550.tif",
+   "bbox": [
+    -1.1352,
+    45.9288,
+    -1.0664,
+    45.9771
+   ],
+   "name": "0380_6550"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6555/file/0380_6555.7z",
+   "bytes": 20329577,
+   "sha256": "160d102f48758c8e4c8da5c2c1c5ef73a7c433976818aec90e268c2dc5c4230d",
+   "member": "0380_6555.tif",
+   "bbox": [
+    -1.1386,
+    45.9738,
+    -1.0697,
+    46.0221
+   ],
+   "name": "0380_6555"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6560/file/0380_6560.7z",
+   "bytes": 13315265,
+   "sha256": "590b0f425e58bf4a23931620f0273c39e7f4d43d126984b05377035cadd805ea",
+   "member": "0380_6560.tif",
+   "bbox": [
+    -1.142,
+    46.0188,
+    -1.0731,
+    46.0671
+   ],
+   "name": "0380_6560"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6565/file/0380_6565.7z",
+   "bytes": 42290834,
+   "sha256": "796ee67e9026736ba0df23ee7f5775b0949ce687578c5b964ab74ca9292695d8",
+   "member": "0380_6565.tif",
+   "bbox": [
+    -1.1454,
+    46.0637,
+    -1.0764,
+    46.112
+   ],
+   "name": "0380_6565"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6570/file/0380_6570.7z",
+   "bytes": 53661811,
+   "sha256": "06f7592be569f03e51d2b4b2d692d765d59677f319bb48d909a90310160b42c2",
+   "member": "0380_6570.tif",
+   "bbox": [
+    -1.1488,
+    46.1087,
+    -1.0797,
+    46.157
+   ],
+   "name": "0380_6570"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6575/file/0380_6575.7z",
+   "bytes": 15541685,
+   "sha256": "9f953cf2a89cc6a6109c82250e967a21de8f9cec1a0ba440b9595b7927116346",
+   "member": "0380_6575.tif",
+   "bbox": [
+    -1.1508,
+    46.1537,
+    -1.0831,
+    46.184
+   ],
+   "name": "0380_6575"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6580/file/0380_6580.7z",
+   "bytes": 15114794,
+   "sha256": "3eb78463fbf5f4277768176dbc4a97711d87a789f6730d60fae03596636cb4af",
+   "member": "0380_6580.tif",
+   "bbox": [
+    -1.1556,
+    46.2166,
+    -1.0878,
+    46.2469
+   ],
+   "name": "0380_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6585/file/0380_6585.7z",
+   "bytes": 43442856,
+   "sha256": "9dac9a7c09e485db9e213b0a2b7917dade1e585d20b0d2dc0e81b2b129d25acd",
+   "member": "0380_6585.tif",
+   "bbox": [
+    -1.159,
+    46.2436,
+    -1.0898,
+    46.2919
+   ],
+   "name": "0380_6585"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0380_6590/file/0380_6590.7z",
+   "bytes": 43783070,
+   "sha256": "1765de2da26648efa506aa751823c2cfdeccf561953f0898602b6217a8b97d82",
+   "member": "0380_6590.tif",
+   "bbox": [
+    -1.1624,
+    46.2885,
+    -1.0931,
+    46.3369
+   ],
+   "name": "0380_6590"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6395/file/0385_6395.7z",
+   "bytes": 1022802,
+   "sha256": "6a05bbbf7c5a0a7170827a76561ab1047fb4656623ac4bf26fedccb7309556c1",
+   "member": "0385_6395.tif",
+   "bbox": [
+    -0.9198,
+    44.5661,
+    -0.905,
+    44.5856
+   ],
+   "name": "0385_6395"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6400/file/0385_6400.7z",
+   "bytes": 17290823,
+   "sha256": "cc54d6ffce9aee1e97f9cd53651de73d73032fb02a4ef147076d7af1805b8791",
+   "member": "0385_6400.tif",
+   "bbox": [
+    -0.9733,
+    44.5823,
+    -0.9062,
+    44.6305
+   ],
+   "name": "0385_6400"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6405/file/0385_6405.7z",
+   "bytes": 2623959,
+   "sha256": "fb3332397ca0f5feade31af0a710b80f7f6e21abab1b38576cc2304ea73bd1a0",
+   "member": "0385_6405.tif",
+   "bbox": [
+    -0.9739,
+    44.6273,
+    -0.9471,
+    44.6382
+   ],
+   "name": "0385_6405"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6475/file/0385_6475.7z",
+   "bytes": 1292299,
+   "sha256": "4c1be79ec404e05bcca95f4340d8ef90de1256bdd031f974eeab32ea7bb85edc",
+   "member": "0385_6475.tif",
+   "bbox": [
+    -0.9704,
+    45.2945,
+    -0.9561,
+    45.3049
+   ],
+   "name": "0385_6475"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6480/file/0385_6480.7z",
+   "bytes": 52315848,
+   "sha256": "8b1c86a35b9888b0927f99ef4767ddae06d2b6d1053c2e9df0d70dc47f223cb2",
+   "member": "0385_6480.tif",
+   "bbox": [
+    -1.0247,
+    45.3017,
+    -0.9567,
+    45.3499
+   ],
+   "name": "0385_6480"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6485/file/0385_6485.7z",
+   "bytes": 71096390,
+   "sha256": "84c96fad12b9ea757a85b1ba9454a937a3de45d445ac14e58bcc28cbe90c0651",
+   "member": "0385_6485.tif",
+   "bbox": [
+    -1.0279,
+    45.3466,
+    -0.9599,
+    45.3949
+   ],
+   "name": "0385_6485"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6490/file/0385_6490.7z",
+   "bytes": 71661495,
+   "sha256": "780303fe036e148ede3ffc6195a52c24123d1acb910519743331dd8cf5a76ecf",
+   "member": "0385_6490.tif",
+   "bbox": [
+    -1.0312,
+    45.3916,
+    -0.9631,
+    45.4398
+   ],
+   "name": "0385_6490"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6495/file/0385_6495.7z",
+   "bytes": 63499293,
+   "sha256": "e287a4e6f9509bff26b24b0d6cd18157794b5f46e850d233dd3b35b3ffdf0cfc",
+   "member": "0385_6495.tif",
+   "bbox": [
+    -1.0344,
+    45.4366,
+    -0.9663,
+    45.4848
+   ],
+   "name": "0385_6495"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6500/file/0385_6500.7z",
+   "bytes": 10530399,
+   "sha256": "181b93a4b86458c5ac9a6a50b03142b3337942ee0fdf15e2ff7c75921e8e2ce0",
+   "member": "0385_6500.tif",
+   "bbox": [
+    -1.0371,
+    45.4815,
+    -0.9823,
+    45.5203
+   ],
+   "name": "0385_6500"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6505/file/0385_6505.7z",
+   "bytes": 701697,
+   "sha256": "3f665107b567d1d754fc09e1b2f9faee29167b9ffe84f7bba3946d74a3308de2",
+   "member": "0385_6505.tif",
+   "bbox": [
+    -0.9898,
+    45.5643,
+    -0.9753,
+    45.5747
+   ],
+   "name": "0385_6505"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6510/file/0385_6510.7z",
+   "bytes": 24775960,
+   "sha256": "ce448aa18f8318a3d6d2fe32f8327955c32bd1f715f859a46bd359270cd4f7d4",
+   "member": "0385_6510.tif",
+   "bbox": [
+    -1.0443,
+    45.5715,
+    -0.976,
+    45.6197
+   ],
+   "name": "0385_6510"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6515/file/0385_6515.7z",
+   "bytes": 33796400,
+   "sha256": "1a543ec6d9b9d468f60ae154cc073fdb1738d262c8bf7ca8c04143bdba4f6bd7",
+   "member": "0385_6515.tif",
+   "bbox": [
+    -1.0469,
+    45.6164,
+    -0.9792,
+    45.6557
+   ],
+   "name": "0385_6515"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6520/file/0385_6520.7z",
+   "bytes": 38219731,
+   "sha256": "1a37637b2852c13190de8778f0f5456b602852933161d230128e50588e3de8b5",
+   "member": "0385_6520.tif",
+   "bbox": [
+    -1.0509,
+    45.6614,
+    -0.9824,
+    45.7096
+   ],
+   "name": "0385_6520"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6525/file/0385_6525.7z",
+   "bytes": 71324909,
+   "sha256": "404768856200eeb9098b27483399db5a7d3e2311a875452b543fee037421089a",
+   "member": "0385_6525.tif",
+   "bbox": [
+    -1.0542,
+    45.7064,
+    -0.9857,
+    45.7546
+   ],
+   "name": "0385_6525"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6530/file/0385_6530.7z",
+   "bytes": 70881810,
+   "sha256": "74b0ec2e0d5c7b1f35fe2eec4fbfb7db7208b806c299736b431ed24dfe021e1e",
+   "member": "0385_6530.tif",
+   "bbox": [
+    -1.0575,
+    45.7513,
+    -0.9889,
+    45.7996
+   ],
+   "name": "0385_6530"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6535/file/0385_6535.7z",
+   "bytes": 68237950,
+   "sha256": "6c2cee86dee8d4e0103da703a41ca7cf6ef225c2f6858a39d6ce8ba7faf64590",
+   "member": "0385_6535.tif",
+   "bbox": [
+    -1.0608,
+    45.7963,
+    -0.9922,
+    45.8445
+   ],
+   "name": "0385_6535"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6540/file/0385_6540.7z",
+   "bytes": 71917256,
+   "sha256": "0fba31df2a196b68139a5147583e08016979b782740343a3b286cf6f08110cf6",
+   "member": "0385_6540.tif",
+   "bbox": [
+    -1.0641,
+    45.8412,
+    -0.9954,
+    45.8895
+   ],
+   "name": "0385_6540"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6545/file/0385_6545.7z",
+   "bytes": 64345759,
+   "sha256": "afda5abe9ab4cc908838a22733683c094e0fa86ce69ee93f9aa6c52c09c1243d",
+   "member": "0385_6545.tif",
+   "bbox": [
+    -1.0674,
+    45.8862,
+    -0.9987,
+    45.9345
+   ],
+   "name": "0385_6545"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6550/file/0385_6550.7z",
+   "bytes": 63697106,
+   "sha256": "a35cd669c77aea77e48528b07e43d7bf3e80f170ff106fdc0a2ec8f2e4c089e3",
+   "member": "0385_6550.tif",
+   "bbox": [
+    -1.0707,
+    45.9312,
+    -1.002,
+    45.9794
+   ],
+   "name": "0385_6550"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6555/file/0385_6555.7z",
+   "bytes": 61120361,
+   "sha256": "d957bc89538ff59145b26581bda0cb209f4a0463ef3a93956fd9ef715b300946",
+   "member": "0385_6555.tif",
+   "bbox": [
+    -1.0741,
+    45.9761,
+    -1.0052,
+    46.0244
+   ],
+   "name": "0385_6555"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6560/file/0385_6560.7z",
+   "bytes": 62964346,
+   "sha256": "7c4af9dde062eca26ff4bc123d6bd91dca5e5e85b96ff550b90e5a1a795b9468",
+   "member": "0385_6560.tif",
+   "bbox": [
+    -1.0774,
+    46.0211,
+    -1.0085,
+    46.0694
+   ],
+   "name": "0385_6560"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6565/file/0385_6565.7z",
+   "bytes": 37687835,
+   "sha256": "4f18df173e346fef808ac7b0f8092a3230735f728593fe44dc03d08dd89d0579",
+   "member": "0385_6565.tif",
+   "bbox": [
+    -1.0807,
+    46.0661,
+    -1.0118,
+    46.1143
+   ],
+   "name": "0385_6565"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6570/file/0385_6570.7z",
+   "bytes": 5588487,
+   "sha256": "9e89312f13d2b2d78ae72341ca66c24f7bd6005fa2574a53d9fff657c7465191",
+   "member": "0385_6570.tif",
+   "bbox": [
+    -1.0827,
+    46.111,
+    -1.0668,
+    46.1395
+   ],
+   "name": "0385_6570"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6575/file/0385_6575.7z",
+   "bytes": 1029513,
+   "sha256": "64827b10847f6e1c91b2c1b96e2b7585c51ff033610e0afd7e4ee6c9e43d615c",
+   "member": "0385_6575.tif",
+   "bbox": [
+    -1.0874,
+    46.165,
+    -1.0449,
+    46.2034
+   ],
+   "name": "0385_6575"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6580/file/0385_6580.7z",
+   "bytes": 54541369,
+   "sha256": "0abccc2e20fe49ee20a73b48bb71f7f9f17270db31b73647c83d255bad982953",
+   "member": "0385_6580.tif",
+   "bbox": [
+    -1.0908,
+    46.201,
+    -1.0217,
+    46.2492
+   ],
+   "name": "0385_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6585/file/0385_6585.7z",
+   "bytes": 70919025,
+   "sha256": "8fe2ae7a1f1f65adcf5c52123105dacaa301ec90695da1613c26938de74e3fc7",
+   "member": "0385_6585.tif",
+   "bbox": [
+    -1.0941,
+    46.2459,
+    -1.025,
+    46.2942
+   ],
+   "name": "0385_6585"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0385_6590/file/0385_6590.7z",
+   "bytes": 68951535,
+   "sha256": "7feb8bce76bc9acbb67b6623e41410b9ec1e1e5a26ffd12dccc401e42093152f",
+   "member": "0385_6590.tif",
+   "bbox": [
+    -1.0975,
+    46.2909,
+    -1.0283,
+    46.3392
+   ],
+   "name": "0385_6590"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6395/file/0390_6395.7z",
+   "bytes": 498913,
+   "sha256": "82509bf331cb9b0dc3539d1d1a03d1f3b2e31851b571b54eb2c7365e295bff4b",
+   "member": "0390_6395.tif",
+   "bbox": [
+    -0.9066,
+    44.5666,
+    -0.8924,
+    44.577
+   ],
+   "name": "0390_6395"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6475/file/0390_6475.7z",
+   "bytes": 9151108,
+   "sha256": "f80516f9951119f69a1b721f746084b59051bd7f84d7c60f03572d7bc941cf51",
+   "member": "0390_6475.tif",
+   "bbox": [
+    -0.9577,
+    45.277,
+    -0.9293,
+    45.3058
+   ],
+   "name": "0390_6475"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6480/file/0390_6480.7z",
+   "bytes": 56785210,
+   "sha256": "00a7fca0742fa07daa2fd0d6904177ba8d1e4808af1afcde30623668f8f2a4ad",
+   "member": "0390_6480.tif",
+   "bbox": [
+    -0.9609,
+    45.3039,
+    -0.893,
+    45.3522
+   ],
+   "name": "0390_6480"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6485/file/0390_6485.7z",
+   "bytes": 68705417,
+   "sha256": "cf228eec6450e4db0844d10a0c95c6b4ff9fda4b23bfec30dbf751723dfde821",
+   "member": "0390_6485.tif",
+   "bbox": [
+    -0.9641,
+    45.3489,
+    -0.8961,
+    45.3971
+   ],
+   "name": "0390_6485"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6490/file/0390_6490.7z",
+   "bytes": 62901605,
+   "sha256": "8f35ebe952f4b90c8541136a61c0834ddceee5743c17882dfa08887aadcc5c77",
+   "member": "0390_6490.tif",
+   "bbox": [
+    -0.9673,
+    45.3939,
+    -0.8993,
+    45.4421
+   ],
+   "name": "0390_6490"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6495/file/0390_6495.7z",
+   "bytes": 10427387,
+   "sha256": "ca4dec12077591b036bb89de5388de165d698004a02790345f01487fa3af279d",
+   "member": "0390_6495.tif",
+   "bbox": [
+    -0.9692,
+    45.4388,
+    -0.928,
+    45.4682
+   ],
+   "name": "0390_6495"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6505/file/0390_6505.7z",
+   "bytes": 36076966,
+   "sha256": "241be6a8182425dcfc916129fc72d14c65f76dd5d890bce38d7845466907b852",
+   "member": "0390_6505.tif",
+   "bbox": [
+    -0.977,
+    45.5288,
+    -0.9088,
+    45.577
+   ],
+   "name": "0390_6505"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6510/file/0390_6510.7z",
+   "bytes": 17514406,
+   "sha256": "20b02f8059b1c4b50dbacbe060cc25540b39cdc630bee9e1739188c528d07c87",
+   "member": "0390_6510.tif",
+   "bbox": [
+    -0.9802,
+    45.5737,
+    -0.9119,
+    45.622
+   ],
+   "name": "0390_6510"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6515/file/0390_6515.7z",
+   "bytes": 19549045,
+   "sha256": "a1291ba0c8cb372adab802889e2a077bc618f7d21a0c22088e6ed9b7612911c4",
+   "member": "0390_6515.tif",
+   "bbox": [
+    -0.9834,
+    45.6187,
+    -0.9151,
+    45.6669
+   ],
+   "name": "0390_6515"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6520/file/0390_6520.7z",
+   "bytes": 67909260,
+   "sha256": "9431f9bccb441054cd24e835ed5e871a0ed1fdee3ad0d6937cb87023c05dafff",
+   "member": "0390_6520.tif",
+   "bbox": [
+    -0.9867,
+    45.6637,
+    -0.9183,
+    45.7119
+   ],
+   "name": "0390_6520"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6525/file/0390_6525.7z",
+   "bytes": 50162923,
+   "sha256": "eda232985a7a000720615bd087eaf2c5227ca44a62eb0a5c66ad2132a5257297",
+   "member": "0390_6525.tif",
+   "bbox": [
+    -0.9899,
+    45.7086,
+    -0.9215,
+    45.7569
+   ],
+   "name": "0390_6525"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6530/file/0390_6530.7z",
+   "bytes": 40437760,
+   "sha256": "65acd804f6ae0335649584b4356c1e8e3860b6a90f26f93aceca65ab11df4479",
+   "member": "0390_6530.tif",
+   "bbox": [
+    -0.9932,
+    45.7536,
+    -0.9375,
+    45.8014
+   ],
+   "name": "0390_6530"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6535/file/0390_6535.7z",
+   "bytes": 47460326,
+   "sha256": "999b323dc1c0ed81951173cf4770f051de07d13b193fb1bbee47fb1e0a0f70c7",
+   "member": "0390_6535.tif",
+   "bbox": [
+    -0.9964,
+    45.7986,
+    -0.9279,
+    45.8468
+   ],
+   "name": "0390_6535"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6540/file/0390_6540.7z",
+   "bytes": 50402032,
+   "sha256": "3d64c9deeff6635581edaee39df6b2d7274608d42ad939a56026b67c4c7fbdea",
+   "member": "0390_6540.tif",
+   "bbox": [
+    -0.9997,
+    45.8435,
+    -0.9311,
+    45.8918
+   ],
+   "name": "0390_6540"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6545/file/0390_6545.7z",
+   "bytes": 63997192,
+   "sha256": "0d683f5dd9a39fd0eb1b4e9032a9fd188b09dc307f40d135c96f735696513190",
+   "member": "0390_6545.tif",
+   "bbox": [
+    -1.003,
+    45.8885,
+    -0.9343,
+    45.9367
+   ],
+   "name": "0390_6545"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6550/file/0390_6550.7z",
+   "bytes": 64145651,
+   "sha256": "43e3431d7633264b4e5f44e948fb5266bfb99f2e2e34964d05dd2899dbee38c7",
+   "member": "0390_6550.tif",
+   "bbox": [
+    -1.0062,
+    45.9335,
+    -0.9375,
+    45.9817
+   ],
+   "name": "0390_6550"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6555/file/0390_6555.7z",
+   "bytes": 68091762,
+   "sha256": "be322b9143111cf5fc5d7c11ddfa2cb12e76288a89ebda433edb61f82c9c5195",
+   "member": "0390_6555.tif",
+   "bbox": [
+    -1.0095,
+    45.9784,
+    -0.9407,
+    46.0267
+   ],
+   "name": "0390_6555"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6560/file/0390_6560.7z",
+   "bytes": 56940805,
+   "sha256": "1d9a15d9bbc485c58ec9fadd66e08f28300a7a7f8a38504eb375dbc92d44772c",
+   "member": "0390_6560.tif",
+   "bbox": [
+    -1.0128,
+    46.0234,
+    -0.9439,
+    46.0716
+   ],
+   "name": "0390_6560"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6565/file/0390_6565.7z",
+   "bytes": 1156513,
+   "sha256": "845420295a5dbfbb3d450ab0833d3bddd897ae29cd244756d922f39740bdaa1b",
+   "member": "0390_6565.tif",
+   "bbox": [
+    -1.0134,
+    46.0684,
+    -0.9989,
+    46.0788
+   ],
+   "name": "0390_6565"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6580/file/0390_6580.7z",
+   "bytes": 23251686,
+   "sha256": "951303692d27f681e70bfadc56499dbc65ee057dad7271d82dd8e8552cf5186e",
+   "member": "0390_6580.tif",
+   "bbox": [
+    -1.013,
+    46.2127,
+    -0.9576,
+    46.2515
+   ],
+   "name": "0390_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6585/file/0390_6585.7z",
+   "bytes": 61778548,
+   "sha256": "947b9c87b9025ec98ac1fbeaa84e40a83f5126da7e3f82d648c456cc7b25eb4c",
+   "member": "0390_6585.tif",
+   "bbox": [
+    -1.0293,
+    46.2482,
+    -0.9602,
+    46.2965
+   ],
+   "name": "0390_6585"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0390_6590/file/0390_6590.7z",
+   "bytes": 72305621,
+   "sha256": "e9c6aebaffbf35534f6245f5b598d7d2e556439aa12bbe2504e3f47d2f458498",
+   "member": "0390_6590.tif",
+   "bbox": [
+    -1.0326,
+    46.2932,
+    -0.9634,
+    46.3415
+   ],
+   "name": "0390_6590"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6470/file/0395_6470.7z",
+   "bytes": 4601074,
+   "sha256": "1e8da03f2563bc986b4aa195f2303fbe3f684d66abe11ff88783c6294c187418",
+   "member": "0395_6470.tif",
+   "bbox": [
+    -0.8654,
+    45.2531,
+    -0.8255,
+    45.2644
+   ],
+   "name": "0395_6470"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6475/file/0395_6475.7z",
+   "bytes": 34089097,
+   "sha256": "9e088f2e79a4e1ae153f4aa48618b3ff152a2725ee4c4ca5d8ff6f8a0102625a",
+   "member": "0395_6475.tif",
+   "bbox": [
+    -0.8812,
+    45.2617,
+    -0.8262,
+    45.3094
+   ],
+   "name": "0395_6475"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6480/file/0395_6480.7z",
+   "bytes": 38347289,
+   "sha256": "61fd7c39c9682c87383b7070ce3a352571558341dad9e982d60258e59f489cc3",
+   "member": "0395_6480.tif",
+   "bbox": [
+    -0.8971,
+    45.3062,
+    -0.8293,
+    45.3544
+   ],
+   "name": "0395_6480"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6485/file/0395_6485.7z",
+   "bytes": 58258970,
+   "sha256": "4ac10686747c4b12ba98b681ca7f0abea4ff3d236041e98d8aa7ef345be5a938",
+   "member": "0395_6485.tif",
+   "bbox": [
+    -0.9003,
+    45.3512,
+    -0.8323,
+    45.3993
+   ],
+   "name": "0395_6485"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6490/file/0395_6490.7z",
+   "bytes": 7554456,
+   "sha256": "497769e33a7c9f0105cf15e60f19c23427bbe8f371517d80007a4363576420f8",
+   "member": "0395_6490.tif",
+   "bbox": [
+    -0.9022,
+    45.3961,
+    -0.861,
+    45.4254
+   ],
+   "name": "0395_6490"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6500/file/0395_6500.7z",
+   "bytes": 19499355,
+   "sha256": "162792bf2068ca4a6dbd79e33e4b6b319270557d92a226768bce4c1a8c6dcf0a",
+   "member": "0395_6500.tif",
+   "bbox": [
+    -0.9098,
+    45.495,
+    -0.8423,
+    45.5342
+   ],
+   "name": "0395_6500"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6505/file/0395_6505.7z",
+   "bytes": 31725205,
+   "sha256": "236758df5ac9082b01ea3f5565e57e973e1da3ed6135e137d5063c65f44716b5",
+   "member": "0395_6505.tif",
+   "bbox": [
+    -0.9129,
+    45.531,
+    -0.8448,
+    45.5792
+   ],
+   "name": "0395_6505"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6510/file/0395_6510.7z",
+   "bytes": 2593828,
+   "sha256": "d397c78dabebc38d6bb86064073115f010daf26de0e8918f073a4fcb84d8f837",
+   "member": "0395_6510.tif",
+   "bbox": [
+    -0.9142,
+    45.576,
+    -0.8863,
+    45.5959
+   ],
+   "name": "0395_6510"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6515/file/0395_6515.7z",
+   "bytes": 17730847,
+   "sha256": "aae36f91c00b431009b813e907d034ab53d378c3d11645dd2cb6c7741f37c499",
+   "member": "0395_6515.tif",
+   "bbox": [
+    -0.9193,
+    45.6389,
+    -0.8651,
+    45.6687
+   ],
+   "name": "0395_6515"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6520/file/0395_6520.7z",
+   "bytes": 21481444,
+   "sha256": "ea08fe3b8089761627e4c01945e161a022a29830d4ebfc7952c6bec6778cf0d6",
+   "member": "0395_6520.tif",
+   "bbox": [
+    -0.9218,
+    45.6659,
+    -0.8798,
+    45.7042
+   ],
+   "name": "0395_6520"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6535/file/0395_6535.7z",
+   "bytes": 4024654,
+   "sha256": "b5a6d917439d75c362ce8e887985679e10923e6faa4ccaefde122065480789f8",
+   "member": "0395_6535.tif",
+   "bbox": [
+    -0.9321,
+    45.8278,
+    -0.8783,
+    45.8486
+   ],
+   "name": "0395_6535"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6540/file/0395_6540.7z",
+   "bytes": 16599495,
+   "sha256": "2c5ffd162bbe1b87584490b46c4712ab172d5a8fed30286c1efa80fd42dff44b",
+   "member": "0395_6540.tif",
+   "bbox": [
+    -0.9353,
+    45.8458,
+    -0.8796,
+    45.8936
+   ],
+   "name": "0395_6540"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6545/file/0395_6545.7z",
+   "bytes": 57101640,
+   "sha256": "25ccfa1c766c5127a5e8ffa47341b439bf04869ff4e19f3c3ccd6142344d6bfd",
+   "member": "0395_6545.tif",
+   "bbox": [
+    -0.9385,
+    45.8908,
+    -0.8699,
+    45.939
+   ],
+   "name": "0395_6545"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6550/file/0395_6550.7z",
+   "bytes": 62243252,
+   "sha256": "d7cf626985cdd5747df5d4685e923cd69b11205b2455a1d82a733499dc21e69c",
+   "member": "0395_6550.tif",
+   "bbox": [
+    -0.9417,
+    45.9357,
+    -0.8731,
+    45.9839
+   ],
+   "name": "0395_6550"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6555/file/0395_6555.7z",
+   "bytes": 69276669,
+   "sha256": "71b6ad914d6e9da1c967b90361171380faa41526d5f08de91f9dd4ecd2c0dda6",
+   "member": "0395_6555.tif",
+   "bbox": [
+    -0.9449,
+    45.9807,
+    -0.8762,
+    46.0289
+   ],
+   "name": "0395_6555"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6560/file/0395_6560.7z",
+   "bytes": 40493201,
+   "sha256": "23b15c4673b5f8c87f1f1fb63f6044a62f0162639a1866d79a4bb8452e5124c1",
+   "member": "0395_6560.tif",
+   "bbox": [
+    -0.9475,
+    46.0257,
+    -0.8794,
+    46.0649
+   ],
+   "name": "0395_6560"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6570/file/0395_6570.7z",
+   "bytes": 3675917,
+   "sha256": "afbb3b786c17400249d7e0825b2fdefaac26f91233d3a8ec1857aa8e9931a642",
+   "member": "0395_6570.tif",
+   "bbox": [
+    -0.9288,
+    46.1525,
+    -0.9012,
+    46.1634
+   ],
+   "name": "0395_6570"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6575/file/0395_6575.7z",
+   "bytes": 37450217,
+   "sha256": "68692f8d6f6aa2ebdaaa414dc3bf345f305bf81f51c4b04eb37349a53130911e",
+   "member": "0395_6575.tif",
+   "bbox": [
+    -0.9579,
+    46.1606,
+    -0.8889,
+    46.2088
+   ],
+   "name": "0395_6575"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6580/file/0395_6580.7z",
+   "bytes": 46377713,
+   "sha256": "ecfaf506787e9d0ee0ce3a7b39f51ef604f13cbfa5a50ef5189a5e03e10f56bb",
+   "member": "0395_6580.tif",
+   "bbox": [
+    -0.9612,
+    46.2056,
+    -0.8921,
+    46.2538
+   ],
+   "name": "0395_6580"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6585/file/0395_6585.7z",
+   "bytes": 70462261,
+   "sha256": "fcf8c77a9774cb968ea30169809e06233a22f4c276b625f8e8e02f5ddbd1a886",
+   "member": "0395_6585.tif",
+   "bbox": [
+    -0.9644,
+    46.2505,
+    -0.8953,
+    46.2987
+   ],
+   "name": "0395_6585"
+  },
+  {
+   "url": "https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/LITTO3D_NAQ_2020_2022_PACK_DL/prepackage/0395_6590/file/0395_6590.7z",
+   "bytes": 72774589,
+   "sha256": "951edd14a43eec9118926593fccbfb9ed8eab1d953a8749efaaa7f3a4ce64a6c",
+   "member": "0395_6590.tif",
+   "bbox": [
+    -0.9677,
+    46.2955,
+    -0.8985,
+    46.3437
+   ],
+   "name": "0395_6590"
+  }
+ ]
+}

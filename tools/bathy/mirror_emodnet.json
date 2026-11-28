@@ -1,0 +1,125 @@
+{
+ "set": "emodnet-dtm-2024",
+ "credit": "EMODnet Bathymetry Consortium (2024): EMODnet Digital Bathymetry (DTM 2024), https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1. This data product was created by EMODnet.",
+ "licence": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+ "derived": "EMODnet's mean-sea-level version of the DTM 2024 tiles (ESRI ASCII, 1/16 arc-minute), cut to the site's Atlantic boxes and written as GeoTIFF. Values unchanged.",
+ "files": [
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/v12/D3_2024.msl.zip",
+   "bytes": 75844110,
+   "sha256": "2b958499b51a4731c6e3f1f1e74eb7f24a7ea51d69fb1a40266879ff83ee23a2",
+   "member": "D3_b0.tif",
+   "bbox": [
+    -12.2505,
+    52.4974,
+    -6.3714,
+    61.2515
+   ],
+   "name": "D3"
+  },
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/v12/D4_2024.msl.zip",
+   "bytes": 120846784,
+   "sha256": "669f1d018dbad7f30e4698428c73ae3aac2e173e85e541e809a9fca8a1fcb2be",
+   "member": "D4_b0.tif",
+   "bbox": [
+    -6.3776,
+    52.4974,
+    3.2515,
+    61.2515
+   ],
+   "name": "D4"
+  },
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/v12/E3_2024.msl.zip",
+   "bytes": 90116612,
+   "sha256": "3a30ba99aa113182ca8f5dc542f7210c6d7487af1ba9814d0fc2417249812510",
+   "member": "E3_b0.tif",
+   "bbox": [
+    -12.2505,
+    43.1224,
+    -6.3714,
+    52.5026
+   ],
+   "name": "E3"
+  },
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/v12/E3_2024.msl.zip",
+   "bytes": 289589,
+   "sha256": "1d23b1581dc271f1ab194fd7e4463db91c273bc72c6537b1bbb96414b2c059d6",
+   "member": "E3_b1.tif",
+   "bbox": [
+    -10.2505,
+    43.1224,
+    -6.3714,
+    43.2515
+   ],
+   "name": "E3"
+  },
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/v12/E4_2024.msl.zip",
+   "bytes": 84244666,
+   "sha256": "5bfa2686a931d8fbcc38c119905139196353eeacb0e0203735291455067f7006",
+   "member": "E4_b0.tif",
+   "bbox": [
+    -6.3776,
+    43.1224,
+    3.2515,
+    52.5026
+   ],
+   "name": "E4"
+  },
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/v12/F3_2024.msl.zip",
+   "bytes": 2373940,
+   "sha256": "ad1e96a0712b77aa2787e9ee86e35c9073b4b14130b3a38f91c088f676f2ded2",
+   "member": "F3_b0.tif",
+   "bbox": [
+    -12.2505,
+    42.7495,
+    -6.3714,
+    43.1276
+   ],
+   "name": "F3"
+  },
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/v12/F3_2024.msl.zip",
+   "bytes": 28118598,
+   "sha256": "40f613d4fd6996fafae708bfa6051f19fed947eb3201fbb9501348fb515b2e03",
+   "member": "F3_b1.tif",
+   "bbox": [
+    -10.2505,
+    35.6495,
+    -6.3714,
+    43.1276
+   ],
+   "name": "F3"
+  },
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/v12/F4_2024.msl.zip",
+   "bytes": 224101,
+   "sha256": "18bde2d38f262576be778cce876d67594a5671fa67c7eec5472cf8b140a079c4",
+   "member": "F4_b0.tif",
+   "bbox": [
+    -6.3776,
+    42.7495,
+    3.2515,
+    43.1276
+   ],
+   "name": "F4"
+  },
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/v12/F4_2024.msl.zip",
+   "bytes": 1152961,
+   "sha256": "9ca657061784b4a7aa5a801b9cb76e729df3edcda5924b7394519e8363001d2d",
+   "member": "F4_b1.tif",
+   "bbox": [
+    -6.3776,
+    35.6495,
+    -5.3485,
+    43.1276
+   ],
+   "name": "F4"
+  }
+ ]
+}

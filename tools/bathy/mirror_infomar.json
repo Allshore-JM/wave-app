@@ -1,0 +1,3203 @@
+{
+ "set": "infomar-2026",
+ "credit": "Contains Irish Public Sector Data (Geological Survey Ireland & Marine Institute) licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence. INFOMAR, https://www.infomar.ie",
+ "licence": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+ "derived": "each INFOMAR inshore survey grid (heights above LAT), pixels deeper than 45 m below LAT dropped and the grid cut to the rest and to the Ireland box (11.0-5.3 W, 51.2-55.6 N, as a UTM 29N rectangle); grids in UTM 28N / 30N / lon-lat warped to UTM 29N (bilinear, own resolution). Values unchanged otherwise.",
+ "files": [
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2026/TC26_02/BY_TC26_02_CelticSeaGeorgesChannel_5m_Inshore_IE_WGS84_LAT_TIFF.zip",
+   "bytes": 1708,
+   "sha256": "df6bb01de77ee4b9718f87901648754be7e94672478532047b68db57ba05a09a",
+   "member": "TC26_02_1.tif",
+   "bbox": [
+    -5.5628,
+    52.9532,
+    -5.5608,
+    52.9544
+   ],
+   "name": "TC26_02_1",
+   "year": 2026,
+   "survey": "TC26_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2025/MAL25_01/BY_MAL25_01_Donegal_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 70494935,
+   "sha256": "55870f5f2e61c46ecbdf868acf46a82db50867323abd58517bd7a6ec4bdec73b",
+   "member": "MAL25_01_1.tif",
+   "bbox": [
+    -8.6492,
+    54.778,
+    -8.4251,
+    54.9671
+   ],
+   "name": "MAL25_01_1",
+   "year": 2025,
+   "survey": "MAL25_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2024/KRY24_01/BY_KRY24_01_Kerry_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 14933434,
+   "sha256": "a1fb29d3efbc470d801d1ca45a2e5379c5119b1ebdf953fce711997730613166",
+   "member": "KRY24_01_1.tif",
+   "bbox": [
+    -10.579,
+    51.7666,
+    -10.1374,
+    52.3092
+   ],
+   "name": "KRY24_01_1",
+   "year": 2024,
+   "survey": "KRY24_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2024/LIR24_02/BY_LIR24_02_ClareIslandAchillIsland_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 24883948,
+   "sha256": "d584c98d1d29ed3d3dd1ed0df4809702b1912ccdc5fcdcf004c93b9d9749530e",
+   "member": "LIR24_02_1.tif",
+   "bbox": [
+    -10.219,
+    53.7672,
+    -9.9009,
+    53.9693
+   ],
+   "name": "LIR24_02_1",
+   "year": 2024,
+   "survey": "LIR24_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2024/MAL24_03/BY_MAL24_03_Mayo_5m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 12888015,
+   "sha256": "530ec730d523420b443b82d43c7d55cbc9478948a5e2bcd6d323e83e713f4444",
+   "member": "MAL24_03_1.tif",
+   "bbox": [
+    -10.2403,
+    53.7749,
+    -10.056,
+    54.0228
+   ],
+   "name": "MAL24_03_1",
+   "year": 2024,
+   "survey": "MAL24_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2024/TC24_01/BY_TC24_01_CelticSeaNorthAtlanticOcean_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 73611459,
+   "sha256": "21a184cca32aa5691c904fbf56e29783a3c24b5b2472224f55c93b02f2868d37",
+   "member": "TC24_01_1.tif",
+   "bbox": [
+    -9.4806,
+    53.0787,
+    -9.1608,
+    53.2275
+   ],
+   "name": "TC24_01_1",
+   "year": 2024,
+   "survey": "TC24_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2023/GAL23_01/BY_GAL23_01_Clare_Galway_5m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 18475528,
+   "sha256": "9a328bd0aadb9abf4c00cbbd4c1caed569cdd16ded43d88b442489611a29a536",
+   "member": "GAL23_01_1.tif",
+   "bbox": [
+    -9.5046,
+    52.8941,
+    -9.3545,
+    52.9799
+   ],
+   "name": "GAL23_01_1",
+   "year": 2023,
+   "survey": "GAL23_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2023/GAL23_02/BY_GAL23_02_Mayo_5m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 3531503,
+   "sha256": "8b3a93e1da5845c89bcbd3ecdbad9b56b5c29fc82aa89ab5e0837331dcd94494",
+   "member": "GAL23_02_1.tif",
+   "bbox": [
+    -10.2389,
+    53.6674,
+    -9.9748,
+    53.7934
+   ],
+   "name": "GAL23_02_1",
+   "year": 2023,
+   "survey": "GAL23_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2023/GAL23_03/BY_GAL23_03_ClareIsland_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 25260802,
+   "sha256": "ce3ac4a48a71cdddd7c0b742eab5e353a4861f4994db7f6f80c5604d2f2a19c9",
+   "member": "GAL23_03_1.tif",
+   "bbox": [
+    -10.1442,
+    53.767,
+    -9.8901,
+    53.8397
+   ],
+   "name": "GAL23_03_1",
+   "year": 2023,
+   "survey": "GAL23_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2023/KRY23_01/BY_KRY23_01_Galway_5m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 27189274,
+   "sha256": "942e8bbf7fbd2576324a383150714f51af251fa8c4d69adaa785fcdb0b85fc93",
+   "member": "KRY23_01_1.tif",
+   "bbox": [
+    -10.3022,
+    53.4607,
+    -10.0576,
+    53.615
+   ],
+   "name": "KRY23_01_1",
+   "year": 2023,
+   "survey": "KRY23_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2023/LIR23_01/BY_LIR23_01_ClareGalway_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 25646003,
+   "sha256": "54fca325dfc25c2df4275f90eb20be26e5f9364bf60b9c93f669d27d42434032",
+   "member": "LIR23_01_1.tif",
+   "bbox": [
+    -9.6741,
+    52.9271,
+    -9.0487,
+    53.2519
+   ],
+   "name": "LIR23_01_1",
+   "year": 2023,
+   "survey": "LIR23_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2023/LIR23_02/BY_LIR23_02_Cleggan_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 9935684,
+   "sha256": "f06bd13eba6ea017ef3971a5039d65f71a0a1f5bd8377bd11beec3ac985981e6",
+   "member": "LIR23_02_1.tif",
+   "bbox": [
+    -10.1792,
+    53.5465,
+    -9.9605,
+    53.6265
+   ],
+   "name": "LIR23_02_1",
+   "year": 2023,
+   "survey": "LIR23_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2023/MAL23_02/BY_MAL23_02_GalwayMayo_5m_U29N_LAT_Inshore_IE_TIFF.zip",
+   "bytes": 10444,
+   "sha256": "1a8e25449ffe6f5a3e6d583b333f230feb1d97f789a4735d0589da84d7cd8d08",
+   "member": "MAL23_02_1.tif",
+   "bbox": [
+    -10.1532,
+    53.6945,
+    -10.1498,
+    53.724
+   ],
+   "name": "MAL23_02_1",
+   "year": 2023,
+   "survey": "MAL23_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2022/GAL22_02/BY_GAL22_02_Galway_2m_U29N_LAT_Inshore_IE_TIFF.zip",
+   "bytes": 14706291,
+   "sha256": "7440dddaf2749bf9e56d2b1ab87f166118d5cfca905f6901ab957700d1f4f36f",
+   "member": "GAL22_02_1.tif",
+   "bbox": [
+    -9.9895,
+    53.2108,
+    -9.4502,
+    53.3374
+   ],
+   "name": "GAL22_02_1",
+   "year": 2022,
+   "survey": "GAL22_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2022/KRY22_01/BY_KRY22_01_Galway_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 61687377,
+   "sha256": "4925a87c8664da6f157dccaff398243a5458f4d23a5c17a134da0ca740f93e36",
+   "member": "KRY22_01_1.tif",
+   "bbox": [
+    -10.2516,
+    53.22,
+    -9.7828,
+    53.3975
+   ],
+   "name": "KRY22_01_1",
+   "year": 2022,
+   "survey": "KRY22_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2022/KRY22_02/BY_KRY22_02_Galway_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 618966,
+   "sha256": "2be9cf3487618a40d7ad7505dfabf9922358e43f6926fdf3c1c233596d81ed09",
+   "member": "KRY22_02_1.tif",
+   "bbox": [
+    -10.3029,
+    53.3443,
+    -10.1978,
+    53.5009
+   ],
+   "name": "KRY22_02_1",
+   "year": 2022,
+   "survey": "KRY22_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2022/LIR22_01/BY_LIR22_01_Galway_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 25198446,
+   "sha256": "dc195b26ca9defa7e757f69bb98df130111f30b7322a8d5a78647ef0fcd79b4a",
+   "member": "LIR22_01_1.tif",
+   "bbox": [
+    -10.1715,
+    53.059,
+    -9.5573,
+    53.4183
+   ],
+   "name": "LIR22_01_1",
+   "year": 2022,
+   "survey": "LIR22_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2022/LIR22_02/BY_LIR22_02_Galway_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 14867948,
+   "sha256": "ce4a2eaaa9e9b0f6e2976ae1afb4184489e8297462c350f8b564f7dbbf0653fe",
+   "member": "LIR22_02_1.tif",
+   "bbox": [
+    -10.2078,
+    53.2128,
+    -9.3407,
+    53.4186
+   ],
+   "name": "LIR22_02_1",
+   "year": 2022,
+   "survey": "LIR22_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/GAL21_01/BY_GAL21_01_Kenmare_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 38056472,
+   "sha256": "1843659849d3bed1d5f94128511ead73ab489d02f8c730e0a7ff0bee9586f65e",
+   "member": "GAL21_01_1.tif",
+   "bbox": [
+    -10.2813,
+    51.661,
+    -9.8481,
+    51.8134
+   ],
+   "name": "GAL21_01_1",
+   "year": 2021,
+   "survey": "GAL21_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/GAL21_02/BY_GAL21_02_Kenmare_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2196942,
+   "sha256": "fa1d974b7e1776a31c103c27fd221759c2ab846b17a8be4596be8b36e1cdab26",
+   "member": "GAL21_02_1.tif",
+   "bbox": [
+    -9.9957,
+    51.6826,
+    -9.8451,
+    51.7791
+   ],
+   "name": "GAL21_02_1",
+   "year": 2021,
+   "survey": "GAL21_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/GAL21_03/BY_GAL21_03_KilkieranBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 26460690,
+   "sha256": "45dc0d1e3a32f0ecce2a7367da2300e82951ff640e41aafccbf7531ef3660120",
+   "member": "GAL21_03_1.tif",
+   "bbox": [
+    -9.8886,
+    53.2245,
+    -9.6428,
+    53.3641
+   ],
+   "name": "GAL21_03_1",
+   "year": 2021,
+   "survey": "GAL21_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/GEO21_01/BY_GEO21_01_KenmareBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 6999059,
+   "sha256": "b5e9b2a54f1ee7aa9318e88cabbd786a08dfd253a209d044d23b25a2914f3043",
+   "member": "GEO21_01_1.tif",
+   "bbox": [
+    -9.8206,
+    51.79,
+    -9.5864,
+    51.8728
+   ],
+   "name": "GEO21_01_1",
+   "year": 2021,
+   "survey": "GEO21_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/GEO21_02/BY_GEO21_02_KenmareBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 9377492,
+   "sha256": "3dd1535cd6813295ede3c00dcf5878cba08dcf961a7217b889994604dfe0757f",
+   "member": "GEO21_02_1.tif",
+   "bbox": [
+    -9.9434,
+    51.7415,
+    -9.5794,
+    51.8742
+   ],
+   "name": "GEO21_02_1",
+   "year": 2021,
+   "survey": "GEO21_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/GEO21_03/BY_GEO21_03_KenmareBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2089492,
+   "sha256": "a39f671308346e1e3dbbb2574d44f7828bea2717315a8756a267d800d4daa362",
+   "member": "GEO21_03_1.tif",
+   "bbox": [
+    -9.8304,
+    51.7811,
+    -9.6264,
+    51.8694
+   ],
+   "name": "GEO21_03_1",
+   "year": 2021,
+   "survey": "GEO21_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/GEO21_04/BY_GEO21_04_Lettermullen_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 16925382,
+   "sha256": "935a25379d70dd658d042e400f40abcc37519c47a779bb3a261a2d9f4ad83119",
+   "member": "GEO21_04_1.tif",
+   "bbox": [
+    -9.7856,
+    53.2097,
+    -9.5533,
+    53.3054
+   ],
+   "name": "GEO21_04_1",
+   "year": 2021,
+   "survey": "GEO21_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/GEO21_05/BY_GEO21_05_KilkieranBay_RossavealHarbour_1m_U29N_LAT_TIFF_Inshore_Irl.zip",
+   "bytes": 43851964,
+   "sha256": "fba0a4a685b5512dc49271e0a8907fd6cce0a23c65da856d72d100eb06e348da",
+   "member": "GEO21_05_1.tif",
+   "bbox": [
+    -9.7811,
+    53.2189,
+    -9.553,
+    53.3381
+   ],
+   "name": "GEO21_05_1",
+   "year": 2021,
+   "survey": "GEO21_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/GEO21_06/BY_GEO21_06_Dublin_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 3277765,
+   "sha256": "8e06c09369b7155736057f9a132a2b8fadeb1c19bbc1ec90a133252b5c32e597",
+   "member": "GEO21_06_1.tif",
+   "bbox": [
+    -6.1737,
+    53.268,
+    -6.0373,
+    53.4126
+   ],
+   "name": "GEO21_06_1",
+   "year": 2021,
+   "survey": "GEO21_06"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/KRY21_04/BY_KRY21_04_Kerry_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 32182656,
+   "sha256": "eb44a5da164b5e4639e41feb444c1068073363fe28c2b464502b018829570475",
+   "member": "KRY21_04_1.tif",
+   "bbox": [
+    -10.7061,
+    51.7523,
+    -10.2797,
+    52.2228
+   ],
+   "name": "KRY21_04_1",
+   "year": 2021,
+   "survey": "KRY21_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/KRY21_05/BY_KRY21_05_GalwayBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 64250778,
+   "sha256": "bf632b69f6b1548be19651790b6f31885750328cbf835fba57bb3a58f2df4a98",
+   "member": "KRY21_05_1.tif",
+   "bbox": [
+    -10.2508,
+    53.0324,
+    -9.4809,
+    53.401
+   ],
+   "name": "KRY21_05_1",
+   "year": 2021,
+   "survey": "KRY21_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/KRY21_07/BY_KRY21_07_DunLaoghaire_1m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 653492,
+   "sha256": "af2cfee67cf5f5cc4078a7a27a1a5e8e7482d95316564a940d5c594ae0dde0af",
+   "member": "KRY21_07_1.tif",
+   "bbox": [
+    -6.1433,
+    53.2938,
+    -6.1265,
+    53.3047
+   ],
+   "name": "KRY21_07_1",
+   "year": 2021,
+   "survey": "KRY21_07"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/KRY21_10/BY_KRY21_10_BertraghboyBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 32511036,
+   "sha256": "7aa8995a52aa89c917b9ac62499be338d396b99e60dbd72ac9993f55ba931c30",
+   "member": "KRY21_10_1.tif",
+   "bbox": [
+    -10.054,
+    53.2246,
+    -9.8686,
+    53.3389
+   ],
+   "name": "KRY21_10_1",
+   "year": 2021,
+   "survey": "KRY21_10"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/LIR21_01/BY_LIR21_01_CorkKerry_2m_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 17782535,
+   "sha256": "408f2cdb21abe72b21f739b19830c0c0d33227b918aeb060b8279c52eb8262c8",
+   "member": "LIR21_01_1.tif",
+   "bbox": [
+    -10.2763,
+    51.7218,
+    -9.6928,
+    51.8572
+   ],
+   "name": "LIR21_01_1",
+   "year": 2021,
+   "survey": "LIR21_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/LIR21_02/BY_LIR21_02_DingleBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 37425495,
+   "sha256": "1780cb7b9568cd9d06a3f0499f64f4412055da0bcfc8d61f7ad06a7043a238a9",
+   "member": "LIR21_02_1.tif",
+   "bbox": [
+    -10.4191,
+    51.8001,
+    -9.879,
+    52.1461
+   ],
+   "name": "LIR21_02_1",
+   "year": 2021,
+   "survey": "LIR21_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/LIR21_03/BY_LIR21_03_Kenmare_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 5054620,
+   "sha256": "9944a586ad3eb9a05857d0e1146d2990c20989d46357af9960069faf2f1eb617",
+   "member": "LIR21_03_1.tif",
+   "bbox": [
+    -10.0606,
+    51.6819,
+    -9.8548,
+    51.8159
+   ],
+   "name": "LIR21_03_1",
+   "year": 2021,
+   "survey": "LIR21_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/LIR21_04/BY_LIR21_04_GalwayBay_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 58803882,
+   "sha256": "4887750ded7dc4486b87bb006603c2b2997f42dffe2c9c686f7f708dee68c97a",
+   "member": "LIR21_04_1.tif",
+   "bbox": [
+    -10.2532,
+    53.1106,
+    -9.5273,
+    53.4297
+   ],
+   "name": "LIR21_04_1",
+   "year": 2021,
+   "survey": "LIR21_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2021/LIR21_05/BY_LIR21_05_GalwayBayOuter_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 29969030,
+   "sha256": "82724ec9d20bdfbd259c3d91304150b1e24311eb6abe03192281128b23d46c0c",
+   "member": "LIR21_05_1.tif",
+   "bbox": [
+    -10.212,
+    53.3132,
+    -9.8075,
+    53.4317
+   ],
+   "name": "LIR21_05_1",
+   "year": 2021,
+   "survey": "LIR21_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2020/GEO20_01/BY_GEO20_01_Castletownbere_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 17372045,
+   "sha256": "40288e0ac4634393ed7208e16033565defc7d3e68dd1493b2e6251ea6c653127",
+   "member": "GEO20_01_1.tif",
+   "bbox": [
+    -10.0385,
+    51.5888,
+    -9.6923,
+    51.6856
+   ],
+   "name": "GEO20_01_1",
+   "year": 2020,
+   "survey": "GEO20_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2020/GEO20_02/BY_GEO20_02_BantryBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1911006,
+   "sha256": "26d333a538214a937df81958935bf9bcf3fffa98557286ba5b2f338e44a70d9d",
+   "member": "GEO20_02_1.tif",
+   "bbox": [
+    -9.9945,
+    51.6039,
+    -9.4498,
+    51.7083
+   ],
+   "name": "GEO20_02_1",
+   "year": 2020,
+   "survey": "GEO20_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2020/KRY20_04/BY_KRY20_04_Kerry_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 19855131,
+   "sha256": "1edcedfa06f8a72a652a599fc07099ce7a22c26dc9524292cf6d291a31414b02",
+   "member": "KRY20_04_1.tif",
+   "bbox": [
+    -10.4433,
+    51.7778,
+    -10.1769,
+    52.1074
+   ],
+   "name": "KRY20_04_1",
+   "year": 2020,
+   "survey": "KRY20_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2020/LIR20_04/BY_LIR20_04_WestCork_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 11957030,
+   "sha256": "ae35a8c29efea9b95206fae9bce9f66826e0d5c621a4fc6a6e0d869b11ccdbf7",
+   "member": "LIR20_04_1.tif",
+   "bbox": [
+    -9.9136,
+    51.6193,
+    -9.4674,
+    51.7158
+   ],
+   "name": "LIR20_04_1",
+   "year": 2020,
+   "survey": "LIR20_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2020/LIR20_05/BY_LIR20_05_WestCork_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 32612748,
+   "sha256": "d078aff5cf3f374f5c17dc66ca7852d9bef78496f98789824776760d1e2d372f",
+   "member": "LIR20_05_1.tif",
+   "bbox": [
+    -10.3166,
+    51.5338,
+    -9.4734,
+    51.7499
+   ],
+   "name": "LIR20_05_1",
+   "year": 2020,
+   "survey": "LIR20_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/CV19011_QuIMPeR_ll/BY_CV19_011_ClewBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 63056460,
+   "sha256": "db60c14ddc4a8574745c7e455b4d90f2d964a0a76b45965d3fd5daead1ba4ca4",
+   "member": "CV19011_QuIMPeR_ll_1.tif",
+   "bbox": [
+    -10.0299,
+    53.7673,
+    -9.7423,
+    53.8855
+   ],
+   "name": "CV19011_QuIMPeR_ll_1",
+   "year": 2019,
+   "survey": "CV19011_QuIMPeR_ll"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/GEO19_03/BY_GEO19_03_RoaringwaterBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 13741723,
+   "sha256": "551f86aebaae20225f411c9131bbaebc4dba0ed5f105468c7fcc6ca4d9f21fde",
+   "member": "GEO19_03_1.tif",
+   "bbox": [
+    -9.4924,
+    51.4604,
+    -9.2397,
+    51.5468
+   ],
+   "name": "GEO19_03_1",
+   "year": 2019,
+   "survey": "GEO19_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/GEO19_04/BY_GEO19_04_CelticSeaCork_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 9605758,
+   "sha256": "adb276242855fa6acc002f3b7322dbabe12c48d639b24a692fb1039ce0ab7160",
+   "member": "GEO19_04_1.tif",
+   "bbox": [
+    -9.5813,
+    51.4683,
+    -9.1727,
+    51.5543
+   ],
+   "name": "GEO19_04_1",
+   "year": 2019,
+   "survey": "GEO19_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/GEO19_05/BY_GEO19_05_CelticSeaCork_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 12708700,
+   "sha256": "51de26418e69347109ae81ae85dda81e5aaad9e58800bd2ac67967dead70b8bf",
+   "member": "GEO19_05_1.tif",
+   "bbox": [
+    -9.7078,
+    51.4382,
+    -9.1187,
+    51.5347
+   ],
+   "name": "GEO19_05_1",
+   "year": 2019,
+   "survey": "GEO19_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/KRY19_01/BY_KRY19_01_IrishSeaDundalk_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 14057054,
+   "sha256": "88d1cf9381d46b5e6be72e86d171fcfd2cfa54f9536618a1fc805cb647ce7306",
+   "member": "KRY19_01_1.tif",
+   "bbox": [
+    -6.0037,
+    53.8665,
+    -5.8463,
+    53.9286
+   ],
+   "name": "KRY19_01_1",
+   "year": 2019,
+   "survey": "KRY19_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/LIR19_02/BY_LIR19_02_CelticSeaCork_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 22146502,
+   "sha256": "4ab1c24fa548bbf6bee1844934ac8832e841893566a752f006114eb102cff511",
+   "member": "LIR19_02_1.tif",
+   "bbox": [
+    -9.7338,
+    51.4627,
+    -9.4272,
+    51.5403
+   ],
+   "name": "LIR19_02_1",
+   "year": 2019,
+   "survey": "LIR19_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/LIR19_03/BY_LIR19_03_CelticSeaCork_2m_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 14017708,
+   "sha256": "3f7d290e2f904f7d86f3f8d65cf67850200b93397ec9e15d367cfad066174f98",
+   "member": "LIR19_03_1.tif",
+   "bbox": [
+    -9.8536,
+    51.4415,
+    -9.5254,
+    51.5491
+   ],
+   "name": "LIR19_03_1",
+   "year": 2019,
+   "survey": "LIR19_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/LIR19_04/BY_LIR19_04_CelticSeaCork_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 9888829,
+   "sha256": "578a2d34546d41c1316cce77ff5ee7a875c20e3c2b4883f89fe3ba68f7049ecf",
+   "member": "LIR19_04_1.tif",
+   "bbox": [
+    -9.8381,
+    51.4879,
+    -9.5614,
+    51.6012
+   ],
+   "name": "LIR19_04_1",
+   "year": 2019,
+   "survey": "LIR19_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/LIR19_05/BY_LIR19_05_CorkWaterford_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2023951,
+   "sha256": "9073d65b3f4cea2d04533a8e4b88bbc8dd10f70ee85fdb2b2e853ce470ba5a9b",
+   "member": "LIR19_05_1.tif",
+   "bbox": [
+    -8.1779,
+    51.7756,
+    -7.5352,
+    52.0591
+   ],
+   "name": "LIR19_05_1",
+   "year": 2019,
+   "survey": "LIR19_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/LIR19_06/BY_LIR19_06_CelticSea_2m_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 11493640,
+   "sha256": "3c6035b4aef20b40165b3f2ef319cd507fc3bc228fccfbf97bbbba6287942d87",
+   "member": "LIR19_06_1.tif",
+   "bbox": [
+    -9.8015,
+    51.4817,
+    -8.7041,
+    51.6129
+   ],
+   "name": "LIR19_06_1",
+   "year": 2019,
+   "survey": "LIR19_06"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2019/LIR19_07/BY_LIR19_07_CelticSea_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2391348,
+   "sha256": "58410fa683152944cf1df870bd7c2ade09742e6494ae96a32024c7246fa6dd72",
+   "member": "LIR19_07_1.tif",
+   "bbox": [
+    -8.9448,
+    51.5325,
+    -8.7989,
+    51.5962
+   ],
+   "name": "LIR19_07_1",
+   "year": 2019,
+   "survey": "LIR19_07"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2018/GEO18_01/BY_GEO18_01_Wexford_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 9834068,
+   "sha256": "28d74fbed1cbc492d4a3dc58f4dd1b2bc94710bee9d2683c052925be94f6e6f0",
+   "member": "GEO18_01_1.tif",
+   "bbox": [
+    -7.2394,
+    52.0999,
+    -6.355,
+    52.2225
+   ],
+   "name": "GEO18_01_1",
+   "year": 2018,
+   "survey": "GEO18_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2018/GEO18_02/BY_GEO18_02_CorkWaterford_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 29791696,
+   "sha256": "a74ae9bce9225f4d45aeb42f82050e276377353e0cb13635873938fe4a0c2c96",
+   "member": "GEO18_02_1.tif",
+   "bbox": [
+    -8.8996,
+    51.5367,
+    -7.842,
+    51.9456
+   ],
+   "name": "GEO18_02_1",
+   "year": 2018,
+   "survey": "GEO18_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2018/KRY18_04/BY_KRY18_04_CelticSea_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 22001475,
+   "sha256": "7f5bf272dfac6ca440c86236fb032626003482606a5f53d387ebe727809b0fdc",
+   "member": "KRY18_04_1.tif",
+   "bbox": [
+    -8.2412,
+    51.7577,
+    -7.5315,
+    52.0619
+   ],
+   "name": "KRY18_04_1",
+   "year": 2018,
+   "survey": "KRY18_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2018/KRY18_05/BY_KRY18_05_SmerwickHarbour_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 935702,
+   "sha256": "6948658ed2b8cb2d1ce5ea0c86c33e070d54398ac806d8b4dbacc21ea28a8e64",
+   "member": "KRY18_05_1.tif",
+   "bbox": [
+    -10.4143,
+    52.1769,
+    -10.3599,
+    52.2152
+   ],
+   "name": "KRY18_05_1",
+   "year": 2018,
+   "survey": "KRY18_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2018/LIR18_02/BY_LIR18_02_CelticSea_2m_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 11029433,
+   "sha256": "036eb53ea1b2cbed60fb181ff7af4e7f84bc00ecc5b469283bdd8cec6edee2f2",
+   "member": "LIR18_02_1.tif",
+   "bbox": [
+    -7.2134,
+    52.1162,
+    -6.9974,
+    52.1573
+   ],
+   "name": "LIR18_02_1",
+   "year": 2018,
+   "survey": "LIR18_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2018/LIR18_03/BY_LIR18_03_CelticSea_2m_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 28054633,
+   "sha256": "9801245f9d92e919bffe8271761bdf0c174a0a81fe88be595a0b46e25310d6fa",
+   "member": "LIR18_03_1.tif",
+   "bbox": [
+    -9.1355,
+    51.5114,
+    -8.5306,
+    51.6465
+   ],
+   "name": "LIR18_03_1",
+   "year": 2018,
+   "survey": "LIR18_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2017/GEO17_01/BY_GEO17_01_Malahide_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 6826723,
+   "sha256": "0647e4cef181cabb6cb7faec9bbc931ca9350ac0b910522db0fd43669632761b",
+   "member": "GEO17_01_1.tif",
+   "bbox": [
+    -6.223,
+    53.3838,
+    -6.0094,
+    53.6474
+   ],
+   "name": "GEO17_01_1",
+   "year": 2017,
+   "survey": "GEO17_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2017/GEO17_02/BY_GEO17_02_Wexford_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 17919486,
+   "sha256": "24894c075a7c3b793f5ec3d64021cb5f32dc70daacb73d70efb326cfc5b59ee5",
+   "member": "GEO17_02_1.tif",
+   "bbox": [
+    -6.3924,
+    52.2098,
+    -6.0595,
+    52.8019
+   ],
+   "name": "GEO17_02_1",
+   "year": 2017,
+   "survey": "GEO17_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2017/GEO17_03/BY_GEO17_03_BrandonBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 518804,
+   "sha256": "8cab6c7e331c9dc18e4b4e41230a547cadbd036be6fb9d56d02730887de60b8d",
+   "member": "GEO17_03_1.tif",
+   "bbox": [
+    -10.1346,
+    52.2464,
+    -10.0381,
+    52.3063
+   ],
+   "name": "GEO17_03_1",
+   "year": 2017,
+   "survey": "GEO17_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2017/KRY17_01/BY_KRY17_01_Skerries_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 31793924,
+   "sha256": "89849eb18a6805f475855d39194430f0442d6e9fa0b0e4cc8ba5576bb770279b",
+   "member": "KRY17_01_1.tif",
+   "bbox": [
+    -6.2256,
+    53.3847,
+    -6.0186,
+    53.697
+   ],
+   "name": "KRY17_01_1",
+   "year": 2017,
+   "survey": "KRY17_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2017/KRY17_02/BY_KRY17_02_Wexford_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 32420230,
+   "sha256": "0e6d7c8d01e3fca00138fb3053c399a3d824bf5ed413eaed5ba945c5170abd09",
+   "member": "KRY17_02_1.tif",
+   "bbox": [
+    -6.2373,
+    52.2977,
+    -6.1287,
+    52.6201
+   ],
+   "name": "KRY17_02_1",
+   "year": 2017,
+   "survey": "KRY17_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2017/LIR17_01/BY_LIR17_01_Wexford_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 43381169,
+   "sha256": "fa6734f779aef8252e6953708aba1c9df5ca6abba57bb4175b5f2fd6607b642f",
+   "member": "LIR17_01_1.tif",
+   "bbox": [
+    -6.3839,
+    52.2477,
+    -6.1553,
+    52.5403
+   ],
+   "name": "LIR17_01_1",
+   "year": 2017,
+   "survey": "LIR17_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2017/LIR17_02/BY_LIR17_02_DublinBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 957904,
+   "sha256": "8d6bcd74fab6ea861cf69f0864407f1243362a5e471530c29a762224780a6300",
+   "member": "LIR17_02_1.tif",
+   "bbox": [
+    -6.1684,
+    53.2978,
+    -6.1262,
+    53.3398
+   ],
+   "name": "LIR17_02_1",
+   "year": 2017,
+   "survey": "LIR17_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/CV16_03/BY_CV16_03_Belmullet_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1194022,
+   "sha256": "19568d1f7cbf39875a7028a275bd0da55460ab444832da1400ab909d87b5a3b8",
+   "member": "CV16_03_1.tif",
+   "bbox": [
+    -10.4445,
+    54.0437,
+    -10.1139,
+    54.3028
+   ],
+   "name": "CV16_03_1",
+   "year": 2016,
+   "survey": "CV16_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/CV16_05/BY_CV16_05_CelticSea_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 253220,
+   "sha256": "d2957f175fa63efad8e8e978fb553ccbf38aecb2737cb90fdb8b92501c3dad89",
+   "member": "CV16_05_1.tif",
+   "bbox": [
+    -6.5735,
+    51.9366,
+    -6.4089,
+    52.065
+   ],
+   "name": "CV16_05_1",
+   "year": 2016,
+   "survey": "CV16_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/GEO16_01/BY_GEO16_01_DublinWicklow_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 24256703,
+   "sha256": "6a568fab25ca64bdd49cbc9709ed42cfb004c7bd10845d1f4d12df3d713a31db",
+   "member": "GEO16_01_1.tif",
+   "bbox": [
+    -6.1315,
+    52.9618,
+    -5.8627,
+    53.3314
+   ],
+   "name": "GEO16_01_1",
+   "year": 2016,
+   "survey": "GEO16_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/GEO16_02/BY_GEO16_02_Arklow_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 5735995,
+   "sha256": "d769121e0ddcecca4e963eb1e352b259f65d33bf3f85e453b78fe59f711cfb90",
+   "member": "GEO16_02_1.tif",
+   "bbox": [
+    -6.2111,
+    52.6324,
+    -6.0362,
+    52.8718
+   ],
+   "name": "GEO16_02_1",
+   "year": 2016,
+   "survey": "GEO16_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/GEO16_03/BY_GEO16_03_Arklow_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 23342940,
+   "sha256": "1847adff49ac26e8f8232c8af5d3bfe724b8fed57a193c6ce397e8408c08a224",
+   "member": "GEO16_03_1.tif",
+   "bbox": [
+    -6.2318,
+    52.5783,
+    -5.9183,
+    52.9656
+   ],
+   "name": "GEO16_03_1",
+   "year": 2016,
+   "survey": "GEO16_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/GEO16_04/BY_GEO16_04_Kenmare_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 10072147,
+   "sha256": "a6249a5f99090787c93b89985c251b464275552693fed32bc200825624062a2d",
+   "member": "GEO16_04_1.tif",
+   "bbox": [
+    -9.8988,
+    51.7608,
+    -9.6188,
+    51.8614
+   ],
+   "name": "GEO16_04_1",
+   "year": 2016,
+   "survey": "GEO16_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/HM16_01/BY_HM16_01_AranIslands_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1872526,
+   "sha256": "07ac5f5ba91e5c292ed6e6a7f47fdc72a7bb43a54787bfc405438b3c6c6d311e",
+   "member": "HM16_01_1.tif",
+   "bbox": [
+    -9.7603,
+    53.0842,
+    -9.6309,
+    53.1236
+   ],
+   "name": "HM16_01_1",
+   "year": 2016,
+   "survey": "HM16_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/KRY16_01/BY_KRY16_01_CodlingBank_2m_U30N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 35991716,
+   "sha256": "a910ad051cbe9dac8b34b97951aa1648de04a3e7ff61841c24f55ac21111877d",
+   "member": "KRY16_01_1.tif",
+   "bbox": [
+    -6.099,
+    53.0005,
+    -5.7928,
+    53.2663
+   ],
+   "name": "KRY16_01_1",
+   "year": 2016,
+   "survey": "KRY16_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/KRY16_02/BY_KRY16_02_Arklow_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 65833496,
+   "sha256": "eec392db64585f63b86e500ed5557d13b6404259c8d4792e0bd533b524bb20e7",
+   "member": "KRY16_02_1.tif",
+   "bbox": [
+    -6.1853,
+    52.604,
+    -5.9071,
+    52.9182
+   ],
+   "name": "KRY16_02_1",
+   "year": 2016,
+   "survey": "KRY16_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/KRY16_03/BY_KRY16_03_Arklow_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 21240859,
+   "sha256": "b12a5e6df8b2ab407a3b0db5ed60c9260f3272ef40a0fd0d87b1d210f09d8ff1",
+   "member": "KRY16_03_1.tif",
+   "bbox": [
+    -6.2103,
+    52.6046,
+    -5.9142,
+    52.9003
+   ],
+   "name": "KRY16_03_1",
+   "year": 2016,
+   "survey": "KRY16_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/TON16_01/BY_TON16_01_DublinWicklow_2m_U30N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 20466203,
+   "sha256": "8270a3a9c949e60989663cf9f1eea0b2b4fb7b026093084c21aeb5a32f14db01",
+   "member": "TON16_01_1.tif",
+   "bbox": [
+    -6.1907,
+    52.9628,
+    -5.9597,
+    53.3712
+   ],
+   "name": "TON16_01_1",
+   "year": 2016,
+   "survey": "TON16_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/TON16_02/BY_TON16_02_WicklowWexford_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 11369478,
+   "sha256": "d6d76cb286bb0c49eb350a9c8fa39819d2ab3a08bd925e2ab2824a5ad256bacf",
+   "member": "TON16_02_1.tif",
+   "bbox": [
+    -6.1592,
+    52.6474,
+    -5.9852,
+    52.9716
+   ],
+   "name": "TON16_02_1",
+   "year": 2016,
+   "survey": "TON16_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2016/TON16_03/BY_TON16_03_Wexford_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4493837,
+   "sha256": "3495cd357332e1272dafdab02293d6206f351f706d7587f1ff91f4eb43423fcd",
+   "member": "TON16_03_1.tif",
+   "bbox": [
+    -6.2313,
+    52.5813,
+    -6.1423,
+    52.6874
+   ],
+   "name": "TON16_03_1",
+   "year": 2016,
+   "survey": "TON16_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/GEO15_01/BY_GEO15_01_BallyteigeBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2593682,
+   "sha256": "97f94a7b7ee95bad7b1880fc218241256c200f6bfd3ee86ff9f991ba1ca395d9",
+   "member": "GEO15_01_1.tif",
+   "bbox": [
+    -6.8179,
+    52.1914,
+    -6.7362,
+    52.2131
+   ],
+   "name": "GEO15_01_1",
+   "year": 2015,
+   "survey": "GEO15_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/GEO15_02/BY_GEO15_02_YoughalDungarvan_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2666362,
+   "sha256": "d2299fd2eb6b6881e9644503b5c7857e138ce1da9d44d322ef12a78043e13958",
+   "member": "GEO15_02_1.tif",
+   "bbox": [
+    -7.8723,
+    51.8708,
+    -7.4781,
+    52.1121
+   ],
+   "name": "GEO15_02_1",
+   "year": 2015,
+   "survey": "GEO15_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/GEO15_03/BY_GEO15_03_Wexford_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 3075489,
+   "sha256": "a62da6117fd73ee79fc8fb15835db0c5e902af07d4fe250299d252917135ebad",
+   "member": "GEO15_03_1.tif",
+   "bbox": [
+    -6.3883,
+    52.2246,
+    -6.272,
+    52.3628
+   ],
+   "name": "GEO15_03_1",
+   "year": 2015,
+   "survey": "GEO15_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/GEO15_04/BY_GEO15_04_IrishSeaBoyneEstuary_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4372585,
+   "sha256": "a684dc57b39fff23466b67a3cfec87cb8ef3fe22963b940224fab3710a71c77b",
+   "member": "GEO15_04_1.tif",
+   "bbox": [
+    -6.3523,
+    53.644,
+    -6.1998,
+    53.735
+   ],
+   "name": "GEO15_04_1",
+   "year": 2015,
+   "survey": "GEO15_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/KRY15_02/BY_KRY15_02_YoughalDungarvan_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 35557422,
+   "sha256": "7180853a3aa1523dd0e4bb229ccc3aadc2c7e0aebcc2d5542a24c961ef15d66d",
+   "member": "KRY15_02_1.tif",
+   "bbox": [
+    -7.8698,
+    51.8704,
+    -7.4822,
+    52.1085
+   ],
+   "name": "KRY15_02_1",
+   "year": 2015,
+   "survey": "KRY15_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/TON15_01/BY_TON15_01_BallyteigeBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 5300460,
+   "sha256": "42031f6bd367142fed868d532c1a7951ffc7574a627efd587b9bcf5c29a01d50",
+   "member": "TON15_01_1.tif",
+   "bbox": [
+    -6.8295,
+    52.1707,
+    -6.7311,
+    52.2087
+   ],
+   "name": "TON15_01_1",
+   "year": 2015,
+   "survey": "TON15_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/TON15_02/BY_TON15_02_YoughalDungarvan_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 16159132,
+   "sha256": "3af04cadf410e23edf9e74fad1ec7aebe7cb8509d19a0ce7fad2ad36f265d9d9",
+   "member": "TON15_02_1.tif",
+   "bbox": [
+    -7.8873,
+    51.8787,
+    -7.5058,
+    52.1061
+   ],
+   "name": "TON15_02_1",
+   "year": 2015,
+   "survey": "TON15_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/TON15_03/BY_TON15_03_Wexford_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 8094711,
+   "sha256": "4f84dc549c8b029caf9f11a755d9950722107826e41b833d090aac7d7f4fe201",
+   "member": "TON15_03_1.tif",
+   "bbox": [
+    -6.5894,
+    52.1568,
+    -6.315,
+    52.3851
+   ],
+   "name": "TON15_03_1",
+   "year": 2015,
+   "survey": "TON15_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2015/TON15_04/BY_TON15_04_IrishSeaDrogheda_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4928568,
+   "sha256": "cbc40bb7ac27e9c67bac5caf7116dd62859211f17958a8a0839b74c9df0787e9",
+   "member": "TON15_04_1.tif",
+   "bbox": [
+    -6.2456,
+    53.6526,
+    -6.1926,
+    53.7905
+   ],
+   "name": "TON15_04_1",
+   "year": 2015,
+   "survey": "TON15_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/CB14_01/BY_CB14_01_LoughSwillySheephaven_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 43261884,
+   "sha256": "98ebd71351523b4aae5f9146324411929a182b9667a495ddc2737262a40ff3f6",
+   "member": "CB14_01_1.tif",
+   "bbox": [
+    -7.9526,
+    55.0049,
+    -7.4682,
+    55.2581
+   ],
+   "name": "CB14_01_1",
+   "year": 2014,
+   "survey": "CB14_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/CB14_02/BY_CB14_02_DonegalBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 50306639,
+   "sha256": "63dfd57bf461e97fa1bbe304c8bb480a876bdc2103b91ba8a641edba67eb09e8",
+   "member": "CB14_02_1.tif",
+   "bbox": [
+    -8.8446,
+    54.4596,
+    -8.1918,
+    54.6884
+   ],
+   "name": "CB14_02_1",
+   "year": 2014,
+   "survey": "CB14_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/CB14_03/BY_CB14_03_Blacksod_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 59144310,
+   "sha256": "a1a239e0287b0b046b4f5899c5239b09f241276c65e728f7d46040256b512e7b",
+   "member": "CB14_03_1.tif",
+   "bbox": [
+    -10.2397,
+    54.0109,
+    -9.7514,
+    54.3498
+   ],
+   "name": "CB14_03_1",
+   "year": 2014,
+   "survey": "CB14_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/CB14_04/BY_CB14_04_Killary_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 26118962,
+   "sha256": "18b4c4e70185ed780f00ce07a048ff48702c84aa308e41bcb5a3e897179e4d2f",
+   "member": "CB14_04_1.tif",
+   "bbox": [
+    -10.157,
+    53.5705,
+    -9.8486,
+    53.7286
+   ],
+   "name": "CB14_04_1",
+   "year": 2014,
+   "survey": "CB14_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/CB14_05/BY_CB14_05_BrandonBayTraleeBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 37838052,
+   "sha256": "2d7062aea7a43451f871522a91d621f7204507fbe973efaad74b9189b1e8c3cf",
+   "member": "CB14_05_1.tif",
+   "bbox": [
+    -10.1607,
+    52.2458,
+    -9.9419,
+    52.3584
+   ],
+   "name": "CB14_05_1",
+   "year": 2014,
+   "survey": "CB14_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/CB14_06/BY_CB14_06_Louth_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 9104247,
+   "sha256": "e3c448bd1bc81fda04f61b1de285f2720ff5243e7317c9f469da6f56ffe44c3a",
+   "member": "CB14_06_1.tif",
+   "bbox": [
+    -6.2047,
+    53.7376,
+    -6.133,
+    53.8088
+   ],
+   "name": "CB14_06_1",
+   "year": 2014,
+   "survey": "CB14_06"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/CV14_01/BY_CV14_01_Galway_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 11993527,
+   "sha256": "84dbd5e08d397b3b533abdc74bb35a2f30e5e5a9ed739ac3210fc3cbf55924d5",
+   "member": "CV14_01_1.tif",
+   "bbox": [
+    -9.9382,
+    53.0384,
+    -9.5468,
+    53.2338
+   ],
+   "name": "CV14_01_1",
+   "year": 2014,
+   "survey": "CV14_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/CV14_02/BY_CV14_02_GalwayKillaryTralee_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 69483666,
+   "sha256": "a95dfcbffc55bb46004fb6a3a8ea04392f63508afb2a38d72a3dd2f765dfebc5",
+   "member": "CV14_02_1.tif",
+   "bbox": [
+    -10.1997,
+    52.2652,
+    -9.8749,
+    52.4049
+   ],
+   "name": "CV14_02_1",
+   "year": 2014,
+   "survey": "CV14_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/CV14_03/BY_CV14_03_Cork_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4563771,
+   "sha256": "15bda199d7c61cc8e4cb3d54564cb03c0e392e99a121c51e59be7b5cdcdb52be",
+   "member": "CV14_03_1.tif",
+   "bbox": [
+    -9.8452,
+    51.3562,
+    -9.2713,
+    51.4777
+   ],
+   "name": "CV14_03_1",
+   "year": 2014,
+   "survey": "CV14_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/GEO14_01/BY_GEO14_01_BlacksodBroadhaven_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 14130146,
+   "sha256": "527762f12118ca49721ec16ae8d7e673d4ddd67909f93388b844384ba0f2ea30",
+   "member": "GEO14_01_1.tif",
+   "bbox": [
+    -10.084,
+    53.9728,
+    -9.7528,
+    54.3499
+   ],
+   "name": "GEO14_01_1",
+   "year": 2014,
+   "survey": "GEO14_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/GEO14_02/BY_GEO14_02_Killary_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 6372063,
+   "sha256": "050b83305220df6e492c80d73d43cbe158a04d217c4adc493ad1624913560fbf",
+   "member": "GEO14_02_1.tif",
+   "bbox": [
+    -10.1269,
+    53.5554,
+    -9.8489,
+    53.6275
+   ],
+   "name": "GEO14_02_1",
+   "year": 2014,
+   "survey": "GEO14_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/GEO14_03/BY_GEO14_03_Kerry_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 13714221,
+   "sha256": "081c904b4d68eb1eaa61fea7bbe55db3d8a332f6149a3347dbafc0154e78f071",
+   "member": "GEO14_03_1.tif",
+   "bbox": [
+    -10.0912,
+    52.2653,
+    -9.8335,
+    52.4076
+   ],
+   "name": "GEO14_03_1",
+   "year": 2014,
+   "survey": "GEO14_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/GEO14_04/BY_GEO14_04_Louth_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1909739,
+   "sha256": "5b1e0e4f0bed3c399292286b1315c4a0726852bd52c008b2ff71e770dc1f06d1",
+   "member": "GEO14_04_1.tif",
+   "bbox": [
+    -6.2376,
+    53.7182,
+    -6.2119,
+    53.7878
+   ],
+   "name": "GEO14_04_1",
+   "year": 2014,
+   "survey": "GEO14_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/KRY14_01/BY_KRY14_01_LoughSwillyMulroyBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 13954018,
+   "sha256": "be28d4ef84273043da974742b72267febb19d6373049fe372da7db573d15df26",
+   "member": "KRY14_01_1.tif",
+   "bbox": [
+    -7.7867,
+    55.0908,
+    -7.4661,
+    55.3098
+   ],
+   "name": "KRY14_01_1",
+   "year": 2014,
+   "survey": "KRY14_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/KRY14_02/BY_KRY14_02_DonegalBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 25039657,
+   "sha256": "b555f6042e98adf4b7b7725530e7d5f291c88c908575f0239e1ea9ad19c0db5a",
+   "member": "KRY14_02_1.tif",
+   "bbox": [
+    -8.7033,
+    54.4224,
+    -8.1943,
+    54.6424
+   ],
+   "name": "KRY14_02_1",
+   "year": 2014,
+   "survey": "KRY14_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/KRY14_03/BY_KRY14_03_BlacksodBroadhaven_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 51494315,
+   "sha256": "b696ced4c7918f216caa8b34b014f0fe2b07bb359c5c16d4b3fe090851816755",
+   "member": "KRY14_03_1.tif",
+   "bbox": [
+    -10.2195,
+    53.9581,
+    -9.7527,
+    54.3765
+   ],
+   "name": "KRY14_03_1",
+   "year": 2014,
+   "survey": "KRY14_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/KRY14_04/BY_KRY14_04_Killary_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 13246168,
+   "sha256": "4ab2a6e5438c0da5a1f6ca44a49423c230f24df71da1f41d33777a46c179ae0c",
+   "member": "KRY14_04_1.tif",
+   "bbox": [
+    -10.2776,
+    53.4983,
+    -9.8476,
+    53.6391
+   ],
+   "name": "KRY14_04_1",
+   "year": 2014,
+   "survey": "KRY14_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/KRY14_05/BY_KRY14_05_BallyheigueBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 26771445,
+   "sha256": "5331451441e383f50cd193a981811cad80dcc1318479f5a22836fbfe944521ae",
+   "member": "KRY14_05_1.tif",
+   "bbox": [
+    -9.9547,
+    52.2642,
+    -9.8401,
+    52.4089
+   ],
+   "name": "KRY14_05_1",
+   "year": 2014,
+   "survey": "KRY14_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2014/KRY14_06/BY_KRY14_06_LoughFoyle_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 589979,
+   "sha256": "ecf454022a44ec314ae2f7ed3736b549aeb0d093fd44bf2a8c49c5f587da29ae",
+   "member": "KRY14_06_1.tif",
+   "bbox": [
+    -7.0853,
+    55.1568,
+    -6.9278,
+    55.2154
+   ],
+   "name": "KRY14_06_1",
+   "year": 2014,
+   "survey": "KRY14_06"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/CB13_01/BY_CB13_01_LambayIsland_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 30979023,
+   "sha256": "874497561124ccd491a0b65133f8e9c69ee0061d8c80f1fc28501aa36766a195",
+   "member": "CB13_01_1.tif",
+   "bbox": [
+    -6.1124,
+    53.3894,
+    -5.9805,
+    53.5931
+   ],
+   "name": "CB13_01_1",
+   "year": 2013,
+   "survey": "CB13_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/CB13_02/BY_CB13_02_DundalkBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 6187860,
+   "sha256": "08a357f3489ffa1a3b2e1956e17851896c92e9222814b0a6eba401d2daa18e12",
+   "member": "CB13_02_1.tif",
+   "bbox": [
+    -6.304,
+    53.7876,
+    -5.8895,
+    53.984
+   ],
+   "name": "CB13_02_1",
+   "year": 2013,
+   "survey": "CB13_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/CB13_03/BY_CB13_03_DingleBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 46031306,
+   "sha256": "bb6a06c504899465ece59432cc2e5affbbd6a041268a918d89b58d4f62f246e6",
+   "member": "CB13_03_1.tif",
+   "bbox": [
+    -10.6666,
+    51.9231,
+    -9.9746,
+    52.1791
+   ],
+   "name": "CB13_03_1",
+   "year": 2013,
+   "survey": "CB13_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/CB13_04/BY_CB13_04_ShannonEstuary_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 8567768,
+   "sha256": "737a28ac7ff76c878c662728d80c841e7e7a458d13ac65337d69373d71593afa",
+   "member": "CB13_04_1.tif",
+   "bbox": [
+    -9.9501,
+    52.4429,
+    -8.9614,
+    52.6923
+   ],
+   "name": "CB13_04_1",
+   "year": 2013,
+   "survey": "CB13_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/CB13_05/BY_CB13_05_Clare_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 19665063,
+   "sha256": "081d8af8f3168e677de8e3fdd19842d7a76fc121cc4167c7d9b91c3696cd76bb",
+   "member": "CB13_05_1.tif",
+   "bbox": [
+    -9.5747,
+    52.7521,
+    -9.4498,
+    52.8689
+   ],
+   "name": "CB13_05_1",
+   "year": 2013,
+   "survey": "CB13_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/CV13_02/BY_CV13_02_Cork_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1182767,
+   "sha256": "237d1290446490398dd37d9d1bdb55769e4afa6c339805c9a03a371f68cf3ebb",
+   "member": "CV13_02_1.tif",
+   "bbox": [
+    -9.2422,
+    51.4126,
+    -8.9833,
+    51.5114
+   ],
+   "name": "CV13_02_1",
+   "year": 2013,
+   "survey": "CV13_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/CV13_Aran_Islands/BY_CV13_AranIslands_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1328060,
+   "sha256": "8771e69d1b969487100cd8e6bd5c0b24be10171daa7b0432a38b4bc31bdcf33b",
+   "member": "CV13_Aran_Islands_1.tif",
+   "bbox": [
+    -9.8281,
+    53.0364,
+    -9.5206,
+    53.1398
+   ],
+   "name": "CV13_Aran_Islands_1",
+   "year": 2013,
+   "survey": "CV13_Aran_Islands"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/CV13_SEAI_2/BY_CV13_SEAI_2_Clare_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 23318033,
+   "sha256": "181a9ed19df3016da5ddcb2b8e2e882a568865dcfc94858f7d0111946984509e",
+   "member": "CV13_SEAI_2_1.tif",
+   "bbox": [
+    -9.9413,
+    52.5656,
+    -9.4244,
+    52.9463
+   ],
+   "name": "CV13_SEAI_2_1",
+   "year": 2013,
+   "survey": "CV13_SEAI_2"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/CV13_ULSTER_NORTH_COAST/BY_CV13_ULSTER_5m_WGS84_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 6859529,
+   "sha256": "4c106bfe903d33c446c8f51a53ed3e071a83a3260d8dac6a90267ccd4af5c000",
+   "member": "CV13_ULSTER_NORTH_COAST_1.tif",
+   "bbox": [
+    -7.2915,
+    55.3663,
+    -6.8615,
+    55.4799
+   ],
+   "name": "CV13_ULSTER_NORTH_COAST_1",
+   "year": 2013,
+   "survey": "CV13_ULSTER_NORTH_COAST"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/GEO13_01/BY_GEO13_01_Malahide_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 5217049,
+   "sha256": "4e046ce777358f2262bfc8676b1c7c1957ddfe4941e69ab0648236afc01180c0",
+   "member": "GEO13_01_1.tif",
+   "bbox": [
+    -6.1527,
+    53.4459,
+    -5.9862,
+    53.5636
+   ],
+   "name": "GEO13_01_1",
+   "year": 2013,
+   "survey": "GEO13_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/GEO13_02/BY_GEO13_02_Dundalk_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 885842,
+   "sha256": "fca3bda9159807ec7fd37b87cb6b42b72affbc22d5c6c189216ff00ac71efb11",
+   "member": "GEO13_02_1.tif",
+   "bbox": [
+    -6.397,
+    53.9014,
+    -6.2167,
+    54.0108
+   ],
+   "name": "GEO13_02_1",
+   "year": 2013,
+   "survey": "GEO13_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/GEO13_03/BY_GEO13_03_DingleBay_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 17778651,
+   "sha256": "4ab57d2ae5e2571861bc8ce10b29cfd8cbe625960fff78f4d338b28670c58f08",
+   "member": "GEO13_03_1.tif",
+   "bbox": [
+    -10.4771,
+    51.9226,
+    -9.9731,
+    52.1423
+   ],
+   "name": "GEO13_03_1",
+   "year": 2013,
+   "survey": "GEO13_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/GEO13_05/BY_GEO13_05_ShannonEstuary_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2591283,
+   "sha256": "b97afd67e4db41cff9733d07ec8b3fc56031675ab5b37a050c026e439a2d5941",
+   "member": "GEO13_05_1.tif",
+   "bbox": [
+    -9.6195,
+    52.5707,
+    -8.6296,
+    52.6849
+   ],
+   "name": "GEO13_05_1",
+   "year": 2013,
+   "survey": "GEO13_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/KRY13_03/BY_KRY13_03_Cork_Fastnet_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 173211,
+   "sha256": "0f2f4e2d9bb893e9fdea684593dfa7708d475e99ef1647e158f86cf40e2928c8",
+   "member": "KRY13_03_1.tif",
+   "bbox": [
+    -9.6281,
+    51.3734,
+    -9.5901,
+    51.3982
+   ],
+   "name": "KRY13_03_1",
+   "year": 2013,
+   "survey": "KRY13_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/KRY13_04/BY_KRY13_04_Dingle_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 17971305,
+   "sha256": "e073841e8ea9801da37c18c7eadcaf59a47b1f54572daf09af220b8ab46e0fc5",
+   "member": "KRY13_04_1.tif",
+   "bbox": [
+    -10.701,
+    51.9206,
+    -10.2682,
+    52.1142
+   ],
+   "name": "KRY13_04_1",
+   "year": 2013,
+   "survey": "KRY13_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2013/KRY13_05/BY_KRY13_05_ShannonEstuary_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4602341,
+   "sha256": "2832a51b1fb2e220902f32effabe6ba4dbbd9cdda6fe05a141036373a5c44e2d",
+   "member": "KRY13_05_1.tif",
+   "bbox": [
+    -9.7895,
+    52.4512,
+    -9.0541,
+    52.654
+   ],
+   "name": "KRY13_05_1",
+   "year": 2013,
+   "survey": "KRY13_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2012/CB12_01/BY_CB12_01_CorkHarbour_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 16166208,
+   "sha256": "f49e5366a197d5b7aee7197aa7334961fe6621be90c654773ca1ccadd01094fe",
+   "member": "CB12_01_1.tif",
+   "bbox": [
+    -8.4033,
+    51.6952,
+    -8.0925,
+    51.86
+   ],
+   "name": "CB12_01_1",
+   "year": 2012,
+   "survey": "CB12_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2012/CV12_01/BY_CV12_01_WexfordWicklow_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4492875,
+   "sha256": "c8b9370aea01f2ad0485dfb0659e93e5203a24fbd4cd981e88716d7b99eb2794",
+   "member": "CV12_01_1.tif",
+   "bbox": [
+    -6.1258,
+    52.3759,
+    -5.9718,
+    52.6568
+   ],
+   "name": "CV12_01_1",
+   "year": 2012,
+   "survey": "CV12_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2012/CV12_02/BY_CV12_02_IrishSeaGeorgesChannel_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 167704609,
+   "sha256": "baa4fa52cc0ea16454239f41551911f622f950695a847e17f550c8ed0deb2519",
+   "member": "CV12_02_1.tif",
+   "bbox": [
+    -5.9452,
+    52.9838,
+    -5.6263,
+    53.2045
+   ],
+   "name": "CV12_02_1",
+   "year": 2012,
+   "survey": "CV12_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2012/GEO12_01/BY_GEO12_01_Dundalk_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1877551,
+   "sha256": "3138279c0c457a2385eb46a41dc5e2d18d47f20e1bdd6f95c1334385ca675a21",
+   "member": "GEO12_01_1.tif",
+   "bbox": [
+    -6.3182,
+    53.7953,
+    -6.1943,
+    53.9788
+   ],
+   "name": "GEO12_01_1",
+   "year": 2012,
+   "survey": "GEO12_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2012/GEO12_02/BY_GEO12_02_Killary_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4208039,
+   "sha256": "56ba7301f7dfcf004c94c25fcf1b1810c451983c884fbf205ed6f7599d694972",
+   "member": "GEO12_02_1.tif",
+   "bbox": [
+    -10.317,
+    53.5532,
+    -9.684,
+    53.7215
+   ],
+   "name": "GEO12_02_1",
+   "year": 2012,
+   "survey": "GEO12_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2012/GEO12_03/BY_GEO12_03_Burtonport_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 631858,
+   "sha256": "01ba76813a482b0f11490071041340c67beb8222addba73e911924653c88469c",
+   "member": "GEO12_03_1.tif",
+   "bbox": [
+    -8.4954,
+    54.954,
+    -8.435,
+    55.0067
+   ],
+   "name": "GEO12_03_1",
+   "year": 2012,
+   "survey": "GEO12_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2012/GEO12_04/BY_GEO12_04_CorkHarbour_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 14555237,
+   "sha256": "be2d86d3b9f251353d53326cb2b7fbfe456814853d9aae38cf95ddfcc649bf99",
+   "member": "GEO12_04_1.tif",
+   "bbox": [
+    -8.4654,
+    51.7865,
+    -8.1951,
+    51.9035
+   ],
+   "name": "GEO12_04_1",
+   "year": 2012,
+   "survey": "GEO12_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2012/KRY12_01/BY_KRY12_01_Dundalk_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4213756,
+   "sha256": "af5e40e77aeef077cb6b8de7daae12b0969028abccadb02c322656b575eefad9",
+   "member": "KRY12_01_1.tif",
+   "bbox": [
+    -6.2857,
+    53.7923,
+    -6.0793,
+    53.9843
+   ],
+   "name": "KRY12_01_1",
+   "year": 2012,
+   "survey": "KRY12_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2012/KRY12_02/BY_KRY12_02_Bunmahon_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 5657221,
+   "sha256": "c3f390c998a3e9851303b3b9126363300c396bfcff640a29b3327fcbe414d3f4",
+   "member": "KRY12_02_1.tif",
+   "bbox": [
+    -7.4036,
+    52.1092,
+    -7.3198,
+    52.137
+   ],
+   "name": "KRY12_02_1",
+   "year": 2012,
+   "survey": "KRY12_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2012/KRY12_03/BY_KRY12_03_Killary_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 55378934,
+   "sha256": "9211c35391a8b1bbf282d7fe2027485eaf6eba2c28bd5e70b5daa1d4ba674886",
+   "member": "KRY12_03_1.tif",
+   "bbox": [
+    -10.3317,
+    53.4959,
+    -9.7207,
+    53.7298
+   ],
+   "name": "KRY12_03_1",
+   "year": 2012,
+   "survey": "KRY12_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2012/KRY12_05/BY_KRY12_05_CorkHarbour_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 11555721,
+   "sha256": "65cc717f17cb437afc960e7917629b95e156f96c85f9b7ed741b4d5b78b48efb",
+   "member": "KRY12_05_1.tif",
+   "bbox": [
+    -8.4658,
+    51.7139,
+    -8.2098,
+    51.9032
+   ],
+   "name": "KRY12_05_1",
+   "year": 2012,
+   "survey": "KRY12_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/CV11_01/BY_CV11_01_Wicklow_5m_U30N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 12117479,
+   "sha256": "a6d81050586c9805336df347ab1a6d8f7f895e5e868e11cbc9fdf92f5da6d00e",
+   "member": "CV11_01_1.tif",
+   "bbox": [
+    -5.855,
+    52.7646,
+    -5.6102,
+    53.0789
+   ],
+   "name": "CV11_01_1",
+   "year": 2011,
+   "survey": "CV11_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/CV11_02/BY_CV11_02_Shannon_Tralee_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 23540839,
+   "sha256": "fd062c2463bd9dc0cf6b7e0744b5c21a0cda238da1ddf3f0a0cccbe63b57c0f9",
+   "member": "CV11_02_1.tif",
+   "bbox": [
+    -10.2077,
+    52.3412,
+    -9.6978,
+    52.5739
+   ],
+   "name": "CV11_02_1",
+   "year": 2011,
+   "survey": "CV11_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/CV11_03/BY_CV11_03_ArklowBank_5m_U29N_U30N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 14948920,
+   "sha256": "eb66bfc8d976c0e5768f7b03d00a705b85e400ba392fdd22db093f4a22710a32",
+   "member": "CV11_03_1.tif",
+   "bbox": [
+    -5.9882,
+    52.638,
+    -5.7942,
+    53.0
+   ],
+   "name": "CV11_03_1",
+   "year": 2011,
+   "survey": "CV11_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/CV11_InisHydro/BY_CV11_InisHydro_Dundalk_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 39636409,
+   "sha256": "521c5509daa033515992377b5929dea862cc640d58e6cc8bdee04229f4ad86d3",
+   "member": "CV11_InisHydro_1.tif",
+   "bbox": [
+    -6.076,
+    53.876,
+    -5.8556,
+    54.0188
+   ],
+   "name": "CV11_InisHydro_1",
+   "year": 2011,
+   "survey": "CV11_InisHydro"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/CV11_MESHA/BY_CV11_MESH_Atlantic_CorkKerry_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 36748940,
+   "sha256": "1667e15a96fe0e1fee98268dfd74c77025d7d778fc8657f166285ed8a5516f74",
+   "member": "CV11_MESHA_1.tif",
+   "bbox": [
+    -10.2831,
+    51.5842,
+    -9.7148,
+    51.853
+   ],
+   "name": "CV11_MESHA_1",
+   "year": 2011,
+   "survey": "CV11_MESHA"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/GEO11_01/BY_GEO11_01_DunLaoghaire_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 179672,
+   "sha256": "850350beceff5957eb2d0db6d8c0be941b14edce0fdd555f742d10bea67fbd0b",
+   "member": "GEO11_01_1.tif",
+   "bbox": [
+    -6.1678,
+    53.2889,
+    -6.113,
+    53.3407
+   ],
+   "name": "GEO11_01_1",
+   "year": 2011,
+   "survey": "GEO11_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/GEO11_02/BY_GEO11_02_WaterfordHarbour_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 10728248,
+   "sha256": "ffb107ac2b93f1a9a58d9911514bda516c70daa171dcaa2020c3b75d9c47540a",
+   "member": "GEO11_02_1.tif",
+   "bbox": [
+    -7.1383,
+    52.1213,
+    -6.9012,
+    52.2853
+   ],
+   "name": "GEO11_02_1",
+   "year": 2011,
+   "survey": "GEO11_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/GEO11_03/BY_GEO11_03_Wexford_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 3652627,
+   "sha256": "f60d8dee531f82f8e82059745e93daa11c6e8ec9cbd4eabd1ff8a1341a7b3d27",
+   "member": "GEO11_03_1.tif",
+   "bbox": [
+    -6.5979,
+    52.1454,
+    -6.3304,
+    52.3556
+   ],
+   "name": "GEO11_03_1",
+   "year": 2011,
+   "survey": "GEO11_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/GEO11_04/BY_GEO11_04_Achill_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4253260,
+   "sha256": "346df777a4552eba01fbf022ee23e408a2202c78a81285b495aa6c2a910656aa",
+   "member": "GEO11_04_1.tif",
+   "bbox": [
+    -10.0618,
+    53.8535,
+    -9.9331,
+    53.9196
+   ],
+   "name": "GEO11_04_1",
+   "year": 2011,
+   "survey": "GEO11_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/GEO11_05/BY_GEO11_05_Burtonport_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 631858,
+   "sha256": "1d4ad0c60c5bee00b84f9123937120f6f950f62dd940395f6b171bfa60fdd53b",
+   "member": "GEO11_05_1.tif",
+   "bbox": [
+    -8.4954,
+    54.954,
+    -8.435,
+    55.0067
+   ],
+   "name": "GEO11_05_1",
+   "year": 2011,
+   "survey": "GEO11_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/GEO11_06/BY_GEO11_06_Dundalk_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 767306,
+   "sha256": "febe0409f30be1f9d34c61b90f05a95f730a44f5c8f647ac7611e9ffa7c137d1",
+   "member": "GEO11_06_1.tif",
+   "bbox": [
+    -6.3079,
+    53.8031,
+    -6.2179,
+    53.9052
+   ],
+   "name": "GEO11_06_1",
+   "year": 2011,
+   "survey": "GEO11_06"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/KRY11_01/BY_KRY11_01_WaterfordHarbour_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 13696288,
+   "sha256": "b2be4e178a62920479e9abc14662e7973a4ad981bd873a85c9b1bd733bef43c1",
+   "member": "KRY11_01_1.tif",
+   "bbox": [
+    -7.124,
+    52.1164,
+    -6.907,
+    52.2802
+   ],
+   "name": "KRY11_01_1",
+   "year": 2011,
+   "survey": "KRY11_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/KRY11_02/BY_KRY11_02_Wexford_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 8403645,
+   "sha256": "721f00c034541313e5fe259700129077ce68d8c8ffc56678e16fbbecadceb4c6",
+   "member": "KRY11_02_1.tif",
+   "bbox": [
+    -6.3552,
+    52.239,
+    -6.2515,
+    52.3402
+   ],
+   "name": "KRY11_02_1",
+   "year": 2011,
+   "survey": "KRY11_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/KRY11_03/BY_KRY11_03_MayoClare_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 3546471,
+   "sha256": "3c4a92d8a913f19d5e2e6b107ccd40d105cfd23ff7b11b60ef98d867ceacc4c7",
+   "member": "KRY11_03_1.tif",
+   "bbox": [
+    -10.1106,
+    53.8454,
+    -9.933,
+    53.9178
+   ],
+   "name": "KRY11_03_1",
+   "year": 2011,
+   "survey": "KRY11_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/KRY11_04/BY_KRY11_04_Blacksod_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4640153,
+   "sha256": "12a6a30f00f2fac1a2c9d05738b8de73acd1ebb2c43a378f033bab802910ec70",
+   "member": "KRY11_04_1.tif",
+   "bbox": [
+    -10.2071,
+    54.0129,
+    -10.055,
+    54.0321
+   ],
+   "name": "KRY11_04_1",
+   "year": 2011,
+   "survey": "KRY11_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/KRY11_05/BY_KRY11_05_Burtonport_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 43527,
+   "sha256": "5c3b8271485d7f163925f33e114ca1563655496bacb6ebbf94962ef565e8651f",
+   "member": "KRY11_05_1.tif",
+   "bbox": [
+    -8.485,
+    54.979,
+    -8.4425,
+    54.993
+   ],
+   "name": "KRY11_05_1",
+   "year": 2011,
+   "survey": "KRY11_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2011/KRY11_06/BY_KRY11_06_Dundalk_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2141994,
+   "sha256": "230720d2d63963f0d10a86770db686a7711b1791fcc799c0188e6653ad587c41",
+   "member": "KRY11_06_1.tif",
+   "bbox": [
+    -6.2252,
+    53.7895,
+    -6.0314,
+    54.0118
+   ],
+   "name": "KRY11_06_1",
+   "year": 2011,
+   "survey": "KRY11_06"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/CV10_01/BY_CV10_01_IrishSea_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 215808627,
+   "sha256": "31735793dfd5bf71c0226d0c85ad3abbc8172d16d38f73814156819a94bce4ab",
+   "member": "CV10_01_1.tif",
+   "bbox": [
+    -6.0766,
+    52.8861,
+    -5.5007,
+    53.8982
+   ],
+   "name": "CV10_01_1",
+   "year": 2010,
+   "survey": "CV10_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/CV10_02/BY_CV10_02_CelticSea_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 23717243,
+   "sha256": "5a047e28afffd8c792a002f43c1566ccfd9bae0426cbf0eaa5944385239bcc49",
+   "member": "CV10_02_1.tif",
+   "bbox": [
+    -6.924,
+    52.0549,
+    -6.5033,
+    52.1713
+   ],
+   "name": "CV10_02_1",
+   "year": 2010,
+   "survey": "CV10_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/CV10_03/BY_CV10_03_CorkWaterford_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 10239574,
+   "sha256": "95bbb5430c38f9713f909deee6cf32fc4df27ac3385080b6ffb1bde2d5b32dc6",
+   "member": "CV10_03_1.tif",
+   "bbox": [
+    -7.9884,
+    51.7784,
+    -7.5641,
+    51.9806
+   ],
+   "name": "CV10_03_1",
+   "year": 2010,
+   "survey": "CV10_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/CV10_Nephrops/BY_CV10_Nephrops_AranGrounds_7m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 3426,
+   "sha256": "7abdfbddd4da3cc64976f55179867ec0fe045fb404ddf9825e1ec830b669a88d",
+   "member": "CV10_Nephrops_1.tif",
+   "bbox": [
+    -9.8094,
+    53.1675,
+    -9.8073,
+    53.169
+   ],
+   "name": "CV10_Nephrops_1",
+   "year": 2010,
+   "survey": "CV10_Nephrops"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/CV10_SEI/BY_CV10_SEAI_Blacksod_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1168340,
+   "sha256": "68a664ca779afd10adf710f5a5452274af9c6ba515dd3466215ba09075a59400",
+   "member": "CV10_SEI_1.tif",
+   "bbox": [
+    -10.3928,
+    54.0362,
+    -9.9643,
+    54.2428
+   ],
+   "name": "CV10_SEI_1",
+   "year": 2010,
+   "survey": "CV10_SEI"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/KRY10_01/BY_KRY10_01_Dublin_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 41578228,
+   "sha256": "934ba953dc371dccd2a7907043e61ac41d37401148f43ef908cd9087374f02c7",
+   "member": "KRY10_01_1.tif",
+   "bbox": [
+    -6.2366,
+    53.1955,
+    -5.8831,
+    53.4226
+   ],
+   "name": "KRY10_01_1",
+   "year": 2010,
+   "survey": "KRY10_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/KRY10_02/BY_KRY10_02_Kinsale_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2018046,
+   "sha256": "f364203ff5bbc4a53d58b7172017a0e382018da4cac02d47e3ba1bb4f313b166",
+   "member": "KRY10_02_1.tif",
+   "bbox": [
+    -8.5462,
+    51.5895,
+    -8.3766,
+    51.7059
+   ],
+   "name": "KRY10_02_1",
+   "year": 2010,
+   "survey": "KRY10_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/KRY10_03/BY_KRY10_03_Clifden_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 34237208,
+   "sha256": "92f642cfa0b61102b795cb3d14a269698c7bc34f01dbe74f05c24f81b6ae74e4",
+   "member": "KRY10_03_1.tif",
+   "bbox": [
+    -10.2601,
+    53.3916,
+    -10.0509,
+    53.5247
+   ],
+   "name": "KRY10_03_1",
+   "year": 2010,
+   "survey": "KRY10_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/KRY10_04/BY_KRY10_04_Blacksod_2m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 23578849,
+   "sha256": "9f2534adbf53d00773cef0e709ce9bdf536833e6237b2b549a882cd3715d3926",
+   "member": "KRY10_04_1.tif",
+   "bbox": [
+    -10.2154,
+    54.0168,
+    -9.9779,
+    54.1443
+   ],
+   "name": "KRY10_04_1",
+   "year": 2010,
+   "survey": "KRY10_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_AchillSound_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 9003601,
+   "sha256": "c05acba06e2a7701b97487b328117ceff24f4d2d56818ec93c7cacbf154e4516",
+   "member": "Li_10_1.tif",
+   "bbox": [
+    -9.9742,
+    53.8507,
+    -9.7899,
+    54.0496
+   ],
+   "name": "Li_10_1",
+   "year": 2010,
+   "survey": "Li_10"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_BallyconneelyBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 3671130,
+   "sha256": "d66646a7f22c95a0deade6873f9c37a4063f803181e99ce3ab7e7be430a91608",
+   "member": "Li_10_2.tif",
+   "bbox": [
+    -10.1713,
+    53.3682,
+    -9.9968,
+    53.4264
+   ],
+   "name": "Li_10_2",
+   "year": 2010,
+   "survey": "Li_10"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_Belmullet_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4379510,
+   "sha256": "62bfbe7f68b0b0c727510f99faeddc5236e8697396f3b536eaaacfe6c5ecb040",
+   "member": "Li_10_3.tif",
+   "bbox": [
+    -10.1736,
+    54.1502,
+    -9.9891,
+    54.311
+   ],
+   "name": "Li_10_3",
+   "year": 2010,
+   "survey": "Li_10"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_BertraghboyBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 6489519,
+   "sha256": "d9e607414bb3109e7fd6e85559c7aa7c909903a557e4fcdd892e5ce5c8a2f809",
+   "member": "Li_10_4.tif",
+   "bbox": [
+    -9.974,
+    53.3279,
+    -9.7721,
+    53.4385
+   ],
+   "name": "Li_10_4",
+   "year": 2010,
+   "survey": "Li_10"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_Blacksod_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 15742104,
+   "sha256": "3e227e566d46aa821e4458bc66becf46c2aab0ad688f3202b82eb58fecc809f0",
+   "member": "Li_10_5.tif",
+   "bbox": [
+    -10.1134,
+    54.1027,
+    -9.7265,
+    54.33
+   ],
+   "name": "Li_10_5",
+   "year": 2010,
+   "survey": "Li_10"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_KilkieranBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 18383370,
+   "sha256": "06ae5be11077f857ea348bd5cd4caa019a35974225878f28db20f50d4b84124d",
+   "member": "Li_10_6.tif",
+   "bbox": [
+    -9.8626,
+    53.2275,
+    -9.5363,
+    53.3925
+   ],
+   "name": "Li_10_6",
+   "year": 2010,
+   "survey": "Li_10"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_LoughSwilly_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 6219361,
+   "sha256": "ebe8df545052959d1e3380144f7fa9a44fdf73ab0d4df4f90874e012b6fec894",
+   "member": "Li_10_7.tif",
+   "bbox": [
+    -7.6814,
+    54.9754,
+    -7.4269,
+    55.2949
+   ],
+   "name": "Li_10_7",
+   "year": 2010,
+   "survey": "Li_10"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_ManninBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4167887,
+   "sha256": "4921f5141d34b32b2466017b507fb56d53eb102113bdb6af60ea415e80e3ac37",
+   "member": "Li_10_8.tif",
+   "bbox": [
+    -10.1775,
+    53.4363,
+    -10.0019,
+    53.5044
+   ],
+   "name": "Li_10_8",
+   "year": 2010,
+   "survey": "Li_10"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2010/Li_10/BY_LiDAR_2010_MulroyBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2184133,
+   "sha256": "0b8a6f3e08a33273111ad3d2f12065adf13205dfdd297a90905dbb11cd7b3ddc",
+   "member": "Li_10_9.tif",
+   "bbox": [
+    -7.7353,
+    55.0906,
+    -7.6582,
+    55.2557
+   ],
+   "name": "Li_10_9",
+   "year": 2010,
+   "survey": "Li_10"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2009/CV09_01/BY_CV09_01_ShannonEstuary_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 8180824,
+   "sha256": "0abe1c5ba98e26d3ab694b50fc7525492fc83dd9edfaa083835f234264106869",
+   "member": "CV09_01_1.tif",
+   "bbox": [
+    -10.0341,
+    52.4144,
+    -9.6577,
+    52.5936
+   ],
+   "name": "CV09_01_1",
+   "year": 2009,
+   "survey": "CV09_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2009/CV09_02/BY_CV09_02_Kerry_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 26388605,
+   "sha256": "fb7a14092a92a54f68f1c28ad1ec8bbdff72687480d6b5103b5a9af38d116e94",
+   "member": "CV09_02_1.tif",
+   "bbox": [
+    -10.7105,
+    51.9491,
+    -10.02,
+    52.1321
+   ],
+   "name": "CV09_02_1",
+   "year": 2009,
+   "survey": "CV09_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2009/CV09_03/BY_CV09_03_Wexford_2m_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 11596537,
+   "sha256": "a4ab2ff695c99e3c3e0c458adb1d39ad270ba688eeb2a91a842de6697527deea",
+   "member": "CV09_03_1.tif",
+   "bbox": [
+    -6.6131,
+    52.0233,
+    -6.2116,
+    52.1881
+   ],
+   "name": "CV09_03_1",
+   "year": 2009,
+   "survey": "CV09_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2009/CV09_05/BY_CV09_05_UCC_DublinLouth_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 11768248,
+   "sha256": "d51dd11a14586551112953bb5d1832e198563506cf5946b682d0f9b140548d02",
+   "member": "CV09_05_1.tif",
+   "bbox": [
+    -6.0246,
+    53.4032,
+    -5.7932,
+    53.6904
+   ],
+   "name": "CV09_05_1",
+   "year": 2009,
+   "survey": "CV09_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2009/CV09_UCC_Gael/BY_CV09_UCC_Gael_IrishSea_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 21776572,
+   "sha256": "e429737d2ca7f45167f5a15b24fa8dd73f9d76517e217c3e103f76895c6e0c21",
+   "member": "CV09_UCC_Gael_1.tif",
+   "bbox": [
+    -6.053,
+    53.3999,
+    -5.7969,
+    53.8785
+   ],
+   "name": "CV09_UCC_Gael_1",
+   "year": 2009,
+   "survey": "CV09_UCC_Gael"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2009/KRY09_02/BY_KRY09_02_Dublin_2m_Inshore_IE_U29N_LAT_TIFF.zip",
+   "bytes": 37211231,
+   "sha256": "426babb5016ed6fedf68952f8aea3b2e6741c19fefeebb50252fdb2c9a9cbc03",
+   "member": "KRY09_02_1.tif",
+   "bbox": [
+    -6.1754,
+    53.1918,
+    -5.8231,
+    53.3991
+   ],
+   "name": "KRY09_02_1",
+   "year": 2009,
+   "survey": "KRY09_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/CV08_01/BY_CV08_01_Blacksod_Donegal_Sligo_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 50110712,
+   "sha256": "1d375da615c66f50a047f7798acd259f27b94b40a2a819da3c28a25ec3ba8d60",
+   "member": "CV08_01_1.tif",
+   "bbox": [
+    -8.9738,
+    54.2614,
+    -8.2053,
+    54.7049
+   ],
+   "name": "CV08_01_1",
+   "year": 2008,
+   "survey": "CV08_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/CV08_02/BY_CV08_02_AranGalwayBayKinsale_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 28056106,
+   "sha256": "726ff4f320f506f840995950d3cf192bc5196ea0719db6cf4687658eefa88f29",
+   "member": "CV08_02_1.tif",
+   "bbox": [
+    -8.536,
+    51.5785,
+    -7.9512,
+    51.8204
+   ],
+   "name": "CV08_02_1",
+   "year": 2008,
+   "survey": "CV08_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/CV08_02_OE/BY_CV08_02_OE_Belmullet_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1089513,
+   "sha256": "c42808bf650aa6e4fa60df7858d695ba34cbaf9d6f770a2b8de4fc3c6478d784",
+   "member": "CV08_02_Ocean_Energy_1.tif",
+   "bbox": [
+    -10.1871,
+    54.1963,
+    -10.0749,
+    54.2602
+   ],
+   "name": "CV08_02_Ocean_Energy_1",
+   "year": 2008,
+   "survey": "CV08_02_Ocean_Energy"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/CV08_SmartBay/BY_CV08_SmartBay_MaceHead_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 590286,
+   "sha256": "680eb7493de14f181d3c42b6f7e349bc4317c2bb52e78e9d71b9dcc3dd027983",
+   "member": "CV08_02_Smart_Bay_1.tif",
+   "bbox": [
+    -9.9594,
+    53.31,
+    -9.9094,
+    53.3388
+   ],
+   "name": "CV08_02_Smart_Bay_1",
+   "year": 2008,
+   "survey": "CV08_02_Smart_Bay"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/CV08_03/BY_CV08_03_Dublin_2m_Inshore_IE_U30N_LAT_TIFF.zip",
+   "bytes": 136186047,
+   "sha256": "f0942d6f82ce40af44a38bbd3dbc21825e54e2ef531853999b8043ccbb5a1d0f",
+   "member": "CV08_03_1.tif",
+   "bbox": [
+    -6.0142,
+    53.2033,
+    -5.7269,
+    53.4192
+   ],
+   "name": "CV08_03_1",
+   "year": 2008,
+   "survey": "CV08_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/JIBS07_08/BY_CV08_JIBS_Inishowen_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 10332549,
+   "sha256": "76b8ceb5ebf2c40caaa201f4db90481c5649b8de76dda448da1e81ce1b0eada9",
+   "member": "JIBS07_08_1.tif",
+   "bbox": [
+    -7.0759,
+    55.215,
+    -6.8072,
+    55.3469
+   ],
+   "name": "JIBS07_08_1",
+   "year": 2008,
+   "survey": "JIBS07_08"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/Li_08/BY_LiDAR_2008_Blacksod_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 8656718,
+   "sha256": "046ebdcea82d29903186ad21830c196ac6f576385d8a56d0e289edda44bf4a36",
+   "member": "Li_08_1.tif",
+   "bbox": [
+    -10.1616,
+    54.0701,
+    -9.9083,
+    54.2075
+   ],
+   "name": "Li_08_1",
+   "year": 2008,
+   "survey": "Li_08"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/Li_08/BY_LiDAR_2008_DonegalBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4200704,
+   "sha256": "b27d7a9abcaf6064d8bfcbf22ee24e8e1bb92a6ad48782fdcbdbe6bc9752b913",
+   "member": "Li_08_2.tif",
+   "bbox": [
+    -8.2588,
+    54.5694,
+    -8.1014,
+    54.6575
+   ],
+   "name": "Li_08_2",
+   "year": 2008,
+   "survey": "Li_08"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/Li_08/BY_LiDAR_2008_GalwayBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 23047479,
+   "sha256": "3a6831bdc7ba67ba439d47d038ff481fec262726e1e82e04e253f2c528f32ea1",
+   "member": "Li_08_3.tif",
+   "bbox": [
+    -9.8176,
+    53.0499,
+    -8.9191,
+    53.2773
+   ],
+   "name": "Li_08_3",
+   "year": 2008,
+   "survey": "Li_08"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/Li_08/BY_LiDAR_2008_GreatmansBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4145542,
+   "sha256": "d375aecbf0c58a2a941c9bef0c3c68358934c822bdf2c2bfe290346a242b71dc",
+   "member": "Li_08_4.tif",
+   "bbox": [
+    -9.663,
+    53.2259,
+    -9.5272,
+    53.3175
+   ],
+   "name": "Li_08_4",
+   "year": 2008,
+   "survey": "Li_08"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/Li_08/BY_LiDAR_2008_LoughFoyle_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 13084421,
+   "sha256": "2a413e45a68e19bbaa8b1498c3e4e000cfedb487e9a1f95502d7d91a12779cf6",
+   "member": "Li_08_5.tif",
+   "bbox": [
+    -7.2496,
+    55.0723,
+    -6.8911,
+    55.2388
+   ],
+   "name": "Li_08_5",
+   "year": 2008,
+   "survey": "Li_08"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/Li_08/BY_LiDAR_2008_SligoBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 9080356,
+   "sha256": "b28b8fe53978f4f383484daacaa61af806c802fb6279f9838131a290cdf212ae",
+   "member": "Li_08_6.tif",
+   "bbox": [
+    -8.6785,
+    54.2051,
+    -8.47,
+    54.3458
+   ],
+   "name": "Li_08_6",
+   "year": 2008,
+   "survey": "Li_08"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2008/Li_08/BY_LiDAR_2008_TraleeBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 21515871,
+   "sha256": "2cab96a6eaaba08cd0f631e388c7c29720d7ab1b4f7ddd29bca421283bd614a8",
+   "member": "Li_08_7.tif",
+   "bbox": [
+    -10.0797,
+    52.2242,
+    -9.7227,
+    52.3613
+   ],
+   "name": "Li_08_7",
+   "year": 2008,
+   "survey": "Li_08"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2007/CE07_01/BY_CE07_01_Kerry_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 108659,
+   "sha256": "fb992541d4b4126db320aaee7cbae4d57eee07abb87654cb770afa09892c837f",
+   "member": "CE07_01_1.tif",
+   "bbox": [
+    -10.7547,
+    52.0112,
+    -10.6726,
+    52.1064
+   ],
+   "name": "CE07_01_1",
+   "year": 2007,
+   "survey": "CE07_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2007/CE07_02/BY_CE07_02_Kerry_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1494808,
+   "sha256": "c3d4000e3299d5e8bae6c32f22aa109d2e3cf5add6aa6ac16b0536b689d80000",
+   "member": "CE07_02_1.tif",
+   "bbox": [
+    -10.6435,
+    52.1127,
+    -10.1626,
+    52.3454
+   ],
+   "name": "CE07_02_1",
+   "year": 2007,
+   "survey": "CE07_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2007/CV07_01/BY_CV07_01_GalwayBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 43649335,
+   "sha256": "4b2711a97775d54ddaecb078b21d250200e19bafd575dbbf7d812ceb8b0bcfce",
+   "member": "CV07_01_1.tif",
+   "bbox": [
+    -9.8562,
+    53.0087,
+    -9.1409,
+    53.236
+   ],
+   "name": "CV07_01_1",
+   "year": 2007,
+   "survey": "CV07_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2007/CV07_01_OE/BY_CV07_01_EagleIsland_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 420329,
+   "sha256": "0d2599265406a47b7a080fc67a1f242b54bfdfcdecb46deed683e344f3d0f47b",
+   "member": "CV07_01_Ocean_Energy_1.tif",
+   "bbox": [
+    -10.1547,
+    54.2175,
+    -10.0748,
+    54.3032
+   ],
+   "name": "CV07_01_Ocean_Energy_1",
+   "year": 2007,
+   "survey": "CV07_01_Ocean_Energy"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2007/CV07_02/BY_CV07_02_CelticSea_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 45679158,
+   "sha256": "0166b2198293c3c78ada92d43cf9cba5375224e3e5e8e5716529d73fd4f1dd06",
+   "member": "CV07_02_1.tif",
+   "bbox": [
+    -7.5855,
+    51.9023,
+    -6.6741,
+    52.1681
+   ],
+   "name": "CV07_02_1",
+   "year": 2007,
+   "survey": "CV07_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2007/IMAR07_01/BY_IMAR07_01_GalwayBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 8363061,
+   "sha256": "fac41ee64398b4cd7660a03359f74213818623152ee6b0df6143631aa9bd0984",
+   "member": "IMAR07_1.tif",
+   "bbox": [
+    -9.5322,
+    53.0083,
+    -9.0067,
+    53.2595
+   ],
+   "name": "IMAR07_1",
+   "year": 2007,
+   "survey": "IMAR07"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2007/IMAR07_02/BY_IMAR07_02_Clare_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 127975,
+   "sha256": "891d41c4f5d07d6464151ad7db8455479edbba3975924667c4328a7c0d287a39",
+   "member": "IMAR07_Ocean_Energy_1.tif",
+   "bbox": [
+    -9.7638,
+    52.6383,
+    -9.7368,
+    52.6521
+   ],
+   "name": "IMAR07_Ocean_Energy_1",
+   "year": 2007,
+   "survey": "IMAR07_Ocean_Energy"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2006/CE06_01/BY_CE06_01_Kerry_5m_WGS84_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1961153,
+   "sha256": "884108869f23353b173401ad18983c42c3d0e559f47c7f0f250b88e39b30b6ba",
+   "member": "CE06_01_1.tif",
+   "bbox": [
+    -10.1153,
+    51.3692,
+    -9.6811,
+    51.6355
+   ],
+   "name": "CE06_01_1",
+   "year": 2006,
+   "survey": "CE06_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2006/IMAR06_01/BY_IMAR06_01_BantryBay_5m_WGS84_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 4005206,
+   "sha256": "44997954b75caf9fa3e3b85df5ec5f04969d184ff1eaf0bb5cece4a2765a79dd",
+   "member": "IMAR06_01_1.tif",
+   "bbox": [
+    -9.9258,
+    51.6209,
+    -9.5078,
+    51.6923
+   ],
+   "name": "IMAR06_01_1",
+   "year": 2006,
+   "survey": "IMAR06_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2006/Li_06/BY_LiDAR_2006_GalwayBay_5m_WGS84_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 25201012,
+   "sha256": "99072130a13bf60387eed4851f90cc5313e39745e887908d7d10aa8e55ef4170",
+   "member": "Li_06_1.tif",
+   "bbox": [
+    -9.2699,
+    53.1137,
+    -8.8797,
+    53.2507
+   ],
+   "name": "Li_06_1",
+   "year": 2006,
+   "survey": "Li_06"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2005/CE05_01/BY_CE05_01_Donegal_10m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 6425329,
+   "sha256": "bd961e419144cd23fb65719e70b4fd4e24a61c691e760c5ed5cb7c1e22f19bdf",
+   "member": "CE05_01_1.tif",
+   "bbox": [
+    -8.4192,
+    55.233,
+    -6.934,
+    55.4321
+   ],
+   "name": "CE05_01_1",
+   "year": 2005,
+   "survey": "CE05_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2005/CE05_03/BY_CE05_03_Donegal_10m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2394837,
+   "sha256": "73ce2ef5604d14803c652bc324ce1e6c7b4cad22ac7de6e3ab3c9bce0240a1f0",
+   "member": "CE05_03_1.tif",
+   "bbox": [
+    -8.7612,
+    54.7373,
+    -7.7128,
+    55.3122
+   ],
+   "name": "CE05_03_1",
+   "year": 2005,
+   "survey": "CE05_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2005/CE05_04/BY_CE05_04_NorthAtlanticOcean_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 306025,
+   "sha256": "b644fd3335b5c5e51b0e84a75163e57db0ec868e67aac4c260aa054fabf605c7",
+   "member": "CE05_04_1.tif",
+   "bbox": [
+    -10.6754,
+    51.7525,
+    -10.4998,
+    52.0007
+   ],
+   "name": "CE05_04_1",
+   "year": 2005,
+   "survey": "CE05_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2005/CV05_01/BY_CV05_01_KillalaBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 8596034,
+   "sha256": "e89ca2a59feb3ce01478c5f176d3fd7a73f2876ed1b532e40fcbb6d85483792b",
+   "member": "CV05_01_1.tif",
+   "bbox": [
+    -9.3071,
+    54.2453,
+    -8.9522,
+    54.3351
+   ],
+   "name": "CV05_01_1",
+   "year": 2005,
+   "survey": "CV05_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2005/CV05_02/BY_CV05_02_CorkHarbour_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 1122790,
+   "sha256": "1e2902c0cc06752531cf023db0e7cf9dd22ff4af7189d2edacf94ff3545edaa0",
+   "member": "CV05_02_1.tif",
+   "bbox": [
+    -8.4626,
+    51.7413,
+    -8.2561,
+    51.9031
+   ],
+   "name": "CV05_02_1",
+   "year": 2005,
+   "survey": "CV05_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2005/Li_05/BY_LiDAR_2005_MulroyBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 3826055,
+   "sha256": "776a861d02e11b2b16236b96c260fbf82d59db76b5f57e95d6c7333a017e8696",
+   "member": "Li_05_1.tif",
+   "bbox": [
+    -7.8264,
+    55.1581,
+    -7.6916,
+    55.2723
+   ],
+   "name": "Li_05_1",
+   "year": 2005,
+   "survey": "Li_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2004/CE04_01/BY_CE04_01_KerryHead_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 8782366,
+   "sha256": "675b0f64aec0b14be68251e19c38226464c322812df5e163b6f2cd69e754094f",
+   "member": "CE04_01_1.tif",
+   "bbox": [
+    -10.2043,
+    52.4037,
+    -9.9547,
+    52.4871
+   ],
+   "name": "CE04_01_1",
+   "year": 2004,
+   "survey": "CE04_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2004/CE04_02/BY_CE04_02_Donegal_10m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 3684058,
+   "sha256": "d4fccf55cff17c9cbf339a30fe88583b87a8392fc46711d634cb059ba780cc7e",
+   "member": "CE04_02_1.tif",
+   "bbox": [
+    -7.3496,
+    55.4111,
+    -6.8307,
+    55.6451
+   ],
+   "name": "CE04_02_1",
+   "year": 2004,
+   "survey": "CE04_02"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2004/CE04_03/BY_CE04_03_Donegal_10m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 207777,
+   "sha256": "56c5fbe83787993a4a649e89d5eea67eb48a958d8b7e98d700d6fe9942f6e4b0",
+   "member": "CE04_03_1.tif",
+   "bbox": [
+    -7.3256,
+    55.4461,
+    -7.0851,
+    55.4686
+   ],
+   "name": "CE04_03_1",
+   "year": 2004,
+   "survey": "CE04_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2004/CE04_04/BY_CE04_04_Donegal_10m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 2745783,
+   "sha256": "76b627316299431311ed4acb3b4b87633881b4c67838e824896c638db9e94803",
+   "member": "CE04_04_1.tif",
+   "bbox": [
+    -7.5686,
+    55.2614,
+    -6.8112,
+    55.4692
+   ],
+   "name": "CE04_04_1",
+   "year": 2004,
+   "survey": "CE04_04"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2004/CE04_05/BY_CE04_05_DonegalKerry_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 856066,
+   "sha256": "5f597e1182532674059ac348f4e8460194bdf6a38990542103ae983832d7418e",
+   "member": "CE04_05_1.tif",
+   "bbox": [
+    -10.6023,
+    51.5573,
+    -10.1732,
+    51.8719
+   ],
+   "name": "CE04_05_1",
+   "year": 2004,
+   "survey": "CE04_05"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2004/CV04_01/BY_CV04_01_Louth_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 41837324,
+   "sha256": "ea8fd9a355b5541c23b278038a8893782bb69f9041f3ea3b4a63c07f80c1a50c",
+   "member": "CV04_01_1.tif",
+   "bbox": [
+    -6.203,
+    53.3732,
+    -5.9401,
+    53.9992
+   ],
+   "name": "CV04_01_1",
+   "year": 2004,
+   "survey": "CV04_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2003/CV03_01/BY_CV03_01_Dublin_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 15408037,
+   "sha256": "64496c5ab180ee708489d1dba429bd2365bef0a11c897a2c2e6e246a73567365",
+   "member": "CV03_01_1.tif",
+   "bbox": [
+    -6.1515,
+    52.9973,
+    -5.9641,
+    53.4928
+   ],
+   "name": "CV03_01_1",
+   "year": 2003,
+   "survey": "CV03_01"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2003/Li_03/BY_LiDAR_2003_ClewBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 18375944,
+   "sha256": "e30d7fc9a14c7efc50475d4ea29fbf3e375370a50b81dfb4ce2699f1a1632c7c",
+   "member": "Li_03_1.tif",
+   "bbox": [
+    -9.96,
+    53.7544,
+    -9.5412,
+    53.9037
+   ],
+   "name": "Li_03_1",
+   "year": 2003,
+   "survey": "Li_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2003/Li_03/BY_LiDAR_2003_KillalaBay_5m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 5907796,
+   "sha256": "bb43636a23a498f912c0a376abba35170b97b43f137a3718b0ad83a25e59a8d6",
+   "member": "Li_03_2.tif",
+   "bbox": [
+    -9.2492,
+    54.1917,
+    -9.1157,
+    54.2964
+   ],
+   "name": "Li_03_2",
+   "year": 2003,
+   "survey": "Li_03"
+  },
+  {
+   "url": "https://gsi.geodata.gov.ie/downloads/Marine/Data/Downloads/2002/CV02_01/BY_CV02_01_Donegal_5m_10m_U29N_LAT_TIFF_Inshore_Ireland.zip",
+   "bytes": 8711185,
+   "sha256": "7092b0b3bc73c169724b5d3d7206e87f93be24f30236c3e249916318a95bf6e8",
+   "member": "CV02_01_1.tif",
+   "bbox": [
+    -9.2445,
+    54.2898,
+    -8.4045,
+    54.7462
+   ],
+   "name": "CV02_01_1",
+   "year": 2002,
+   "survey": "CV02_01"
+  }
+ ]
+}

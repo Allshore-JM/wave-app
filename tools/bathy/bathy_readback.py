@@ -125,8 +125,9 @@ COVER_WARN = 0.5         # a sheet whose low ground comes out as water less ofte
 
 def sheet_cover(out, index, reg, src, files, rnd):
     """[(sheet, low pixels tried, share drawn as water)] for each sheet of a sheet source: random source pixels (a
-    1/16 read) at or below the region's high-tide line, looked up in the built finest-zoom tiles. Ground below the
-    line that is not joined to the sea is rightly land, so a low share is a pointer to look, not a failure; a sheet
+    1/16 read) at or below the region's high-tide line and no deeper than the source's deep cap, looked up in the built
+    finest-zoom tiles. Ground below the line that is not joined to the sea is rightly land (the Adour's valley, the
+    Landes lakes, the Oleron marshes), so a low share is a pointer to look, not a failure; a sheet
     with low ground and almost no water drawn is the case the depth read-back cannot see (water dropped)."""
     import rasterio
     from rasterio.enums import Resampling
@@ -157,7 +158,10 @@ def sheet_cover(out, index, reg, src, files, rnd):
         mh = (grid_at(reg["mhhw_path"], list(zip(lon, lat))) if isinstance(reg.get("mhhw"), str)
               else np.full(v.shape, float(reg["mhhw"])))
         inside = (lon >= reg["box"][0]) & (lon <= reg["box"][2]) & (lat >= reg["box"][1]) & (lat <= reg["box"][3])
-        low = np.flatnonzero((v <= mh) & inside)
+        # water deeper than the source's deep cap is drawn only to a coarser zoom (Litto3D: below 30 m, to zoom 15):
+        # it has no finest-zoom tile to look in (G82: Ouessant and Molene's 50-100 m sea read as "0 % drawn")
+        shallow = v >= -float(src["deep"][0]) if src.get("deep") else np.ones(v.shape, bool)
+        low = np.flatnonzero((v <= mh) & inside & shallow)
         if not low.size:
             res.append((os.path.basename(path), 0, None))
             continue

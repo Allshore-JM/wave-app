@@ -2849,7 +2849,17 @@ agency's chart datum, said in the window.
   Islands' tables in their own UTC+12:45 clock), Queensland MSQ (76; 10-min curve + highs/lows through the data
   portal's DataStore API; a year missing from the snapshot is looked up at run time, kept a day), Ireland Marine Institute (38;
   5-min curve thinned to 30 min, the MI's local LAT), Norway Kartverket (33; chart datum = LAT), Hong Kong Observatory
-  (13; Chi Ma Wan and Lok On Pai left out: closed gauges). A station is fetched in the visitor's request at most once
+  (13; Chi Ma Wan and Lok On Pai left out: closed gauges), Taiwan CWA (266, plan section 113 B; F-A0021-001, one month
+  of highs/lows from today Taipei time: half-cosine curve; `AboveChartDatum` = lowest low water; townships, harbours,
+  beaches, fishing and dive spots and 13 more coastal places; names: townships by their county's English name, other
+  places by type, own name and the nearest township's county ("Harbour (永安), Taoyuan City"); places are named by
+  their proper names, never as surf spots (owner, 2026-11-27): CWA's surf list reads "Coast (...)", and a surf word left
+  in a name stops the build; places under 50 m apart: the more official one; where CWA's chart-datum heights are not
+  one offset from its MSL heights (3 places), MSL + the median offset; `CWA_TIDES=0` turns the tides off alone; at most
+  2,000 requests a UTC day; each place's earlier highs and lows are kept 3 days, so a window that starts before CWA's
+  month (Taipei midnight) is filled after the first fetch; live through the REST API with `CWA_API_KEY`, one request a place per UTC day,
+  the key only in the URL and never in an error; without the key the places are not listed; the station list is
+  built without a key from the daily file on CWA's public storage). A station is fetched in the visitor's request at most once
   per UTC day (`tide_global.GlobalTideService`): a failure is remembered a minute (the page retries), a second visitor
   waits for the first (the answer is cached before it is woken), each agency has a request budget
   (`TIDE_AGENCY_PER_MIN`, spent only after the shared build cap is held) and the far-feed time limits. Not used: SHOM, Puertos del Estado, Instituto Hidrografico, BSH, BOM / WA DoT (paid or not
@@ -2863,8 +2873,25 @@ agency's chart datum, said in the window.
   login; their FTP has no TLS, so it is not used) one constituent file at a time (`fes_points.py --add-file`, then deleted: one global grid on
   disk). The grids are the EXTRAPOLATED ones (values over land too), so "ocean" and "land" come from AVISO+'s
   `mask_fes2022B.nc` (1 MB, downloaded first; only 0 = native ocean is ocean; `--mask` is required to make
-  constants), and the job stops without publishing or caching when fewer than 10% of the points get a model tide
-  (run 45958228397 read the grids without the mask and kept ~none); a cache that cannot be decrypted (a changed AVISO_PASS) is rebuilt (bump the cache key `fes-consts-v1` to drop
+  constants), and the job stops without publishing or caching when fewer than 5% of the forecast points (50% of the coast
+  points) get a model tide
+  (run 45958228397 read the grids without the mask and kept 2; run 46037126451 with it kept 452 of 3,958 = 11.4%).
+  Coast points (plan section 113 C): `tools/tides/build_coast_points.py` walks Natural Earth's 10 m coastline (public
+  domain, pinned commit + sha256, cached beside the script, not committed; "Coastline" features only) every 25 km below
+  66 degrees, 15 km clear of every tide station, into the committed `tools/tides/coast_points.json` (~16,950 points; ids
+  `model:c<lat><lon>` in 1/100 degree; zones by the nearest-zone rule, UTC south of 60 S) with each point's NAME, made
+  there once: "Off <GeoNames town>" for the point nearest a town within 15 km, else "<km> km <direction> of <town>"
+  (within 300 km), else its position; unique; proper place names, never surf spots (owner, 2026-11-27). The job adds
+  them to the forecast points: a coast point needs AVISO ocean within 6 km of itself (a lake, the Caspian or a lagoon
+  behind a barrier gets no tide from the sea beyond) and no land test (small islands), and one within 15 km of a forecast
+  point that got a model tide is left out. Each set is checked on its own (forecast >= 5%, coast >= 50% kept): a short
+  set is not published (its rows online are carried over) and the job fails after publishing the other set and caching
+  the constants (cached also when the job fails later: actions/cache restore + save; never when every set is short).
+  The cache key is `fes_points.py --cache-key` (the points' positions + `CONST_VERSION`: bump it when the way constants
+  are made changes; names and other code keep the cache). Only Live-Buoy-Update publishes (a run from any other branch
+  is a dry run). Upload: point files 8 at a time, the index (with a `set` column) last, then the point files that
+  neither the old nor the new index lists are deleted, 250 a request, R2's errors raise. The site's `FES_COAST=0` hides
+  the coast points (default on). Rebuild the coast points after the tide snapshots change. A cache that cannot be decrypted (a changed AVISO_PASS) is rebuilt (bump the cache key `fes-consts-v1` to drop
   it). The site reads the list at most hourly (5 min after a failed read; outside the tide lock;
   `/api/tides/stations` changes when it does) and a point's file when it opens; a model point's window works before any
   list request. Needs the secrets AVISO_USER / AVISO_PASS; until the first run there are no model points.
@@ -2882,10 +2909,10 @@ lakes' shores under wind are always drawn (owner, 2026-10-23: no row):
 | Row / layer | Key | Shows from | Source |
 |---|---|---|---|
 | Borders (country and state / province lines together) | `allshore.borders.v1` | country lines from map zoom 3, state lines from 5 (each line from its own Natural Earth zoom too) | Natural Earth admin-0 lines (disputed dashed) and admin-1 lines (dashed, fainter); public domain |
-| City names | `allshore.places.v1` | each place's own zoom (Natural Earth `min_zoom`; GeoNames towns 8 / 9 / 10 by size) | Natural Earth populated places + GeoNames `cities1000` (CC BY 4.0) |
+| Place names (City names until UI 1.33; country names since plan section 114, island names since 115) | `allshore.places.v1` | country names from the screen's widest view by land area (see below), all gone by zoom 7; island names from Natural Earth's label zoom to about 900 px across (never after 12); city names from each place's own zoom (Natural Earth `min_zoom`, never before 3.5; GeoNames towns 8 / 9 / 10 by size) | Natural Earth admin-0 countries and populated places (public domain) + GeoNames `cities1000` (CC BY 4.0) |
 | Lake outlines (always, no row) | - | tile zoom 4, under the wind overlay only | GSHHG lakes of 100 km² or more (see Model overlays) |
 
-`static_ui/places.js` (`window.AllshorePlaces.create(map, {base, storage, waitFor})`) draws the borders on 256-px canvas tiles in
+`static_ui/places.js` (`window.AllshorePlaces.create(map, {base, countriesUrl, islandsUrl, storage, waitFor})`) draws the borders on 256-px canvas tiles in
 the pane `placesLinePane` (z 340: above the particles, below the gridlines and the forecast points) as a light 1-px line
 over a dark halo, and the names as text spans in `placesLabelPane` (z 620: above the station icons, below the tooltips; a
 name takes no tap, so an icon under it stays clickable), each name centred on its place with no dot (a city is an area,
@@ -2897,7 +2924,7 @@ under 600 px wide), measured in the font they are drawn in (a browser's minimum 
 zooming and rebuilt after a move or when any of those obstacles opens, closes, moves or changes size. The line layer is
 on the map only while Borders is on, and a tile with no line keeps a 1x1 canvas. Nothing is fetched before the page's
 load event (+ 1.5 s) and the overlay's first picture and its coastline (both drawn, in, failed or given up; at most 120 s), so
-on a slow phone link the overlay's coastline is not starved; nor while both rows are off, or below zoom 3 (2 for
+on a slow phone link the overlay's coastline is not starved; nor while both rows are off, or below zoom 3 (1 for
 names). Every request asks for a low priority, and a download is given up only after 15 s with no byte arriving. The
 data comes from `static/places/v2/` beside the model frames (derived in the overlay's gated block), or from env
 `PLACES_BASE`: `index.json`, the world tier (`world-lines.bin`, `world-places.bin`, used to map zoom 7; only the file of
@@ -2911,6 +2938,33 @@ clipping and a "Coastline still loading" note, and clipped the moment the coastl
 beside the coastline and is given up only after 5 s with no byte (the owner's call after the G34 re-check; every frame
 since 2.22.4). A row turned on while the other row's file is still loading starts its own file at once (UI 1.25.4), with a full 15 s for its first byte (UI 1.25.5).
 Built and published by `tools/places/build_places.py` (coast-build workflow, `set: places`; `tools/places/README.md`).
+
+Country names (plan section 114, UI 1.33; G80 fix round UI 1.33.2) come from `static_ui/countries.json`, a committed UI asset
+served at `/ui/countries.json?v=<UI version>` and built by `tools/places/build_countries.py` from Natural Earth's admin-0
+countries at the pinned commit (`--check` re-derives it byte for byte). Each name starts a set number of zooms after the
+screen's widest view (the map's minimum zoom, rounded down to 0.1: 2.8 on a 1908-px laptop, about 1.6-1.9 on a phone) by
+land area: 1.5 million km² or more at once, 500,000 km² +1.0, 100,000 km² +1.8, 20,000 km² +2.5, smaller +3.2, and 32
+open-ocean island nations +1.5; never later than zoom 5.5. A name goes once the country is about 900 px across (at least
+1.5 zooms after it came, all gone by 7), fading over its last half zoom. Pale gold capitals, 13.5 / 12.5 / 12 / 11.5 /
+11 px by group; long names take common short forms (USA, DR Congo, UAE, "&" pairs). They are placed after the leading
+run of the largest cities (Natural Earth zoom 4.0 or lower), before the other cities, and a fading name after every city.
+The file is asked only below zoom 7 and only with the places bucket; a failed download is asked again by itself up to 3
+times a minute apart (never after a 404), and by any later zoom after the 60-s cooldown.
+
+Island names (plan section 115, UI 1.34) come from `static_ui/islands.json` (`/ui/islands.json?v=<UI version>`, built by
+`tools/places/build_islands.py` from Natural Earth's geography regions, classes Island and Island group; 409 names): the
+formal English name (Hawaiian ʻokina and kahakō: Oʻahu, Lānaʻi, Hawaiʻi), without the names that repeat a country and
+the ocean-wide regions, Kahoʻolawe added by hand. Each shows from Natural Earth's label zoom until the island (or the
+group's hull) is about 900 px across, at least 1.5 zooms, never after 12, fading over its last half zoom; white italic,
+groups in letter-spaced capitals, 12 px. An island name sits centred on its island's label point and is never moved
+(owner, 2026-11-28: "the Island name should center on the island and fade to city names at closer zooms"). It is
+placed as the country names are: after the largest cities, over the other towns while at full strength, behind every
+city once it fades, so the towns take over as the map closes in; no name is drawn over another. Where a marker sits
+under it (station, tide and wind icons; the forecast points' dots, which the page passes as `dots`), the name is left
+out, and an island name keeps clear of every national capital's name too, so the capitals show as before (G81); the
+names are laid out again whenever a marker comes or goes (the page rebuilds its markers just after a move;
+G81). Island names do not count toward the cap on labels per view, so a city loses only a place an island name
+actually covers. The file loads under the same rules as the country file, asked below zoom 12.
 
 ## A live buoy on a forecast point (plan section 52, UI asset 1.25.9)
 

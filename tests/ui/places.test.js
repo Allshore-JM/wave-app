@@ -319,7 +319,7 @@ function fakeMap(z, lat, lon, sx, sy) {
     getZoom() { return this.zoom; }, getSize: () => size,
     getPane: (n) => panes[n], createPane: (n) => (panes[n] = { style: {}, children: [], appendChild(c) { this.children.push(c); return c; } }), panes,
     hasLayer: (l) => layers.has(l), removeLayer: (l) => { layers.delete(l); }, _add: (l) => layers.add(l), layers,
-    on: (e, f) => { e.split(' ').forEach((n) => { (ev[n] = ev[n] || []).push(f); }); }, fire: (e) => (ev[e] || []).forEach((f) => f()),
+    on: (e, f) => { e.split(' ').forEach((n) => { (ev[n] = ev[n] || []).push(f); }); }, fire: (e, d) => (ev[e] || []).forEach((f) => f(d)),
     _wpx() { const n = 2 ** this.zoom; return { x: I.lonToX(this.center.lon) * n, y: I.latToY(this.center.lat) * n, n }; },
     latLngToContainerPoint(ll) { const c = this._wpx(); return { x: I.lonToX(ll[1]) * c.n - c.x + size.x / 2, y: I.latToY(ll[0]) * c.n - c.y + size.y / 2 }; },
     latLngToLayerPoint(ll) { const p = this.latLngToContainerPoint(ll); return { x: p.x - 100, y: p.y - 50 }; },
@@ -374,8 +374,7 @@ test('create(): its own panes (lines z 340, names z 620 above the station icons,
   map2b.zoom = 3; map2b.fire('zoomend'); await settle(); assert.deepEqual(f2b.asked, [BASE + '/index.json', BASE + '/world-lines.bin'], 'Borders alone: no places file (re-check R-2)');
   const map3 = fakeMap(1), f3 = fakeFetch(TIER0);
   P.create(map3, { base: BASE, L: fakeL(map3), document: fakeDoc(), storage: storage({ 'allshore.borders.v1': '0' }), fetch: f3, whenReady: (go) => go() });
-  await settle(); assert.equal(f3.asked.length, 0, 'places only: not at zoom 1');
-  map3.zoom = 2; map3.fire('zoomend'); await settle(); assert.deepEqual(f3.asked, [BASE + '/index.json', BASE + '/world-places.bin'], 'places from zoom 2, no lines file (re-check R-2)');
+  await settle(); assert.deepEqual(f3.asked, [BASE + '/index.json', BASE + '/world-places.bin'], 'names from zoom 1 (the country names start at world view: plan section 114), no lines file (re-check R-2)');
   // a storage that throws: on, and changes never throw
   const pl3 = P.create(fakeMap(6), { base: BASE, L: fakeL(fakeMap(6)), document: fakeDoc(), storage: { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } }, whenReady: () => {} });
   assert.equal(pl3.on('borders'), true); pl3.set('borders', false); assert.equal(pl3.on('borders'), false);
@@ -1199,4 +1198,565 @@ test('fix check F-2: a file added to a load runs under its abort and its stall t
     lf.chunk(); await settle(); lf.end(); await settle();
     assert.equal(await loading, st); assert.equal(st.ok('l') && st.ok('p'), true);
   }
+});
+
+// ---- the country names (plan section 114) ----
+const COUNTRIES = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'static_ui', 'countries.json'), 'utf8'));
+const CS = I.decodeCountries(COUNTRIES);
+const cnames = (c) => c.map((x) => x.name);
+const WORLD = [-180, -80, 180, 85];
+
+test('section 114: the countries file decodes (239 names, zooms, groups); damaged files are refused', () => {
+  assert.equal(CS.n, 239); assert.equal(CS.label[0], 'Russia'); assert.equal(CS.start[0], 0); assert.equal(CS.size[0], 0);
+  const usa = CS.label.indexOf('USA');
+  assert.ok(usa >= 0 && CS.start[usa] === 0 && CS.end[usa] > 45 && CS.end[usa] < 56 && Math.abs(CS.lat[usa] - 39.538) < 1e-9);
+  assert.ok(CS.label.includes('Central\nAfrican Rep.'), 'a long short form keeps its line break');
+  const bad = (mut) => { const d = JSON.parse(JSON.stringify(COUNTRIES)); mut(d); return () => I.decodeCountries(d); };
+  assert.throws(bad((d) => { d.format = 'x'; }), /countries-v1/);
+  assert.throws(bad((d) => { d.count = 5; }), /countries-v1/);
+  assert.throws(bad((d) => { d.countries[3] = ['X', 0, 0, 90, 60, 1]; }), /bad country/);    // more than 8 zooms after the widest view
+  assert.throws(bad((d) => { d.countries[3] = ['X', 0, 0, 20, 5, 1]; }), /bad country/);     // gone before zoom 1
+  assert.throws(bad((d) => { d.countries[3] = ['X', 95, 0, 20, 30, 1]; }), /bad country/);
+  assert.throws(bad((d) => { d.countries[3] = ['X', 0, 0, 20, 30, 5]; }), /bad country/);
+  assert.throws(bad((d) => { d.countries[3] = ['', 0, 0, 20, 30, 1]; }), /bad country/);
+  assert.throws(bad((d) => { d.countries[3] = ['X', 0, 0, 20.5, 30, 1]; }), /bad country/);
+  assert.throws(bad((d) => { d.countries[3] = ['X', 0, 0, 20, 251, 1]; }), /bad country/);   // an end past any zoom
+  assert.throws(() => I.decodeCountries(null), /countries-v1/);
+});
+
+test('section 114: which country names a zoom shows, counted from the screen\'s widest view: the largest there, Spain 1.0 closer, the islands 1.5, Japan 1.8; all gone by 7; the fade; world copies', () => {
+  const at = (world, z, box) => cnames(I.countryCandidates(CS, z, world, ...(box || WORLD), 0));
+  // a laptop (widest view 2.9; the owner's 1908 px gives 2.899, rounded down to 2.8 by the page) and a phone (about 1.6-1.9)
+  for (const world of [2.9, 1.85, 2.49]) {
+    const w = at(world, world);
+    assert.equal(w.length, 19, 'widest view ' + world + ': the 19 largest only');
+    for (const n of ['RUSSIA', 'CANADA', 'USA', 'CHINA', 'BRAZIL', 'AUSTRALIA']) assert.ok(w.includes(n), n);
+    assert.ok(!w.includes('SPAIN') && !w.includes('FIJI'));
+  }
+  assert.deepEqual(at(2.9, 2.85), [], 'nothing before the widest view');
+  assert.ok(!at(2.9, 3.89).includes('SPAIN') && at(2.9, 3.9).includes('SPAIN'), 'Spain 1.0 after the widest view');
+  assert.ok(!at(2.9, 4.39).includes('FIJI') && at(2.9, 4.4).includes('FIJI') && at(2.9, 4.4).includes('SAMOA') && at(2.9, 4.4).includes('MICRONESIA'), 'island nations 1.5 after');
+  assert.ok(!at(2.9, 4.69).includes('JAPAN') && at(2.9, 4.7).includes('JAPAN'), 'mid-size 1.8 after');
+  assert.ok(!at(2.9, 5.39).includes('PORTUGAL') && at(2.9, 5.4).includes('PORTUGAL'), 'small 2.5 after');
+  assert.ok(!at(2.2, 5.39).includes('LUXEMBOURG') && at(2.2, 5.4).includes('LUXEMBOURG'), 'smallest 3.2 after (widest 2.2: from 5.4)');
+  assert.ok(!at(2.9, 5.49).includes('LUXEMBOURG') && at(2.9, 5.5).includes('LUXEMBOURG'), '... but never after 5.5 (G80 A-1)');
+  assert.ok(at(2.9, 6).includes('SPAIN') && at(2.9, 6).includes('PORTUGAL'), 'zoom 6: Spain and Portugal still named');
+  assert.deepEqual(at(2.9, 7), [], 'zoom 7: every country name gone'); assert.ok(at(2.9, 6.9).length > 0);
+  // the fade: full until the last half zoom, then falling to 0
+  assert.equal(I.countryAlpha(0, 51, 4.6, 1.5), 1); assert.ok(Math.abs(I.countryAlpha(0, 51, 4.85, 1.5) - 0.5) < 1e-9); assert.equal(I.countryAlpha(0, 51, 5.1, 1.5), 0);
+  assert.equal(I.countryAlpha(0, 51, 1.49, 1.5), 0); assert.equal(I.countryAlpha(0, 51, 1.5, 1.5), 1);
+  // kept at least 1.5 zooms after it came: Russia (gone at 4.1 by size) stays to 4.4 on the laptop
+  assert.ok(Math.abs(I.countryAlpha(0, 41, 4.2, 2.9) - 0.4) < 1e-9); assert.equal(I.countryAlpha(0, 41, 4.4, 2.9), 0);
+  // ... never after zoom 7, and no group starts after 5.5 (G80 A-1): on a 3840-px screen (widest 3.9) the smallest show
+  assert.equal(I.countryAlpha(32, 70, 7.0, 4.0), 0); assert.equal(I.countryAlpha(32, 70, 6.5, 4.0), 1); assert.ok(I.countryAlpha(32, 70, 6.5, 2.9) > 0);
+  const rus = I.countryCandidates(CS, 3.85, 1.5, ...WORLD, 0).find((c) => c.name === 'RUSSIA');
+  assert.ok(Math.abs(rus.alpha - 0.5) < 1e-9 && rus.size === 0 && rus.country === true, 'Russia (gone at 4.1) half faded at 3.85');
+  // world copies: a view wider than the world names a country once per copy
+  const wide = I.countryCandidates(CS, 2, 1.5, -270, -80, 270, 85, 0).filter((c) => c.name === 'USA').map((c) => c.lon).sort((a, b) => a - b);
+  assert.deepEqual(wide, [-97.483, 262.517]);
+  assert.deepEqual(I.countryCandidates(null, 2, 1.5, ...WORLD, 0), []);
+});
+
+test('section 114: no city name before zoom 3.5 (each city still waits for its own zoom when later)', () => {
+  assert.equal(I.placeShown(17, 34), false); assert.equal(I.placeShown(17, 35), true);
+  assert.equal(I.placeShown(40, 39), false); assert.equal(I.placeShown(40, 40), true);
+  assert.equal(I.placeShown(80, 79), false); assert.equal(I.placeShown(80, 80), true);
+  const crop = I.decodePlaces(ab(fs.readFileSync(path.join(FIX, 'world-places-crop.bin'))));
+  assert.deepEqual(I.candidatesFor([crop], 34, 130, 30, 145, 40, 0), [], 'zoom 3.4: not even Tokyo');
+  assert.ok(I.candidatesFor([crop], 35, 130, 30, 145, 40, 0).some((c) => c.name === 'Tokyo'), 'zoom 3.5: Tokyo');
+});
+
+test('section 114: the thinning uses an item own height (a two-line country name)', () => {
+  const block = [{ left: 0, top: 112, right: 200, bottom: 130 }];
+  assert.equal(I.thin([{ x: 100, y: 100, w: 50 }], block, 10, null, 14).length, 1, 'one line clears the block');
+  assert.equal(I.thin([{ x: 100, y: 100, w: 50, h: 34 }], block, 10, null, 14).length, 0, 'two lines reach it');
+});
+
+const countryFetch = (extra) => fakeFetch({ ...TIER0, 'countries.json': { json: COUNTRIES }, ...(extra || {}) });
+const CURL = BASE + '/countries.json';
+
+test('section 114 create(): world view = country names only, Los Angeles joins at 3.5, the fade on the span, countries placed before cities; the file asked once at a low priority', async () => {
+  const { M, flush } = loadWithFrames();
+  const f = countryFetch(), seen = [];
+  const ff = (u, init) => { seen.push([u, init && init.priority]); return f(u, init); };
+  const map = fakeMap(2, 20, -100, 1440, 810);
+  map.getMinZoom = () => 1.5;                                          // the page's widest view (one world across)
+  const pl = M.create(map, { base: BASE, countriesUrl: CURL, L: fakeL(map), document: oahuDoc(), storage: storage(), fetch: ff, whenReady: (go) => go() });
+  await settle(); flush();
+  const spans = () => pl.labels.children.filter((s) => !s.hidden);
+  const shown = () => spans().map((s) => s.textContent);
+  assert.ok(shown().includes('USA') && shown().includes('CANADA'), shown().join());
+  assert.ok(!shown().includes('Tokyo') && !shown().includes('Los Angeles'), 'zoom 2: no city names');
+  const usa = spans().find((s) => s.textContent === 'USA');
+  assert.equal(usa.className, 'place-label place-country pc-0'); assert.equal(usa.style.opacity, '');
+  assert.deepEqual(seen.filter((x) => x[0] === CURL), [[CURL, 'low']], 'the countries file asked once, low priority');
+  map.center = { lat: 34, lon: -118 }; map.zoom = 3.4; map.fire('zoomend'); flush();
+  assert.ok(!shown().includes('Los Angeles'), 'zoom 3.4: no Los Angeles (its own zoom is 2.0)'); assert.ok(shown().includes('USA'));
+  map.zoom = 3.5; map.fire('zoomend'); flush();
+  assert.ok(shown().includes('Los Angeles'), 'zoom 3.5: Los Angeles');
+  const order = spans().map((s) => s.textContent);
+  assert.ok(order.indexOf('Los Angeles') >= 0 && order.indexOf('Los Angeles') < order.indexOf('USA'), 'a big city (zoom 2.0) placed before the country names (G80 A-2)');
+  map.center = { lat: 58, lon: 45 }; map.zoom = 3.85; map.fire('zoomend'); flush();
+  const rus = spans().find((s) => s.textContent === 'RUSSIA');
+  assert.equal(rus.style.opacity, '0.50', 'Russia half faded');
+  map.zoom = 4.2; map.fire('zoomend'); flush();
+  assert.ok(!shown().includes('RUSSIA'));
+  map.center = { lat: 40, lon: -4 }; map.zoom = 3; map.fire('zoomend'); flush();
+  assert.equal(spans().find((s) => s.textContent === 'SPAIN').className, 'place-label place-country pc-1', 'each name in its own font group');
+  assert.equal(seen.filter((x) => x[0] === CURL).length, 1, 'never asked again');
+  // a two-line name's box is two lines high
+  assert.equal(pl.countryBox('CENTRAL\nAFRICAN REP.', 1).h, 2 * Math.round(12.5 * 1.25));
+  // a pooled span used for a city again loses the country class and the opacity
+  map.center = { lat: 21.3, lon: -157.9 }; map.zoom = 6; map.fire('zoomend'); flush();
+  assert.ok(spans().length > 0 && spans().every((s) => s.className.indexOf('place-country') < 0 && s.style.opacity === ''), 'Hawaii at 6: cities only');
+});
+
+test('section 114 create(): the widest view is the map\'s minimum zoom (one world across without one): the same 19 largest on a 1908-px laptop and a phone', async () => {
+  const { M, flush } = loadWithFrames();
+  const run = async (z, sx, sy, minZoom) => {
+    const map = fakeMap(z, 20, 0, sx, sy);
+    if (minZoom !== undefined) map.getMinZoom = () => minZoom;
+    const pl = M.create(map, { base: BASE, countriesUrl: CURL, L: fakeL(map), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0' }), fetch: countryFetch(), whenReady: (go) => go() });
+    await settle(); flush();
+    return pl.labels.children.filter((s) => !s.hidden && /place-country/.test(s.className)).map((s) => s.textContent);
+  };
+  const laptop = await run(2.9, 1908, 906, 2.9);
+  assert.ok(laptop.includes('CHINA') && !laptop.includes('SPAIN') && !laptop.includes('FRANCE'), laptop.join());
+  assert.deepEqual(await run(2.9, 1908, 906), laptop, 'no minimum zoom: one world across (log2(1908 / 256) = 2.9)');
+  const phone = await run(1.85, 390, 720, 1.85);
+  assert.ok(phone.length > 0 && phone.every((n) => !['SPAIN', 'FRANCE', 'FIJI'].includes(n)), phone.join());
+  assert.ok((await run(3.9, 1908, 906, 2.9)).includes('SPAIN'), 'Spain 1.0 closer');
+  // the widest view rounded down to the 0.1 step: a phone at 1.82 has its island nations from 3.3 (not 3.32)
+  const isl = async (z) => { const m = fakeMap(z, -16, -172, 390, 720); m.getMinZoom = () => 1.82;
+    const p2 = M.create(m, { base: BASE, countriesUrl: CURL, L: fakeL(m), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0' }), fetch: countryFetch(), whenReady: (go) => go() });
+    await settle(); flush(); return p2.labels.children.filter((s) => !s.hidden).map((s) => s.textContent); };
+  assert.ok((await isl(3.3)).includes('FIJI') && !(await isl(3.2)).includes('FIJI'));
+});
+
+test('section 114 create(): the countries file failing keeps the city names; Places is credited with only the country names; Place names off asks for nothing and hides both', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });                         // the retry timer (G80 A-4)
+  const { M, flush } = loadWithFrames();
+  const f = fakeFetch({ ...TIER0 });                                   // no countries.json: a 404
+  const map = fakeMap(4, 21.3, -157.9), pl = M.create(map, { base: BASE, countriesUrl: CURL, L: fakeL(map), document: oahuDoc(), storage: storage(), fetch: f, whenReady: (go) => go() });
+  await settle(); flush();
+  assert.equal(pl.countries().status, 'failed');
+  assert.deepEqual(pl.labels.children.filter((s) => !s.hidden).map((s) => s.textContent), ['Honolulu'], 'the cities as before');
+  map.zoom = 4.5; map.fire('zoomend'); await settle();
+  assert.equal(f.asked.filter((u) => u === CURL).length, 1, 'not asked again inside the cooldown');
+  const map2 = fakeMap(2, 20, -100), f2 = countryFetch({ 'world-places.bin': undefined });
+  const pl2 = M.create(map2, { base: BASE, countriesUrl: CURL, L: fakeL(map2), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0' }), fetch: f2, whenReady: (go) => go() });
+  await settle(); flush();
+  assert.equal(pl2.countries().status, 'ok'); assert.ok(map2.credits.includes('+Places:'), map2.credits.join());
+  assert.ok(pl2.labels.children.some((s) => !s.hidden && s.textContent === 'USA'), 'country names without the city file');
+  const map3 = fakeMap(2, 20, -100), f3 = countryFetch();
+  const pl3 = M.create(map3, { base: BASE, countriesUrl: CURL, L: fakeL(map3), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0', 'allshore.places.v1': '0' }), fetch: f3, whenReady: (go) => go() });
+  await settle(); flush();
+  assert.deepEqual(f3.asked, []); assert.equal(pl3.labels.children.filter((s) => !s.hidden).length, 0);
+  pl3.set('places', true); await settle(); flush();
+  assert.ok(f3.asked.includes(CURL)); assert.ok(pl3.labels.children.some((s) => !s.hidden && s.textContent === 'USA'));
+  pl3.set('places', false); assert.equal(pl3.labels.hidden, true);
+  const map4 = fakeMap(3, 20, -100), f4 = countryFetch();
+  M.create(map4, { base: BASE, countriesUrl: CURL, L: fakeL(map4), document: oahuDoc(), storage: storage({ 'allshore.places.v1': '0' }), fetch: f4, whenReady: (go) => go() });
+  await settle();
+  assert.ok(f4.asked.includes(BASE + '/world-lines.bin') && !f4.asked.includes(CURL), 'Borders alone: no country names file');
+});
+
+// ---- G80 fix round (plan section 114) ----
+const spanTexts = (pl) => pl.labels.children.filter((s) => !s.hidden).map((s) => s.textContent);
+const placesAt = (cities) => encodePlaces(cities.map((c, i) => ({ rank: i, pop: 1000000 - i, flags: 0, ...c })));
+const SPAIN = [40.091, -3.465];
+
+test('G80 A-1: no group starts after zoom 5.5, so even the smallest names keep 1.5 zooms on a wide screen', () => {
+  assert.equal(I.COUNTRY_START_CAP10, 55);
+  for (const world of [3.3, 3.4, 3.8, 3.9, 4.5]) {                       // 2560, 2880, 3566, 3840 px and wider
+    assert.equal(I.countryAlpha(32, 70, 5.49, world), 0, 'not before 5.5 at ' + world);
+    assert.equal(I.countryAlpha(32, 70, 5.5, world), 1, 'from 5.5 at ' + world);
+    assert.equal(I.countryAlpha(32, 70, 6.5, world), 1); assert.ok(Math.abs(I.countryAlpha(32, 70, 6.75, world) - 0.5) < 1e-9);
+  }
+  assert.equal(I.countryAlpha(32, 70, 5.4, 2.8), 0, 'the laptop (widest 2.8): from 5.5 too (2.8 + 3.2 = 6.0 is past the cap)');
+  assert.equal(I.countryAlpha(32, 70, 5.5, 2.8), 1);
+  assert.equal(I.countryAlpha(25, 70, 5.0, 2.6), 0, 'below the cap a group keeps its own start: 2.6 + 2.5 = 5.1');
+  assert.equal(I.countryAlpha(25, 70, 5.1, 2.6), 1);
+  const at = (world, z) => cnames(I.countryCandidates(CS, z, world, ...WORLD, 0));
+  assert.ok(at(3.9, 5.5).includes('LUXEMBOURG') && at(3.9, 6.4).includes('LUXEMBOURG'), 'a 3840-px screen names Luxembourg');
+});
+
+test('G80 A-2 create(): the largest cities before the country names, the country names before the other cities, a fading name after every city', async () => {
+  const { M, flush } = loadWithFrames();
+  const run = async (city, z) => {
+    const map = fakeMap(z, SPAIN[0], SPAIN[1], 1908, 906); map.getMinZoom = () => 2.9;
+    const pl = M.create(map, { base: BASE, countriesUrl: CURL, L: fakeL(map), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0' }),
+      fetch: countryFetch({ 'world-places.bin': placesAt([{ lat: SPAIN[0], lon: SPAIN[1], ...city }]) }), whenReady: (go) => go() });
+    await settle(); flush();
+    return spanTexts(pl);
+  };
+  const big = await run({ mz10: 30, name: 'Madrid' }, 4.5);
+  assert.ok(big.includes('Madrid') && !big.includes('SPAIN'), 'a big city (zoom 3.0) beats the country name on it: ' + big.join());
+  const edge = await run({ mz10: 40, name: 'Edge' }, 4.5);
+  assert.ok(edge.includes('Edge') && !edge.includes('SPAIN'), 'zoom 4.0 is still a big city');
+  const small = await run({ mz10: 41, name: 'Smallton' }, 4.5);
+  assert.ok(small.includes('SPAIN') && !small.includes('Smallton'), 'a smaller city loses to the country name: ' + small.join());
+  const fading = await run({ mz10: 41, name: 'Smallton' }, 6.7);
+  assert.ok(fading.includes('Smallton') && !fading.includes('SPAIN'), 'a fading country name never hides a city: ' + fading.join());
+  const alone = await run({ mz10: 41, name: 'Faraway', lat: 60, lon: 100 }, 6.7);
+  assert.ok(alone.includes('SPAIN'), 'with nothing under it the fading name still shows');
+});
+
+test('G80 A-3 create(): a change of the minimum zoom (zoomlevelschange) lays the names out again', async () => {
+  const { M, flush } = loadWithFrames();
+  const map = fakeMap(3.9, SPAIN[0], SPAIN[1], 1908, 906); let mz = 2.9; map.getMinZoom = () => mz;
+  const pl = M.create(map, { base: BASE, countriesUrl: CURL, L: fakeL(map), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0' }), fetch: countryFetch(), whenReady: (go) => go() });
+  await settle(); flush();
+  assert.ok(spanTexts(pl).includes('SPAIN'), 'Spain from 3.9 (widest 2.9)');
+  mz = 3.0; map.fire('zoomlevelschange'); flush();
+  assert.ok(!spanTexts(pl).includes('SPAIN'), 'the widest view moved to 3.0: Spain from 4.0');
+});
+
+test('G80 A-4 create(): a failed countries file is asked again by itself after the cooldown, a pan never needed', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const { M, flush } = loadWithFrames();
+  let down = true;
+  const f = countryFetch(), asked = [];
+  const ff = (u, init) => { if (u === CURL) { asked.push(u); if (down) return Promise.resolve({ ok: false, status: 503 }); } return f(u, init); };
+  const map = fakeMap(3, 20, -100), pl = M.create(map, { base: BASE, countriesUrl: CURL, L: fakeL(map), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0' }), fetch: ff, whenReady: (go) => go() });
+  await settle(); flush();
+  assert.equal(pl.countries().status, 'failed'); assert.equal(asked.length, 1);
+  t.mock.timers.tick(59000); await settle();
+  assert.equal(asked.length, 1, 'not inside the cooldown');
+  down = false; t.mock.timers.tick(1000); await settle(); flush();
+  assert.equal(asked.length, 2, 'asked again by itself'); assert.equal(pl.countries().status, 'ok');
+  assert.ok(spanTexts(pl).includes('USA'));
+  // a file that keeps failing is asked by itself at most 3 more times; a 404 is not asked by itself at all
+  down = true;
+  const map2 = fakeMap(3, 20, -100), pl2 = M.create(map2, { base: BASE, countriesUrl: CURL, L: fakeL(map2), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0' }), fetch: ff, whenReady: (go) => go() });
+  await settle(); asked.length = 0;
+  for (let i = 0; i < 6; i++) { t.mock.timers.tick(60000); await settle(); }
+  assert.equal(asked.length, 3, 'three retries, then only a zoom asks'); assert.equal(pl2.countries().status, 'failed');
+  const f404 = fakeFetch({ ...TIER0 }), map3 = fakeMap(3, 20, -100);
+  const pl3 = M.create(map3, { base: BASE, countriesUrl: CURL, L: fakeL(map3), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0' }), fetch: f404, whenReady: (go) => go() });
+  await settle(); t.mock.timers.tick(300000); await settle();
+  assert.equal(f404.asked.filter((u) => u === CURL).length, 1, 'a 404 is not asked again by itself'); assert.equal(pl3.countries().status, 'failed');
+});
+
+test('G80 A-4 create(): the stall rule: no answer for STALL_MS gives the file up (the cities stay)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const { M, flush } = loadWithFrames();
+  const f = countryFetch();
+  const ff = (u, init) => (u === CURL ? new Promise((res, rej) => { init.signal.addEventListener('abort', () => rej(new Error('aborted'))); }) : f(u, init));
+  const map = fakeMap(3, 20, -100), pl = M.create(map, { base: BASE, countriesUrl: CURL, L: fakeL(map), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0' }), fetch: ff, whenReady: (go) => go() });
+  await settle(); flush();
+  assert.equal(pl.countries().status, 'loading');
+  t.mock.timers.tick(I.STALL_MS - 1); await settle();
+  assert.equal(pl.countries().status, 'loading', 'still waiting');
+  t.mock.timers.tick(1); await settle();
+  assert.equal(pl.countries().status, 'failed', 'given up after STALL_MS');
+});
+
+test('G80 A-7 create(): the streamed download a browser takes (a real Response body) decodes and draws; broken UTF-8 or an oversized body is refused', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { M, flush } = loadWithFrames();
+  const run = async (body) => {
+    const f = countryFetch(), ff = (u, init) => (u === CURL ? Promise.resolve(new Response(body)) : f(u, init));
+    const map = fakeMap(3, 20, -100), pl = M.create(map, { base: BASE, countriesUrl: CURL, L: fakeL(map), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0' }), fetch: ff, whenReady: (go) => go() });
+    await settle(); flush();
+    return pl;
+  };
+  const ok = await run(fs.readFileSync(path.join(__dirname, '..', '..', 'static_ui', 'countries.json')));
+  await settle(); flush();
+  assert.equal(ok.countries().status, 'ok', 'streamed'); assert.ok(spanTexts(ok).includes('USA') && spanTexts(ok).includes('MEXICO'), spanTexts(ok).join());
+  const txt = fs.readFileSync(path.join(__dirname, '..', '..', 'static_ui', 'countries.json'));
+  const broken = Buffer.from(txt); broken[broken.indexOf('Russia')] = 0xff;
+  assert.equal((await run(broken)).countries().status, 'failed', 'broken UTF-8');
+  assert.equal((await run(Buffer.alloc(I.MAX_COUNTRY_BYTES + 1, 32))).countries().status, 'failed', 'over the size cap');
+});
+
+test('G80 A-8: decodeCountries refuses non-number positions, blank or three-line labels', () => {
+  const bad = (rec) => () => { const d = JSON.parse(JSON.stringify(COUNTRIES)); d.countries[3] = rec; return I.decodeCountries(d); };
+  for (const rec of [['X', null, null, 0, 70, 0], ['X', true, false, 0, 70, 0], ['X', '45', 0, 0, 70, 0], ['X', [], 0, 0, 70, 0],
+    ['   ', 0, 0, 0, 70, 0], ['A\nB\nC', 0, 0, 0, 70, 0], ['A\n', 0, 0, 0, 70, 0]]) assert.throws(bad(rec), /bad country/, JSON.stringify(rec));
+  assert.doesNotThrow(bad(['A\nB', 0, 0, 0, 70, 0]), 'two lines are fine');
+});
+
+test('G80 A-11 create(): the countries file is not asked at a zoom where no country name can show (7 and closer); asked on zooming out', async () => {
+  const { M, flush } = loadWithFrames();
+  const f = countryFetch(), map = fakeMap(9, 21.3, -157.9);
+  M.create(map, { base: BASE, countriesUrl: CURL, L: fakeL(map), document: oahuDoc(), storage: storage({ 'allshore.borders.v1': '0' }), fetch: f, whenReady: (go) => go() });
+  await settle(); flush();
+  assert.ok(!f.asked.includes(CURL), 'zoom 9: not asked');
+  map.zoom = 7; map.fire('zoomend'); await settle();
+  assert.ok(!f.asked.includes(CURL), 'zoom 7: not asked');
+  map.zoom = 6.9; map.fire('zoomend'); await settle();
+  assert.equal(f.asked.filter((u) => u === CURL).length, 1, 'zoom 6.9: asked');
+});
+
+// ---- the island names (plan section 115) ----
+const ISLANDS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'static_ui', 'islands.json'), 'utf8'));
+const IS = I.decodeIslands(ISLANDS);
+const IURL = BASE + '/islands.json';
+const OAHU = [21.525, -158.006];
+const HAWAII_BOX = [-165, 18, -154, 25];             // (the group's label sits at its hull's centre, 23.4 N 162.3 W)
+const islandFetch = (extra) => fakeFetch({ ...TIER0, 'countries.json': { json: COUNTRIES }, 'islands.json': { json: ISLANDS }, ...(extra || {}) });
+const iopts = (map, f, st) => ({ base: BASE, countriesUrl: CURL, islandsUrl: IURL, L: fakeL(map), document: oahuDoc(), storage: st || storage({ 'allshore.borders.v1': '0' }), fetch: f, whenReady: (go) => go() });
+
+test('section 115: the islands file decodes (409 names, groups and islands, Hawaiian spellings); damaged files are refused', () => {
+  assert.equal(IS.n, 409);
+  const at = (label) => IS.label.indexOf(label);
+  for (const n of ['Oʻahu', 'Maui', 'Kauaʻi', 'Molokaʻi', 'Lānaʻi', 'Niʻihau', 'Kahoʻolawe', 'Hawaiʻi']) assert.ok(at(n) >= 0, n);
+  assert.equal(IS.kind[at('Oʻahu')], 1); assert.equal(IS.start[at('Oʻahu')], 53); assert.equal(IS.kind[at('Hawaiian Islands')], 0);
+  assert.ok(!IS.label.some((l) => /‘/.test(l)), 'the ʻokina, never a quote mark');
+  assert.ok(!IS.label.includes('Japan') && !IS.label.includes('Polynesia'), 'no country repeats, no ocean-wide regions');
+  const bad = (mut) => { const d = JSON.parse(JSON.stringify(ISLANDS)); mut(d); return () => I.decodeIslands(d); };
+  assert.throws(bad((d) => { d.format = 'countries-v1'; }), /islands-v1/);
+  assert.throws(bad((d) => { d.count = 3; }), /islands-v1/);
+  for (const rec of [['X', 0, 0, 5, 70, 1], ['X', 0, 0, 125, 130, 1], ['X', 0, 0, 40, 260, 1], ['X', 0, 0, 40, 70, 2], ['X', 0, 0, 40.5, 70, 1],
+    ['', 0, 0, 40, 70, 1], ['A\nB\nC', 0, 0, 40, 70, 1], ['X', '21', 0, 40, 70, 1], ['X', null, 0, 40, 70, 1], ['X', 95, 0, 40, 70, 1], ['X', 0, 0, 40, 70]]) {
+    assert.throws(bad((d) => { d.islands[3] = rec; }), /bad island/, JSON.stringify(rec));
+  }
+  assert.throws(() => I.decodeIslands(null), /islands-v1/);
+});
+
+test('section 115: an island name from its own label zoom until about 900 px across, at least 1.5 zooms, never after zoom 12; the fade; groups in capitals', () => {
+  const o = IS.label.indexOf('Oʻahu');
+  assert.equal(I.islandAlpha(IS.start[o], IS.end[o], 5.29), 0); assert.equal(I.islandAlpha(IS.start[o], IS.end[o], 5.3), 1);
+  assert.ok(IS.end[o] >= 110 && IS.end[o] <= 120, 'Oʻahu gone near zoom 11.7');
+  assert.ok(Math.abs(I.islandAlpha(53, 116, 11.35) - 0.5) < 1e-9); assert.equal(I.islandAlpha(53, 116, 11.6), 0);
+  assert.equal(I.islandAlpha(60, 200, 11.99) > 0, true); assert.equal(I.islandAlpha(60, 200, 12), 0, 'never after zoom 12');
+  assert.equal(I.islandAlpha(40, 45, 4.9), 1, 'kept at least 1.5 zooms (to 5.5, fading from 5.0)'); assert.ok(I.islandAlpha(40, 45, 5.4) > 0); assert.equal(I.islandAlpha(40, 45, 5.5), 0);
+  const at = (z, box) => I.islandCandidates(IS, z, ...(box || HAWAII_BOX), 0);
+  const n53 = at(5.3).map((c) => c.name);
+  assert.ok(n53.includes('Oʻahu') && n53.includes('Kauaʻi') && n53.includes('HAWAIIAN ISLANDS') && n53.includes('Hawaiʻi') && n53.includes('Maui'), n53.join());
+  assert.ok(!at(5.29).map((c) => c.name).includes('Oʻahu'));
+  assert.ok(at(5.4).map((c) => c.name).includes('Kahoʻolawe') && at(5.4).map((c) => c.name).includes('Lānaʻi'));
+  const g = at(5.3).find((c) => c.name === 'HAWAIIAN ISLANDS'), oa = at(5.3).find((c) => c.name === 'Oʻahu');
+  assert.equal(g.kind, 0); assert.equal(g.size, I.COUNTRY_PX.length); assert.equal(oa.kind, 1); assert.equal(oa.size, I.COUNTRY_PX.length + 1);
+  assert.equal(oa.island, true); assert.equal(oa.country, undefined);
+  assert.ok(!at(7.2).map((c) => c.name).includes('HAWAIIAN ISLANDS'), 'the group gone once its hull is a screen wide');
+  const wide = I.islandCandidates(IS, 5.4, -270, 18, 270, 23, 0).filter((c) => c.name === 'Oʻahu').map((c) => c.lon).sort((a, b) => a - b);
+  assert.equal(wide.length, 2, 'a world copy');
+  assert.deepEqual(I.islandCandidates(null, 5, ...HAWAII_BOX, 0), []);
+  assert.equal(I.nameClass(5), 'place-label place-island pi-0'); assert.equal(I.nameClass(6), 'place-label place-island pi-1'); assert.equal(I.nameClass(1), 'place-label place-country pc-1');
+  const nf = I.nameFonts();
+  assert.equal(nf.length, 7); assert.ok(/^italic 600 12px/.test(nf[5].f) && /^italic 600 12px/.test(nf[6].f));
+  assert.equal(nf[5].ls, 1.44); assert.equal(nf[6].ls, 0); assert.equal(nf[6].lh, 15);
+});
+
+test('section 115 create(): island names drawn white italic (classes pi-0 / pi-1), with the fade; the file asked once, low priority', async () => {
+  const { M, flush } = loadWithFrames();
+  const f = islandFetch(), seen = [];
+  const ff = (u, init) => { seen.push([u, init && init.priority]); return f(u, init); };
+  const map = fakeMap(5.4, 20.8, -157.5, 1440, 810), pl = M.create(map, iopts(map, ff));
+  await settle(); flush(); await settle(); flush();
+  const spans = () => pl.labels.children.filter((s) => !s.hidden);
+  const oa = spans().find((s) => s.textContent === 'Kauaʻi'), g = spans().find((s) => s.textContent === 'HAWAIIAN ISLANDS');   // (Oʻahu sits under Honolulu here)
+  assert.ok(oa && g, spans().map((s) => s.textContent).join());
+  assert.equal(oa.className, 'place-label place-island pi-1'); assert.equal(g.className, 'place-label place-island pi-0'); assert.equal(oa.style.opacity, '');
+  assert.deepEqual(seen.filter((x) => x[0] === IURL), [[IURL, 'low']]);
+  assert.equal(pl.islands().status, 'ok');
+  map.zoom = 6.9; map.fire('zoomend'); flush();
+  const gf = spans().find((s) => s.textContent === 'HAWAIIAN ISLANDS');
+  assert.ok(gf && gf.style.opacity !== '' && +gf.style.opacity < 1, 'the group fading near zoom 7');
+  map.zoom = 7.2; map.fire('zoomend'); flush();
+  assert.ok(!spans().some((s) => s.textContent === 'HAWAIIAN ISLANDS'));
+  assert.equal(seen.filter((x) => x[0] === IURL).length, 1, 'never asked again');
+});
+
+test('section 115 create(): an island name sits centred on its island, never moved (owner 2026-11-28: "center on the island and fade to city names at closer zooms"): a big city keeps its place, the island name wins over a town while at full strength and gives way to the towns as it fades', async () => {
+  const { M, flush } = loadWithFrames();
+  const run = async (z, city, cell) => {
+    const extra = { 'world-places.bin': placesAt([{ lat: OAHU[0], lon: OAHU[1], ...city }]) };
+    if (cell) {                                                         // the Oahu cell (zoom 8 and closer), listed with its length
+      const cb = placesAt([{ lat: OAHU[0], lon: OAHU[1], ...cell }]);
+      extra['c/20_-160.p.bin'] = cb;
+      extra['index.json'] = { json: { ...INDEX, tier1: { ...INDEX.tier1, cells: { ...INDEX.tier1.cells, '20_-160': [0, cb.byteLength] } } } };
+    }
+    const map = fakeMap(z, OAHU[0], OAHU[1], 1440, 810), pl = M.create(map, iopts(map, islandFetch(extra)));
+    for (let i = 0; i < 4; i++) { await settle(); flush(); }
+    const lp = map.latLngToLayerPoint(OAHU), sp = pl.labels.children.find((s) => !s.hidden && s.textContent === 'Oʻahu');
+    return { names: spanTexts(pl), oahu: sp ? [parseInt(sp.style.left, 10) - Math.round(lp.x), parseInt(sp.style.top, 10) - Math.round(lp.y)] : null };
+  };
+  const far = { mz10: 45, name: 'Far', lat: 30, lon: -140 };
+  let r = await run(6, { mz10: 30, name: 'Bigcity' });
+  assert.ok(r.names.includes('Bigcity') && !r.names.includes('Oʻahu'), 'zoom 6: a big city first; the island name is left out, not moved: ' + r.names.join());
+  for (const [z, city, cell] of [[7.9, { mz10: 45, name: 'Smallton' }], [9, far, { mz10: 80, name: 'Wahiawā', flags: 2 }]]) {
+    r = await run(z, city, cell);
+    const town = cell ? cell.name : city.name;
+    assert.ok(r.names.includes('Oʻahu') && !r.names.includes(town), 'zoom ' + z + ': Oʻahu (full strength) over the town: ' + r.names.join());
+    assert.deepEqual(r.oahu, [0, 0], 'zoom ' + z + ': centred on its point');
+  }
+  r = await run(11.4, far, { mz10: 80, name: 'Wahiawā', flags: 2 });
+  assert.ok(r.names.includes('Wahiawā') && !r.names.includes('Oʻahu'), 'zoom 11.4: Oʻahu fading: the town takes the place: ' + r.names.join());
+  r = await run(11.4, far, { mz10: 80, name: 'Far2', lat: 21.45, lon: -157.9, flags: 2 });
+  assert.ok(r.names.includes('Oʻahu') && r.names.includes('Far2'), 'nothing under it: the fading name still shows, centred');
+  assert.deepEqual(r.oahu, [0, 0]);
+});
+
+test('section 115: thin never moves a name: one whose place is taken, or that would run off the map, is left out', () => {
+  assert.equal(I.islandSpots, undefined, 'no spots any more');
+  const town = { x: 200, y: 200, w: 40 }, isl = () => ({ x: 200, y: 200, w: 40, h: 15, alts: [[0, -25]] });
+  let k = I.thin([town, isl()], [], 10, null, 14);
+  assert.equal(k.length, 1); assert.equal(k[0], town, 'taken: left out (an alts list is ignored)');
+  k = I.thin([isl(), town], [], 10, null, 14);
+  assert.equal(k.length, 1); assert.equal(k[0].h, 15); assert.equal(k[0].dx, undefined, 'kept at its own point');
+  assert.equal(I.thin([{ x: 5, y: 200, w: 40, h: 15 }], [], 10, { x: 400, y: 400 }, 14).length, 0, 'off the map at its point: left out');
+});
+
+test('section 115 create(): an island name never covers a country name; it is left out, not moved', async () => {
+  const { M, flush } = loadWithFrames();
+  // a country label put on Kauaʻi's point (no big city near): the island name must leave it the place
+  const ki = IS.label.indexOf('Kauaʻi'), KAUAI = [IS.lat[ki], IS.lon[ki]];
+  const c2 = JSON.parse(JSON.stringify(COUNTRIES)); c2.countries.push(['Testland', KAUAI[0], KAUAI[1], 0, 70, 0]); c2.count++;
+  const map = fakeMap(6, KAUAI[0], KAUAI[1], 1440, 810);
+  map.getMinZoom = () => 2.9;
+  const pl = M.create(map, iopts(map, islandFetch({ 'countries.json': { json: c2 } })));
+  for (let i = 0; i < 4; i++) { await settle(); flush(); }
+  const names = spanTexts(pl), sp = pl.labels.children.find((s) => !s.hidden && s.textContent === 'Kauaʻi'), lp = map.latLngToLayerPoint(KAUAI);
+  assert.ok(names.includes('TESTLAND'), names.join());
+  assert.ok(!sp, 'Kauaʻi left out under the country name');
+  assert.ok(names.includes('Oʻahu') || names.includes('Niʻihau') || names.includes('HAWAIIAN ISLANDS'), 'the other island names stay: ' + names.join() + ' ' + lp.x);
+});
+
+test('section 115 create(): the islands file is asked below zoom 12 only; failing keeps the country and city names; Place names off hides them and asks nothing; credited alone', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { M, flush } = loadWithFrames();
+  const f12 = islandFetch(), m12 = fakeMap(12.5, 21.3, -157.9);
+  M.create(m12, iopts(m12, f12)); await settle();
+  assert.ok(!f12.asked.includes(IURL), 'zoom 12.5: not asked');
+  m12.zoom = 11.9; m12.fire('zoomend'); await settle();
+  assert.equal(f12.asked.filter((u) => u === IURL).length, 1, 'zoom 11.9: asked');
+  assert.ok(!f12.asked.includes(CURL), 'the countries file still waits for zoom 7');
+  const f9 = islandFetch({ 'islands.json': undefined }), m9 = fakeMap(3, 20, -100), p9 = M.create(m9, iopts(m9, f9));
+  await settle(); flush();
+  assert.equal(p9.islands().status, 'failed'); assert.equal(p9.countries().status, 'ok');
+  assert.ok(spanTexts(p9).includes('USA'), 'the country names stay');
+  const off = islandFetch(), mo = fakeMap(5.4, 20.8, -157.5), po = M.create(mo, iopts(mo, off, storage({ 'allshore.borders.v1': '0', 'allshore.places.v1': '0' })));
+  await settle(); flush();
+  assert.deepEqual(off.asked, []); assert.equal(spanTexts(po).length, 0);
+  po.set('places', true); await settle(); flush(); await settle(); flush();
+  assert.ok(spanTexts(po).includes('Kauaʻi'), spanTexts(po).join());
+  po.set('places', false); assert.equal(po.labels.hidden, true);
+  const fa = islandFetch({ 'world-places.bin': undefined, 'countries.json': undefined }), ma = fakeMap(9, 21.5, -158), pa = M.create(ma, iopts(ma, fa));
+  await settle(); flush();
+  assert.equal(pa.islands().status, 'ok'); assert.ok(ma.credits.includes('+Places:'), 'credited with only the island names: ' + ma.credits.join());
+  assert.ok(spanTexts(pa).includes('Oʻahu'));
+});
+
+test('section 115 create(): the island fonts probed from the page (italic, letter spacing), the box two lines for a wrapped group', async () => {
+  const { M, flush } = loadWithFrames();
+  const map = fakeMap(5.4, 20.8, -157.5), pl = M.create(map, iopts(map, islandFetch()));
+  await settle(); flush();
+  assert.equal(pl.countryBox('ARKTICHESKIY\nINSTITUT ISLANDS', 5).h, 2 * 15);
+  assert.ok(pl.countryBox('HAWAIIAN ISLANDS', 5).w > pl.countryBox('Hawaiian Islands', 6).w, 'letter spacing widens a group');
+});
+
+test('section 115 create(): the island kinds\' fonts are probed from the page (.pi-0 / .pi-1: italic, size, letter spacing)', async () => {
+  const doc = {
+    defaultView: { getComputedStyle: (sp) => (/pi-0/.test(sp.className) ? { fontSize: '15px', fontFamily: 'Georgia', fontWeight: '600', fontStyle: 'italic', lineHeight: '19px', letterSpacing: '1.8px' }
+      : /pi-1/.test(sp.className) ? { fontSize: '14px', fontFamily: 'Georgia', fontWeight: '600', fontStyle: 'italic', lineHeight: '18px', letterSpacing: 'normal' }
+        : { fontSize: '11px', fontFamily: 'system-ui', fontWeight: '600', fontStyle: 'normal', lineHeight: '14px', letterSpacing: 'normal' }) },
+    createElement: (tag) => { const e = el(tag); e.removeChild = function (c) { this.children = this.children.filter((x) => x !== c); }; return e; }
+  };
+  const map = fakeMap(5.4, 20.8, -157.5), pl = P.create(map, { base: BASE, islandsUrl: IURL, L: fakeL(map), document: doc, storage: storage({ 'allshore.borders.v1': '0' }), fetch: islandFetch(), whenReady: (go) => go() });
+  await settle(); pl.update();
+  const c = pl.fontUsed().c;
+  assert.equal(c[5].f, 'italic 600 15px Georgia'); assert.equal(c[5].lh, 19); assert.equal(c[5].ls, 1.8);
+  assert.equal(c[6].f, 'italic 600 14px Georgia'); assert.equal(c[6].ls, 0);
+  assert.equal(pl.countryBox('A\nB', 6).h, 36, 'the probed line height');
+});
+
+test('section 115: thin: a soft item (an island name) keeps clear of the marks, which block no other item', () => {
+  const marks = [{ left: 196, top: 196, right: 204, bottom: 204 }];
+  let k = I.thin([{ x: 200, y: 200, w: 40, h: 15, soft: true }], [], 10, null, 14, marks);
+  assert.equal(k.length, 0, 'on a mark: left out');
+  assert.equal(I.thin([{ x: 200, y: 260, w: 40, h: 15, soft: true }], [], 10, null, 14, marks).length, 1, 'clear of the mark: kept');
+  k = I.thin([{ x: 200, y: 200, w: 40 }], [], 10, null, 14, marks);
+  assert.equal(k.length, 1, 'a city name is not blocked by a mark');
+  k = I.thin([{ x: 200, y: 200, w: 40 }, { x: 200, y: 260, w: 40, h: 15, soft: true }], [], 10, null, 14, marks);
+  assert.equal(k.length, 2, 'a mark blocks no other item, and filing one never blocks a later soft item');
+});
+
+test('section 115 create(): an island name keeps clear of the forecast dots (opts.dots) and the marker icons: left out where one sits under it', async () => {
+  const { M, flush } = loadWithFrames();
+  const ki = IS.label.indexOf('Kauaʻi'), KAUAI = [IS.lat[ki], IS.lon[ki]];
+  const run = async (extra, icon) => {
+    const map = fakeMap(7, KAUAI[0], KAUAI[1], 1440, 810);
+    if (icon) {
+      const base = map.getContainer.bind(map);
+      map.getContainer = () => { const c = base(), q = c.querySelectorAll;
+        c.querySelectorAll = (sel) => (sel === I.MARKER_SELECTOR ? [{ getBoundingClientRect: () => { const p = map.latLngToContainerPoint(KAUAI); return { left: 10 + p.x - 9, top: 20 + p.y - 9, right: 10 + p.x + 9, bottom: 20 + p.y + 9 }; } },
+          { getBoundingClientRect: () => ({ left: 0, top: 0, right: 900, bottom: 900 }) }] : q(sel)); return c; };   // (the second: too big to be a marker)
+    }
+    const pl = M.create(map, { ...iopts(map, islandFetch()), ...extra });
+    for (let i = 0; i < 3; i++) { await settle(); flush(); }
+    const sp = pl.labels.children.find((s) => !s.hidden && s.textContent === 'Kauaʻi'), lp = map.latLngToLayerPoint(KAUAI);
+    return sp ? [parseInt(sp.style.left, 10) - Math.round(lp.x), parseInt(sp.style.top, 10) - Math.round(lp.y)] : null;
+  };
+  assert.deepEqual(await run({}), [0, 0], 'nothing there: at its point');
+  assert.equal(await run({ dots: () => [{ lat: KAUAI[0], lng: KAUAI[1] }] }), null, 'a forecast dot on it: left out');
+  assert.deepEqual(await run({ dots: () => [{ lat: KAUAI[0] + 1, lng: KAUAI[1] }] }), [0, 0], 'a dot a degree away: kept');
+  assert.deepEqual(await run({ dots: () => { throw new Error('x'); } }), [0, 0], 'a failing dots() is ignored');
+  assert.equal(await run({}, true), null, 'a station icon on it: left out (an element larger than a marker is not one)');
+});
+
+// ---- G81 fixes (plan section 115) ----
+test('G81 A-1 create(): a marker or forecast dot coming or going lays the island names out again (the page rebuilds its markers after the names); a layer that is no point does not; nor while no island name is a candidate', async () => {
+  const { M, flush } = loadWithFrames();
+  const ki = IS.label.indexOf('Kauaʻi'), KAUAI = [IS.lat[ki], IS.lon[ki]];
+  let dots = [];
+  const map = fakeMap(7, KAUAI[0], KAUAI[1], 1440, 810), pl = M.create(map, { ...iopts(map, islandFetch()), dots: () => dots });
+  for (let i = 0; i < 3; i++) { await settle(); flush(); }
+  const has = () => spanTexts(pl).includes('Kauaʻi');
+  assert.ok(has(), spanTexts(pl).join());
+  dots = [{ lat: KAUAI[0], lng: KAUAI[1] }];                           // the page's markers arrive after the names
+  map.fire('layeradd', { layer: { getTileUrl() {} } }); flush();
+  assert.ok(has(), 'a layer with no position (a tile layer) relays nothing');
+  map.fire('layeradd', { layer: { getLatLng: () => ({ lat: KAUAI[0], lng: KAUAI[1] }) } }); flush();
+  assert.ok(!has(), 'a dot added under Kauaʻi: the name gives way');
+  dots = [];
+  map.fire('layerremove', { layer: { getLatLng: () => ({ lat: KAUAI[0], lng: KAUAI[1] }) } }); flush();
+  assert.ok(has(), 'the dot gone: the name back');
+});
+
+test('G81 A-1 create(): no relay for a marker while no island name is a candidate (zoom 13; Place names off)', async () => {
+  const q = [], M = load({ requestAnimationFrame: (fn) => { q.push(fn); return q.length; } }), flush = () => { while (q.length) q.shift()(); };
+  const ki = IS.label.indexOf('Kauaʻi'), pt = { layer: { getLatLng: () => ({ lat: IS.lat[ki], lng: IS.lon[ki] }) } };
+  const m13 = fakeMap(13, IS.lat[ki], IS.lon[ki], 1440, 810);
+  M.create(m13, iopts(m13, islandFetch()));
+  for (let i = 0; i < 3; i++) { await settle(); flush(); }
+  m13.fire('layeradd', pt);
+  assert.equal(q.length, 0, 'zoom 13: no frame asked');
+  const m7 = fakeMap(7, IS.lat[ki], IS.lon[ki], 1440, 810), p7 = M.create(m7, iopts(m7, islandFetch()));
+  for (let i = 0; i < 3; i++) { await settle(); flush(); }
+  m7.fire('layeradd', pt);
+  assert.equal(q.length, 1, 'zoom 7, Kauaʻi a candidate: a frame asked'); flush();
+  p7.set('places', false); flush();
+  m7.fire('layeradd', pt);
+  assert.equal(q.length, 0, 'Place names off: no frame asked');
+});
+
+test('G81 A-2: thin: island names (soft) do not count toward the label cap, so no city loses a place an island name does not cover', () => {
+  const s1 = { x: 100, y: 100, w: 40, h: 15, soft: true }, c1 = { x: 300, y: 100, w: 40 }, s2 = { x: 100, y: 300, w: 40, h: 15, soft: true }, c2 = { x: 300, y: 300, w: 40 }, c3 = { x: 500, y: 300, w: 40 };
+  assert.deepEqual(I.thin([s1, c1, s2, c2, c3], [], 2, null, 14), [s1, c1, s2, c2], 'two cities (the cap) and both island names');
+  assert.deepEqual(I.thin([c1, c2, c3], [], 2, null, 14), [c1, c2]);
+  assert.deepEqual(I.thin([c1, c2, c3, s1, s2], [], 2, null, 14), [c1, c2, s1, s2], 'island names after the cap is reached are still placed');
+});
+
+test('G81 A-8: decodeIslands refuses an island that ends before it starts', () => {
+  const d = JSON.parse(JSON.stringify(ISLANDS)); d.islands[3] = ['X', 0, 0, 60, 50, 1];
+  assert.throws(() => I.decodeIslands(d), /bad island/);
+  d.islands[3] = ['X', 0, 0, 60, 60, 1]; assert.doesNotThrow(() => I.decodeIslands(d));
+});
+
+test('G81 B-2 create(): an island name never takes a national capital\'s place (the capital named as on production); a town in the same spot still gives way', async () => {
+  const { M, flush } = loadWithFrames();
+  const run = async (city) => {
+    const map = fakeMap(7.9, OAHU[0], OAHU[1], 1440, 810), pl = M.create(map, iopts(map, islandFetch({ 'world-places.bin': placesAt([{ lat: OAHU[0], lon: OAHU[1], ...city }]) })));
+    for (let i = 0; i < 4; i++) { await settle(); flush(); }
+    return spanTexts(pl);
+  };
+  let n = await run({ mz10: 45, name: 'Capitalia', flags: 1 });
+  assert.ok(n.includes('Capitalia') && !n.includes('Oʻahu'), 'a capital keeps its place: ' + n.join());
+  n = await run({ mz10: 45, name: 'Smallton' });
+  assert.ok(!n.includes('Smallton') && n.includes('Oʻahu'), 'a town gives way: ' + n.join());
+  n = await run({ mz10: 45, name: 'Capitalia', flags: 1, lat: 21.1, lon: -157.0 });
+  assert.ok(n.includes('Capitalia') && n.includes('Oʻahu'), 'a capital elsewhere: both: ' + n.join());
 });

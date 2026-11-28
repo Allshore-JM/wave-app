@@ -90,3 +90,63 @@ The real build of 2026-10-23 (GeoNames file of 2026-10-23) had these sizes:
   182 KB).
 - **GeoNames:** 138,786 towns read, 24 " / " names left out, 6,406 Natural Earth places by id, 392 by name, 39 twins,
   131,949 kept, 5,120 left out by the cell cap.
+
+## Country names (`static_ui/countries.json`, plan section 114)
+
+`build_countries.py` builds the country names the map shows at wide zooms from Natural Earth's
+`ne_10m_admin_0_countries.geojson` (the same pinned commit; the file's sha256 is pinned in the script). The output is a
+small UI asset (about 9 KB) committed to the repository and served with the page's other `static_ui` files, not a
+bucket prefix: `static/places/v2` is unchanged.
+
+- **Name:** Natural Earth's `NAME`, or `NAME_EN` where `NAME` is abbreviated (Northern Cyprus, Eswatini, Saint Martin
+  and Saint Barthélemy by hand).
+  Long names take a common short form (owner, 2026-11-27): USA, DR Congo, UAE, Central African Rep., Bosnia & Herz.,
+  "and" pairs as "&", island groups as "Is.". A label still longer than 16 characters is cut onto two lines, never
+  right after a one-letter abbreviation ("S. Georgia &" / "S. Sandwich Is.").
+- **Shown from:** counted from the screen's widest view (the map's minimum zoom, one world across, rounded down to the
+  0.1 step: 2.8 on a 1908-px laptop, 2.4 on a 1440-px screen, about 1.6-1.9 on a phone), by land area on the sphere: 1.5 million km² and more
+  at the widest view, 500,000 one zoom closer, 100,000 1.8 closer, 20,000 2.5 closer, the rest 3.2 closer. 32 open-ocean
+  island nations (Fiji, Samoa, Tonga, French Polynesia ...) 1.5 closer. The file stores these offsets (x 10); the client
+  never starts a name after zoom 5.5 (G80, owner 2026-11-28), so a wide screen still sees the smallest.
+- **Gone from:** the zoom at which the country is about 900 px across (the square root of its area at its label
+  latitude), never after zoom 7. The client keeps a name at least 1.5 zooms after it came (still never after zoom 7).
+- **Left out:** leases and bases, the Cyprus buffer zone, uninhabited banks, reefs and ice, Antarctica, the U.S. Minor
+  Outlying Islands, the Australian Indian Ocean Territories, Clipperton, and Spratly Is. (Natural Earth's `NAME_EN`
+  calls it "Wake Island").
+
+```bash
+curl -sSfLo ne_10m_admin_0_countries.geojson \
+  https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_10m_admin_0_countries.geojson
+python tools/places/build_countries.py --ne ne_10m_admin_0_countries.geojson --out static_ui/countries.json
+python tools/places/build_countries.py --ne ne_10m_admin_0_countries.geojson --check static_ui/countries.json
+```
+
+`--check` with `--ne` also requires the committed file to equal a rebuild byte for byte. `tests/places/test_build_countries.py`
+pins the committed file's sha256, so a rebuild with new rules must update that pin.
+
+## Island names (`static_ui/islands.json`, plan section 115)
+
+`build_islands.py` builds the island and island-group names from Natural Earth's
+`ne_10m_geography_regions_polys.geojson` (classes Island and Island group; the same pinned commit, the file's sha256
+pinned in the script). Like the country names it is a small committed UI asset (about 18 KB), not a bucket prefix.
+
+- **Name:** the English name (`NAME_EN`, else `NAME`) in its formal spelling: Hawaiian names with the ʻokina (U+02BB)
+  and kahakō (Oʻahu, Lānaʻi, Hawaiʻi), Honshū, Galápagos Islands; Natural Earth's wrong or odd English names corrected
+  by hand (`NAME_FIXES`). Long labels wrap as the country names do.
+- **Left out:** a name that repeats a country label (`static_ui/countries.json`) or its alias (Cape Verde, Maldive
+  Islands, Bahama Islands), the ocean-wide regions (Polynesia, Melanesia, Micronesia, West Indies, Malay Archipelago,
+  British Isles, Arctic Archipelago) and four features that are not islands. Kahoʻolawe is added by hand.
+- **Group or island:** from the name (Islands, Archipelago, Group, Chain ...), not Natural Earth's class, which files
+  Maui and Tahiti as groups. Groups are drawn in letter-spaced capitals.
+- **Shown from:** Natural Earth's label zoom (`MIN_LABEL`, absolute). **Gone from:** the zoom at which the island (or the
+  group's hull) is about 900 px across, at least 1.5 zooms after it came, never after zoom 12.
+- **Label point:** the pole of inaccessibility of the largest polygon, so a crescent island's name sits on land.
+
+```bash
+curl -sSfLo ne_10m_geography_regions_polys.geojson   https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_10m_geography_regions_polys.geojson
+python tools/places/build_islands.py --ne ne_10m_geography_regions_polys.geojson --out static_ui/islands.json
+python tools/places/build_islands.py --ne ne_10m_geography_regions_polys.geojson --check static_ui/islands.json
+```
+
+`tests/places/test_build_islands.py` pins the committed file's sha256. Rebuild `islands.json` after `countries.json`
+changes (the duplicate rule reads it).

@@ -610,6 +610,11 @@ def test_tide_stations_on_the_page(client):
         "'<span class=\"lc-dot lc-tide\"></span>Tide stations<span class=\"lc-note\" data-tide-note aria-hidden=\"true\"></span>': tideLayer",
         "layersControl._update = function () { const r = lcUpdate.apply(this, arguments); paintTideNote(); paintWindNote(); paintAlertsNote(); paintLiveNote(); return r; };",
         "map.on('overlayadd overlayremove', function (e) { if (e.layer === tideLayer) rebuildTideMarkers(true); });",
+        # plan section 113 A (G78-7): the tide icons step off the dots, so every change of the dots asks for a tide rebuild
+        "map.on('overlayadd overlayremove', function (e) { if (e.layer === forecastLayer || e.layer === pointLayer || e.layer === liveBuoyLayer) requestTideRebuild(); });",
+        "source: 'map' } }));\n        });\n      });\n      if (typeof requestTideRebuild === 'function') requestTideRebuild();   // tide icons step off the dots (section 113 A)\n    }",
+        "source: 'map' } }));\n        });\n      });\n      if (typeof requestTideRebuild === 'function') requestTideRebuild();   // tide icons step off the points (section 113 A)\n    }",
+        "      liveTabStops();\n      if (typeof requestTideRebuild === 'function') requestTideRebuild();   // tide icons step off the dots (section 113 A)\n    }",
         "rebuildTideMarkers(true);\n        return;", "rebuildTideMarkers(false);\n      }, REFRESH_DEBOUNCE_MS);",
         "const TIDE_CREDIT = 'Tides: <a href=\"https://tidesandcurrents.noaa.gov/\" target=\"_blank\" rel=\"noopener\">NOAA CO-OPS</a>, national agencies, '",
         "'<a href=\"https://www.seanoe.org/data/00980/109129/\" target=\"_blank\" rel=\"noopener\">TICON-4 (DGFI-TUM)</a>, '",
@@ -921,7 +926,7 @@ def test_wind_stations_on_the_page(client):
         "const hit = windDotHit(drawn, e && e.originalEvent);", "if (hit) { pickDot(hit); return; }",
         "let windByKey = new Map();", "windByKey.forEach(function (d) { windLayer.removeLayer(d.marker); });",
         "if (old && old.state === state && old.lng === c.lng) { windByKey.delete(key); next.set(key, old); drawnNow.push(old); return; }",
-        "if (typeof tideTargets === 'function') tideTargets();", "const pad = shared ? 0 : Math.max(0, Math.min(10, Math.floor(c / 2 - p.h)));",
+        "if (typeof tideTargets === 'function') tideTargets();", "const pad = shared ? 0 : Math.max(0, Math.min(10, Math.floor(c / 2 - p.h), Math.floor(dotPad + 1e-6)));   // (1e-6: projection round-off)",
         "windView.load(station, { unit: getSelectedUnit(), zone: windZone(station), reading: windReading(station.id) });",
         ".leaflet-marker-icon.wind-marker { background: transparent; border: 0; cursor: pointer; pointer-events: none; }",
         ".wind-arrow path { fill: currentColor; stroke: #fff; stroke-width: 1.2; paint-order: stroke; pointer-events: auto; }",
@@ -1163,7 +1168,8 @@ def test_location_aids_on_the_page(client, monkeypatch):
     grid = body.index('id="gridlines"')
     rows = [body.index('id="%s" checked' % k) for k in ("borders", "places")]
     assert grid < rows[0] < rows[1] < body.index('</div>', rows[1])
-    assert '<span class="form-check-label">Borders</span>' in body and '<span class="form-check-label">City names</span>' in body
+    assert '<span class="form-check-label">Borders</span>' in body and '<span class="form-check-label">Place names</span>' in body
+    assert "City names" not in body                                          # one row for country and city names (plan section 114)
     assert 'id="states"' not in body and "Country borders" not in body and "State/province" not in body
     tag = body.index('<script src="/ui/places.js?v=%s"></script>' % A.UI_ASSET_VERSION)
     assert body.index('<script src="/ui/tools.js?v=') < tag < body.index("Cloudflare Web Analytics")
@@ -1181,6 +1187,15 @@ def test_location_aids_on_the_page(client, monkeypatch):
         "position: absolute; transform: translate(-50%, -50%); white-space: nowrap;",   # the name centred on its place
         "var ids = ['borders', 'places'], pl = null;",
         "try { st && st.removeItem('allshore.states.v1'); } catch (e) {}",
+        # plan section 114: the country names' file beside the module, and their CSS = the module's constants
+        "countriesUrl: '/ui/countries.json?v=%s'," % A.UI_ASSET_VERSION,
+        ".place-label.place-country { color: #f2c66d; letter-spacing: 0.12em; white-space: pre; text-align: center; }",
+        # plan section 115: the island names' file and CSS
+        "islandsUrl: '/ui/islands.json?v=%s'," % A.UI_ASSET_VERSION,
+        "dots: function () { var out = []; if (map.hasLayer(forecastLayer)) forecastLayer.eachLayer(function (l) { if (l.getLatLng) out.push(l.getLatLng()); }); return out; },",
+        ".place-label.place-island { color: #fff; font-style: italic; white-space: pre; text-align: center; }",
+        ".place-label.pi-0 { font-size: 12px; line-height: 15px; letter-spacing: 0.12em; }",
+        ".place-label.pi-1 { font-size: 12px; line-height: 15px; }",
     ):
         assert needle in body, needle
     # no dot before a name and no left-side variant (section 52): neither in the page's CSS nor in the module
@@ -1190,6 +1205,18 @@ def test_location_aids_on_the_page(client, monkeypatch):
     js = open(os.path.join(os.path.dirname(__file__), "..", "static_ui", "places.js"), encoding="utf-8").read()
     assert "LABEL_FONT = '600 11px system-ui, -apple-system, \"Segoe UI\", sans-serif'" in js
     assert "DOT_R" not in js and "LABEL_DX" not in js and "place-left" not in js
+    # plan section 114: each country group's CSS size and line height = the module's COUNTRY_PX x COUNTRY_LH, and the file is served
+    assert "COUNTRY_PX = [13.5, 12.5, 12, 11.5, 11]" in js and "COUNTRY_LS_EM = 0.12, COUNTRY_LH = 1.25" in js
+    for g, px in enumerate((13.5, 12.5, 12, 11.5, 11)):
+        assert ".place-label.pc-%d { font-size: %spx; line-height: %dpx; }" % (g, ("%g" % px), round(px * 1.25)) in body, g
+    r = client.get("/ui/countries.json?v=" + A.UI_ASSET_VERSION)
+    assert r.status_code == 200 and r.mimetype == "application/json" and r.get_json()["format"] == "countries-v1"
+    assert r.get_data() == open(os.path.join(os.path.dirname(__file__), "..", "static_ui", "countries.json"), "rb").read()
+    # plan section 115: the island kinds' CSS = the module's ISLAND_PX / ISLAND_LS_EM, and the file is served as committed
+    assert "ISLAND_PX = [12, 12], ISLAND_LS_EM = [0.12, 0]" in js
+    r = client.get("/ui/islands.json?v=" + A.UI_ASSET_VERSION)
+    assert r.status_code == 200 and r.mimetype == "application/json" and r.get_json()["format"] == "islands-v1"
+    assert r.get_data() == open(os.path.join(os.path.dirname(__file__), "..", "static_ui", "islands.json"), "rb").read()
     assert "createPane" not in body.split("<script src=\"/ui/places.js")[1].split("</script>", 2)[1]
     monkeypatch.setenv("PLACES_BASE", "https://example.test/places/v1/")
     body = client.get("/?station=51201").get_data(as_text=True)

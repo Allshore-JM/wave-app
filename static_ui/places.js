@@ -15,6 +15,19 @@
  * no dot; plan section 52), kept only where the whole text lies on the map (never shifted: a name that would run off an
  * edge is dropped) and it overlaps neither another label nor a map control, the overlay's sheet or a gridline label; at
  * most 120 labels (60 on a narrow map).
+ * Country names (plan section 114): from static_ui/countries.json (opts.countriesUrl), placed before the cities in the
+ * same thinning, pale gold capitals in five font groups (.place-country.pc-0 ... pc-4). Each shows from a number of zooms
+ * after the screen's widest view (the map's minimum zoom: one world across; by land area, so the widest view of any
+ * screen names only the largest countries) until the country is about a screen wide (all gone by zoom 7), fading over
+ * its last half zoom. City names start no earlier than zoom 3.5. One setting (the "Place names" row, key
+ * allshore.places.v1) shows or hides all the names.
+ * Island names (plan section 115): from static_ui/islands.json (opts.islandsUrl), white italic (island groups in
+ * letter-spaced capitals, .place-island.pi-0; single islands .pi-1), each from Natural Earth's own label zoom until the
+ * island is about a screen wide (never after zoom 12), fading as the country names do. An island name sits centred on
+ * its island's label point, never moved (owner, 2026-11-28: "the Island name should center on the island and fade to
+ * city names at closer zooms"). It is placed as the country names are: after the largest cities, over the other towns
+ * while at full strength, behind every city once it fades; no name is ever drawn over another. Where a marker (a
+ * station icon, a forecast point's dot from opts.dots) sits under it, the name is left out.
  * Nothing is fetched before the page has loaded and the overlay's first picture has settled (at most 30 s: on a slow
  * link the overlay's coastline comes first, G34 B-6), nor while every kind is off or the map is below the first wanted
  * zoom; every download asks for a low priority. A download is given up only after 15 s in which no byte arrived. The
@@ -36,7 +49,31 @@
   var LAT_MAX = 85.05112878;                         // Web Mercator's edge
   var KEYS = { borders: 'allshore.borders.v1', places: 'allshore.places.v1' };
   var KIND_ADMIN0 = 0, KIND_ADMIN1 = 1, KIND_DISPUTED = 2;
-  var BORDER_ZOOM = 3, STATE_ZOOM = 5, PLACES_ZOOM = 2;   // tile zoom from which each kind is drawn (owner, 2026-10-23)
+  var BORDER_ZOOM = 3, STATE_ZOOM = 5, PLACES_ZOOM = 1;   // tile zoom from which each kind is drawn (owner, 2026-10-23;
+                                                          // names from 1: the country names start at world view, plan section 114)
+  // Country names (plan section 114, owner 2026-11-27): static_ui/countries.json (tools/places/build_countries.py) gives
+  // each country's label, label point, how many zooms (x 10) after the screen's widest view it shows, the zoom (x 10) it
+  // has gone by, and its font group (.pc-0 ... .pc-4 in the page's CSS, sizes COUNTRY_PX). A name stays at least
+  // COUNTRY_MIN_SPAN10 after it came, never after COUNTRY_END_CAP10, and fades over the last COUNTRY_FADE10 before it
+  // goes. City names show no earlier than CITY_MIN_ZOOM10, so wide views name countries, closer ones cities.
+  var CITY_MIN_ZOOM10 = 35, COUNTRY_FADE10 = 5, COUNTRY_PX = [13.5, 12.5, 12, 11.5, 11], COUNTRY_LS_EM = 0.12, COUNTRY_LH = 1.25;
+  var COUNTRY_MIN_SPAN10 = 15, COUNTRY_END_CAP10 = 70;
+  // No group starts after COUNTRY_START_CAP10, so each keeps its COUNTRY_MIN_SPAN10 on any screen (G80 A-1, owner
+  // 2026-11-28: "start no later than 5.5"). The largest cities (Natural Earth zoom up to BIG_CITY_ZOOM10) are placed
+  // before the country names, and a fading country name after every city (G80 A-2, owner: "big cities first").
+  var COUNTRY_START_CAP10 = COUNTRY_END_CAP10 - COUNTRY_MIN_SPAN10, BIG_CITY_ZOOM10 = 40;
+  var MAX_COUNTRY_BYTES = 256 << 10, MAX_COUNTRIES = 1000;
+  // Island names (plan section 115, owner 2026-11-28): static_ui/islands.json (tools/places/build_islands.py) gives each
+  // island's label, label point, the zoom (x 10, absolute: Natural Earth's label zoom) it shows from, the zoom it has
+  // gone by, and its kind (0 a group: letter-spaced capitals, 1 an island). A name stays at least COUNTRY_MIN_SPAN10,
+  // never after ISLAND_END_CAP10, and fades as the country names do. An island name sits on its label point only, never
+  // moved (owner, 2026-11-28: "the Island name should center on the island and fade to city names at closer zooms"):
+  // it is placed as the country names are (after the largest cities, before the other cities while at full strength,
+  // after every city while it fades), so it is drawn over no other name, and it keeps clear of the map's markers.
+  // Their fonts follow the country groups in one list (NAME_PX: groups 0-4 countries, 5 island groups, 6 islands).
+  var ISLAND_PX = [12, 12], ISLAND_LS_EM = [0.12, 0], ISLAND_END_CAP10 = 120;
+  var MAX_ISLAND_BYTES = 256 << 10, MAX_ISLANDS = 2000;
+  var NAME_PX = COUNTRY_PX.concat(ISLAND_PX);
   var TIER0_MAX_ZOOM = 7;                            // tile zoom up to which the world files serve (tier 1 from 8)
   var LINES_MAGIC = 'LNS1', LINES_HEADER = 40, PLACES_MAGIC = 'PLC1', PLACES_HEADER = 36;
   var FLAG_CAPITAL = 1, FLAG_GEONAMES = 2;
@@ -59,11 +96,12 @@
   var LABEL_MAX = 120, LABEL_MAX_NARROW = 60, NARROW_PX = 600, VIEW_MARGIN_PX = 40, BUCKET = 32;
   var LABEL_PANE_Z = 620;                            // above the marker pane (600), below the tooltips (650)
   var BLOCKED_SELECTOR = '.leaflet-control, .settings-panel, .ov-sheet, .graticule-label, .tools-fan, .tools-label, .tools-ring-label';
+  var MARKER_SELECTOR = '.leaflet-marker-icon', MARKER_MAX_PX = 48, DOT_PX = 4;   // the markers the island names keep clear of
   var FLOAT_SELECTOR = '.fwin';                      // the floating windows (outside the map's container; the hidden ones skipped)
   var RELAY_CLASSES = ['ov-sheet', 'tools-fan', 'tools-label', 'tools-ring-label'];   // their coming and going lays the names out again
   var CHAR_PX = 6.2;                                 // the width estimate without a canvas
   var CREDIT_BORDERS = 'Borders: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener" title="Made with Natural Earth (public domain)">Natural Earth</a>';
-  var CREDIT_PLACES = 'Places: <a href="https://www.geonames.org/" target="_blank" rel="noopener" title="Town names from GeoNames (and Natural Earth), modified: filtered and ranked">GeoNames</a> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';
+  var CREDIT_PLACES = 'Places: <a href="https://www.geonames.org/" target="_blank" rel="noopener" title="Country and island names from Natural Earth; town names from GeoNames (and Natural Earth), modified: filtered and ranked">GeoNames</a> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';
 
   // ---- projection (zoom-0 world pixels, as Leaflet's EPSG:3857 at zoom 0) ----
   function lonToX(lon) { return (lon + 180) / 360 * TILE; }
@@ -502,7 +540,100 @@
 
   // ---- the labels ----
   // A place shows when the map zoom (x 10, whole) reaches its own: Natural Earth's min_zoom, GeoNames 8 / 9 / 10 by size.
-  function placeShown(mz10, zoom10) { return mz10 <= zoom10; }
+  // No city name before CITY_MIN_ZOOM10 (plan section 114: the wide views name countries).
+  function placeShown(mz10, zoom10) { return Math.max(mz10, CITY_MIN_ZOOM10) <= zoom10; }
+
+  // ---- the country names (plan section 114) ----
+  // The default font of each group (the page's .pc-* and .pi-* CSS must match: the widths are measured with it): the
+  // country groups 0-4, then the island groups (5) and islands (6), in italic.
+  function countryFonts() {
+    return COUNTRY_PX.map(function (px) {
+      return { f: '600 ' + px + 'px system-ui, -apple-system, "Segoe UI", sans-serif', lh: Math.round(px * COUNTRY_LH), ls: Math.round(px * COUNTRY_LS_EM * 100) / 100 };
+    });
+  }
+  function nameFonts() {
+    return countryFonts().concat(ISLAND_PX.map(function (px, k) {
+      return { f: 'italic 600 ' + px + 'px system-ui, -apple-system, "Segoe UI", sans-serif', lh: Math.round(px * COUNTRY_LH), ls: Math.round(px * ISLAND_LS_EM[k] * 100) / 100 };
+    }));
+  }
+  // a name group's span class (0-4 the country groups, 5-6 the island kinds)
+  function nameClass(g) { return g < COUNTRY_PX.length ? 'place-label place-country pc-' + g : 'place-label place-island pi-' + (g - COUNTRY_PX.length); }
+  // a label of one or two lines, none blank, at most 80 characters
+  function goodLabel(s) { return typeof s === 'string' && s.length <= 80 && s.split('\n').length <= 2 && !s.split('\n').some(function (x) { return !x.trim(); }); }
+  function whole(x, lo, hi) { return typeof x === 'number' && x >= lo && x <= hi && Math.floor(x) === x; }
+  // static_ui/countries.json -> {n, label [string], lat, lon (Float64Array, degrees), start (Uint8Array, zooms x 10 after
+  // the widest view), end (Uint8Array, zoom x 10), size (Uint8Array, 0-4)}. Throws on anything that does not add up (a
+  // damaged file never draws).
+  function decodeCountries(d) {
+    if (!d || d.format !== 'countries-v1' || !Array.isArray(d.countries) || d.count !== d.countries.length || d.countries.length > MAX_COUNTRIES) throw new Error('places: not a countries-v1 file');
+    var rows = d.countries, n = rows.length, out = { n: n, label: [], lat: new Float64Array(n), lon: new Float64Array(n), start: new Uint8Array(n), end: new Uint8Array(n), size: new Uint8Array(n) };
+    for (var k = 0; k < n; k++) {
+      var r = rows[k];
+      if (!Array.isArray(r) || r.length !== 6 || !goodLabel(r[0]) ||
+          typeof r[1] !== 'number' || typeof r[2] !== 'number' || !(r[1] >= -90 && r[1] <= 90) || !(r[2] >= -180 && r[2] <= 180) ||
+          !(r[3] >= 0 && r[3] <= 80 && r[4] >= 10 && r[4] <= 250 && Math.floor(r[3]) === r[3] && Math.floor(r[4]) === r[4]) || !(r[5] >= 0 && r[5] < COUNTRY_PX.length && Math.floor(r[5]) === r[5])) throw new Error('places: a bad country record');
+      out.label.push(r[0]); out.lat[k] = r[1]; out.lon[k] = r[2]; out.start[k] = r[3]; out.end[k] = r[4]; out.size[k] = r[5];
+    }
+    return out;
+  }
+  // A country's name at map zoom `zoom` on a screen whose widest view is zoom `world`: shown from `off10` (x 10) after
+  // the widest view (never later than COUNTRY_START_CAP10) until its end, kept at least COUNTRY_MIN_SPAN10, never after
+  // COUNTRY_END_CAP10; its opacity falls from 1 to 0 over the last COUNTRY_FADE10. -> 0 when not shown.
+  function countryAlpha(off10, end10, zoom, world) {
+    return nameAlpha(Math.min(world * 10 + off10, COUNTRY_START_CAP10), end10, zoom, COUNTRY_END_CAP10);
+  }
+  // A name shown from zoom start (x 10) to its end, kept at least COUNTRY_MIN_SPAN10, never after cap10, fading over the
+  // last COUNTRY_FADE10. -> its opacity, 0 when not shown.
+  function nameAlpha(start, end10, zoom, cap10) {
+    var z = zoom * 10, end = Math.min(cap10, Math.max(end10, start + COUNTRY_MIN_SPAN10));
+    if (z + 1e-6 < start || z >= end) return 0;
+    return Math.max(0, Math.min(1, (end - z) / COUNTRY_FADE10));
+  }
+  // An island's name at map zoom `zoom`: from Natural Earth's label zoom (absolute), never after ISLAND_END_CAP10.
+  function islandAlpha(start10, end10, zoom) { return nameAlpha(start10, end10, zoom, ISLAND_END_CAP10); }
+  // static_ui/islands.json -> {n, label, lat, lon, start (zoom x 10), end (zoom x 10), kind (0 group, 1 island)}. Throws
+  // on anything that does not add up.
+  function decodeIslands(d) {
+    if (!d || d.format !== 'islands-v1' || !Array.isArray(d.islands) || d.count !== d.islands.length || d.islands.length > MAX_ISLANDS) throw new Error('places: not an islands-v1 file');
+    var rows = d.islands, n = rows.length, out = { n: n, label: [], lat: new Float64Array(n), lon: new Float64Array(n), start: new Uint8Array(n), end: new Uint8Array(n), kind: new Uint8Array(n) };
+    for (var k = 0; k < n; k++) {
+      var r = rows[k];
+      if (!Array.isArray(r) || r.length !== 6 || !goodLabel(r[0]) || typeof r[1] !== 'number' || typeof r[2] !== 'number' ||
+          !(r[1] >= -90 && r[1] <= 90) || !(r[2] >= -180 && r[2] <= 180) || !whole(r[3], 10, ISLAND_END_CAP10) || !whole(r[4], 10, 250) || r[4] < r[3] ||
+          !whole(r[5], 0, ISLAND_PX.length - 1)) throw new Error('places: a bad island record');
+      out.label.push(r[0]); out.lat[k] = r[1]; out.lon[k] = r[2]; out.start[k] = r[3]; out.end[k] = r[4]; out.kind[k] = r[5];
+    }
+    return out;
+  }
+  // The island candidates of a view (as countryCandidates), in the file's order; a group's name in capitals.
+  function islandCandidates(is, zoom, west, south, east, north, marginDeg) {
+    var out = [], w = west - marginDeg, e = east + marginDeg, s = south - marginDeg, n = north + marginDeg;
+    if (!is) return out;
+    for (var k = 0; k < is.n; k++) {
+      var a = islandAlpha(is.start[k], is.end[k], zoom);
+      if (!a || is.lat[k] < s || is.lat[k] > n) continue;
+      var lon = is.lon[k], kind = is.kind[k];
+      for (var copy = Math.ceil((w - lon) / 360); lon + copy * 360 <= e; copy++) {
+        out.push({ lat: is.lat[k], lon: lon + copy * 360, name: kind === 0 ? is.label[k].toUpperCase() : is.label[k], size: COUNTRY_PX.length + kind, kind: kind, alpha: a, island: true });
+      }
+    }
+    return out;
+  }
+  // The country candidates of a view (as candidatesFor: inside the box grown by marginDeg, every world copy), in the
+  // file's order (start, then the larger first).
+  function countryCandidates(cs, zoom, world, west, south, east, north, marginDeg) {
+    var out = [], w = west - marginDeg, e = east + marginDeg, s = south - marginDeg, n = north + marginDeg;
+    if (!cs) return out;
+    for (var k = 0; k < cs.n; k++) {
+      var a = countryAlpha(cs.start[k], cs.end[k], zoom, world);
+      if (!a || cs.lat[k] < s || cs.lat[k] > n) continue;
+      var lon = cs.lon[k];
+      for (var copy = Math.ceil((w - lon) / 360); lon + copy * 360 <= e; copy++) {
+        out.push({ lat: cs.lat[k], lon: lon + copy * 360, name: cs.label[k].toUpperCase(), size: cs.size[k], alpha: a, country: true });
+      }
+    }
+    return out;
+  }
   // The candidates of a view: every place of the sets whose zoom is reached and whose position (in any world copy) lies
   // inside the view box (unwrapped degrees) grown by `marginDeg`; each with the copy's longitude. Sorted largest first:
   // rank, then population, then name, then longitude (a stable order, so the same view always thins the same way).
@@ -514,7 +645,7 @@
         if (!placeShown(c.mz[k], zoom10) || c.lat[k] < s || c.lat[k] > n) continue;
         var lon = c.lon[k];
         for (var copy = Math.ceil((w - lon) / 360); lon + copy * 360 <= e; copy++) {
-          out.push({ lat: c.lat[k], lon: lon + copy * 360, rank: c.rank[k], pop: c.pop[k], flags: c.flags[k], name: c.name[k] });
+          out.push({ lat: c.lat[k], lon: lon + copy * 360, rank: c.rank[k], pop: c.pop[k], flags: c.flags[k], name: c.name[k], mz: c.mz[k] });
         }
       }
     }
@@ -526,22 +657,26 @@
   // With the map's size {x, y} a label is kept only where its whole text lies on the map; a name that would run off an
   // edge is dropped, never shifted (owner, plan section 52: cities are areas, the name sits over the place).
   // h: the labels' height (the drawn font's line; LABEL_H by default).
-  function thin(items, blocked, max, size, h) {
-    var kept = [], grid = {}, i, j, hh = (h || LABEL_H) / 2;
+  // An item may be soft (true: it also keeps clear of the `marks` rects, which block no other item, and does not count
+  // toward `max`, so an island name takes no city's place it does not cover): the island names, plan section 115.
+  function thin(items, blocked, max, size, h, marks) {
+    var kept = [], grid = {}, soft = {}, counted = 0, i, j;   // counted: the kept items that count toward max
     function boxOf(it) {
-      var hw = it.w / 2;
-      return { left: it.x - hw - LABEL_GAP, top: it.y - hh - LABEL_GAP, right: it.x + hw + LABEL_GAP, bottom: it.y + hh + LABEL_GAP };
+      var hw = it.w / 2, hh = (it.h || h || LABEL_H) / 2, x = it.x, y = it.y;   // an item's own height (a country name's lines) first
+      return { left: x - hw - LABEL_GAP, top: y - hh - LABEL_GAP, right: x + hw + LABEL_GAP, bottom: y + hh + LABEL_GAP };
     }
     function fits(r) { return !size || (r.left + LABEL_GAP >= 0 && r.top + LABEL_GAP >= 0 && r.right - LABEL_GAP <= size.x && r.bottom - LABEL_GAP <= size.y); }
-    function file(r) {
+    function file(r, g) {
+      g = g || grid;
       for (var gy = Math.floor(r.top / BUCKET); gy <= Math.floor(r.bottom / BUCKET); gy++) {
-        for (var gx = Math.floor(r.left / BUCKET); gx <= Math.floor(r.right / BUCKET); gx++) (grid[gx + ',' + gy] = grid[gx + ',' + gy] || []).push(r);
+        for (var gx = Math.floor(r.left / BUCKET); gx <= Math.floor(r.right / BUCKET); gx++) (g[gx + ',' + gy] = g[gx + ',' + gy] || []).push(r);
       }
     }
-    function free(r) {
+    function free(r, g) {
+      g = g || grid;
       for (var gy = Math.floor(r.top / BUCKET); gy <= Math.floor(r.bottom / BUCKET); gy++) {
         for (var gx = Math.floor(r.left / BUCKET); gx <= Math.floor(r.right / BUCKET); gx++) {
-          var list = grid[gx + ',' + gy];
+          var list = g[gx + ',' + gy];
           if (!list) continue;
           for (j = 0; j < list.length; j++) { var o = list[j]; if (r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top) return false; }
         }
@@ -549,10 +684,14 @@
       return true;
     }
     for (i = 0; i < blocked.length; i++) file(blocked[i]);
-    for (i = 0; i < items.length && kept.length < max; i++) {
-      var r = boxOf(items[i]);
-      if (!fits(r) || !free(r)) continue;
-      file(r); kept.push(items[i]);
+    for (i = 0; marks && i < marks.length; i++) file(marks[i], soft);
+    for (i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it.soft && counted >= max) continue;
+      var r = boxOf(it);
+      if (!fits(r) || !free(r) || (it.soft && !free(r, soft))) continue;
+      file(r); kept.push(it);
+      if (!it.soft) counted++;
     }
     return kept;
   }
@@ -573,7 +712,7 @@
   function readOn(storage, key) { try { return storage.getItem(key) !== '0'; } catch (e) { return true; } }
   function writeOn(storage, key, on) { try { storage.setItem(key, on ? '1' : '0'); } catch (e) {} }
 
-  // opts: base (the static/places/v2 URL), storage (localStorage-like), L, document, fetch, whenReady (fn(start): calls
+  // opts: base (the static/places/v2 URL), countriesUrl (the country names file, plan section 114), storage (localStorage-like), L, document, fetch, whenReady (fn(start): calls
   // start once the page may download; default: the window's load event + START_DELAY_MS, then waitFor), waitFor (fn ->
   // a promise of the overlay's first picture, or null: the downloads wait for it, WAIT_MAX_MS at most; G34 B-6).
   // Returns {on(kind), set(kind, on), layer, labels, store, redraw, update, wanted}.
@@ -600,6 +739,48 @@
     // the data is wanted once the page may download, with a kind on, from the zoom its first kind shows
     function firstZoom() { return on.places ? PLACES_ZOOM : BORDER_ZOOM; }
     function wanted() { return !!(started && store && (on.borders || on.places) && Math.round(map.getZoom()) >= firstZoom()); }
+    // The country names' and island names' files (opts.countriesUrl, opts.islandsUrl: the page's own versioned assets),
+    // each a unit: asked once names are wanted and one of its names can show (below its cap10: zoom 7 for the countries,
+    // 12 for the islands; G80 A-11), beside the tier-0 files, at a low priority; given up after STALL_MS with no byte,
+    // then asked again by itself RETRY_MS later, up to NAMES_AUTO_RETRIES times and never after a 404 / 403 (a pan alone
+    // must not leave the map without them: G80 A-4; a later zoom still asks after the cooldown, as the tier-0 files do).
+    // A failure leaves the other names as they are. Like the cities, the names need the places bucket (opts.base): no
+    // store, no names.
+    var NAMES_AUTO_RETRIES = 3;
+    function nameUnit(url, decode, max, cap10) { return { url: url, decode: decode, max: max, cap10: cap10, status: 'idle', data: null, failedAt: 0, retries: 0, retry: null }; }
+    var countries = nameUnit(opts.countriesUrl, decodeCountries, MAX_COUNTRY_BYTES, COUNTRY_END_CAP10);
+    var islands = nameUnit(opts.islandsUrl, decodeIslands, MAX_ISLAND_BYTES, ISLAND_END_CAP10);
+    function unitWanted(u) { return wanted() && on.places && map.getZoom() * 10 < u.cap10; }
+    function loadNames(u) {
+      var url = u.url, fetchFn = opts.fetch || (root.fetch && root.fetch.bind(root));
+      if (!url || !fetchFn || u.status === 'ok' || u.status === 'loading') return;
+      if (u.status === 'failed' && Date.now() - u.failedAt < RETRY_MS) return;
+      u.status = 'loading';
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null, timer = null;
+      var arm = function () { clearTimeout(timer); timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, STALL_MS); };
+      arm();
+      Promise.resolve().then(function () {
+        return fetchFn(url, { signal: ctrl ? ctrl.signal : undefined, priority: 'low', credentials: 'same-origin' });
+      }).then(function (r) {
+        if (!r.ok) { var err = new Error('places: names ' + r.status); err.status = r.status; throw err; }
+        arm();
+        if (r.body && r.body.getReader) return readAll(r.body.getReader(), u.max, arm).then(function (b) { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b)); });
+        return r.json();
+      }).then(function (json) {
+        clearTimeout(timer);
+        u.data = u.decode(json); u.status = 'ok';
+      }).then(function () {
+        credits();
+        if (!map._animatingZoom) update();
+      }, function (err) {
+        clearTimeout(timer);
+        u.status = 'failed'; u.failedAt = Date.now();
+        clearTimeout(u.retry); u.retry = null;
+        if (err && (err.status === 404 || err.status === 403) || u.retries >= NAMES_AUTO_RETRIES) return;
+        u.retries++;
+        u.retry = setTimeout(function () { u.retry = null; if (unitWanted(u)) loadNames(u); }, RETRY_MS);
+      });
+    }
     // A tile with no line keeps a 1x1 backing store (a full one is 1 MB at dpr 2: most of a surf map has no border; G34
     // B-7); it is grown when a line comes into it.
     function paint(c, coords) {
@@ -631,7 +812,7 @@
     var box = doc.createElement('div');
     box.className = 'place-labels'; box.setAttribute('aria-hidden', 'true');
     lpane.appendChild(box);
-    var pool = [], widths = {}, nwidths = 0, measure = null, labelsComplete = true, font = { n: LABEL_FONT, b: CAPITAL_FONT, h: LABEL_H }, probed = false;
+    var pool = [], widths = {}, nwidths = 0, measure = null, labelsComplete = true, font = { n: LABEL_FONT, b: CAPITAL_FONT, h: LABEL_H, c: nameFonts() }, probed = false;
     // The font the names are drawn in, read from a hidden probe of each kind: a browser's minimum font size (or the page's
     // CSS) can make it larger than LABEL_FONT, and the widths and the line must be the drawn ones (G34 B-8).
     function probeFont() {
@@ -649,8 +830,44 @@
           if (kinds[i][0] === 'n') { var lh = parseFloat(cs.lineHeight); next.h = Math.max(LABEL_H, lh > 0 ? lh : 0, px > 0 ? Math.ceil(px * 1.2) : 0); }
           box.removeChild(sp);
         }
-        if (next.n && next.b && (next.n !== font.n || next.b !== font.b || next.h !== font.h)) { font = next; widths = {}; nwidths = 0; }
+        // the country names' groups (.pc-0 ... .pc-4) and the island kinds (.pi-0, .pi-1): font, line height and letter
+        // spacing as drawn
+        next.c = nameFonts();
+        for (var g = 0; g < NAME_PX.length; g++) {
+          var cp = doc.createElement('span');
+          cp.className = nameClass(g); cp.textContent = 'M'; cp.style.visibility = 'hidden';
+          box.appendChild(cp);
+          var cc = gcs.call(view, cp), cpx = parseFloat(cc.fontSize);
+          if (cpx > 0 && cc.fontFamily) {
+            var clh = parseFloat(cc.lineHeight), cls = parseFloat(cc.letterSpacing);
+            next.c[g] = { f: (cc.fontStyle && cc.fontStyle !== 'normal' ? cc.fontStyle + ' ' : '') + (cc.fontWeight || '') + ' ' + cpx + 'px ' + cc.fontFamily,
+                          lh: Math.max(clh > 0 ? clh : 0, Math.ceil(cpx * 1.2)), ls: cls > 0 ? cls : 0 };
+          }
+          box.removeChild(cp);
+        }
+        var cchanged = next.c.some(function (c, g) { return !font.c[g] || c.f !== font.c[g].f || c.lh !== font.c[g].lh || c.ls !== font.c[g].ls; });
+        if (next.n && next.b && (next.n !== font.n || next.b !== font.b || next.h !== font.h || cchanged)) { font = next; widths = {}; nwidths = 0; }
       } catch (e) { /* the defaults stay */ }
+    }
+    // A country or island name's box (group g of NAME_PX): the widest line (each letter followed by the letter spacing,
+    // as CSS draws it) and the lines.
+    function countryBox(text, g) {
+      var cf = font.c[g] || nameFonts()[g], key = 'c' + g + ':' + text;
+      var lines = text.split('\n'), w = widths[key];
+      if (w === undefined) {
+        if (measure === null) {
+          try { var cv = doc.createElement('canvas'); measure = (cv.getContext && cv.getContext('2d')) || false; } catch (e) { measure = false; }
+        }
+        w = 0;
+        for (var i = 0; i < lines.length; i++) {
+          var lw = lines[i].length * NAME_PX[g] * 0.68;
+          if (measure) { measure.font = cf.f; var m = measure.measureText(lines[i]); if (m && m.width > 0) lw = m.width; }
+          w = Math.max(w, lw + cf.ls * lines[i].length);
+        }
+        if (nwidths >= WIDTH_CACHE_MAX) { widths = {}; nwidths = 0; }
+        nwidths++; widths[key] = w;
+      }
+      return { w: w, h: cf.lh * lines.length };
     }
     function textWidth(name, bold) {
       var key = (bold ? 'b:' : 'n:') + name;
@@ -681,32 +898,90 @@
       if (doc.querySelectorAll) Array.prototype.forEach.call(doc.querySelectorAll(FLOAT_SELECTOR), add);
       return out;
     }
+    // The markers the island names keep clear of (plan section 115), in container px: the visible marker icons (station,
+    // tide and wind icons, up to MARKER_MAX_PX) and the dots opts.dots() gives ([{lat, lng}]: points drawn on a canvas).
+    function markRects() {
+      var c = map.getContainer(), base = c.getBoundingClientRect ? c.getBoundingClientRect() : { left: 0, top: 0 }, size = map.getSize(), out = [];
+      function keep(b) { if (!(b.right < 0 || b.bottom < 0 || b.left > size.x || b.top > size.y)) out.push(b); }
+      if (c.querySelectorAll) Array.prototype.forEach.call(c.querySelectorAll(MARKER_SELECTOR), function (el) {
+        if (el.hidden || !el.getBoundingClientRect) return;
+        var r = el.getBoundingClientRect();
+        if (r.right <= r.left || r.bottom <= r.top || r.right - r.left > MARKER_MAX_PX || r.bottom - r.top > MARKER_MAX_PX) return;
+        keep({ left: r.left - base.left, top: r.top - base.top, right: r.right - base.left, bottom: r.bottom - base.top });
+      });
+      var dots = null;
+      try { dots = typeof opts.dots === 'function' ? opts.dots() : null; } catch (e) { dots = null; }
+      for (var k = 0; dots && k < dots.length; k++) {
+        var d = dots[k];
+        if (!d || !(d.lat >= -90) || !(d.lng >= -1e4)) continue;
+        var q = map.latLngToContainerPoint([d.lat, d.lng]);
+        keep({ left: q.x - DOT_PX, top: q.y - DOT_PX, right: q.x + DOT_PX, bottom: q.y + DOT_PX });
+      }
+      return out;
+    }
+    // The national capitals' labels (thin's boxes, in container px): the island names keep clear of them as of a marker,
+    // so an island name never takes a capital's place (G81 B-2: København under Zealand, Nukuʻalofa under Tongatapu).
+    function capitalRects(items, h) {
+      var out = [];
+      for (var k = 0; k < items.length; k++) {
+        var it = items[k];
+        if (it.cand.country || it.cand.island || !(it.cand.flags & FLAG_CAPITAL)) continue;
+        var hw = it.w / 2, hh = (h || LABEL_H) / 2;
+        out.push({ left: it.x - hw - LABEL_GAP, top: it.y - hh - LABEL_GAP, right: it.x + hw + LABEL_GAP, bottom: it.y + hh + LABEL_GAP });
+      }
+      return out;
+    }
+    // The screen's widest view: the map's minimum zoom (the page sets it to one world across, or the band between the
+    // poles on a tall screen); one world across where the map has none. Rounded down to the map's 0.1 zoom step, so each
+    // group starts on a zoom the map can land on (a phone's 1.82 -> 1.8: the islands from 3.3, not 3.32 = 3.4).
+    function worldZoom() {
+      var mz = typeof map.getMinZoom === 'function' ? map.getMinZoom() : NaN;
+      if (!(mz > 0)) mz = Math.max(1, Math.log(map.getSize().x / TILE) / Math.LN2);
+      return Math.floor(mz * 10 + 1e-6) / 10;
+    }
     function update() {
-      if (!on.places || !store || !store.ok('p')) { box.hidden = true; labelsComplete = !(on.places && store && store.unit.p.status === 'loading'); return; }
+      islandsShown = false;
+      var cities = !!(store && store.ok('p')), regionNames = countries.status === 'ok' || islands.status === 'ok';
+      if (!on.places || !store || !(cities || regionNames)) { box.hidden = true; labelsComplete = !(on.places && store && (store.unit.p.status === 'loading' || countries.status === 'loading' || islands.status === 'loading')); return; }
       if (!probed) probeFont();
       box.hidden = false;
       var zoom = map.getZoom(), z = Math.round(zoom), zoom10 = Math.floor(zoom * 10 + 1e-6), size = map.getSize(), b = map.getBounds();
       var west = b.getWest(), east = b.getEast(), south = Math.max(b.getSouth(), -LAT_MAX), north = Math.min(b.getNorth(), LAT_MAX);
       var degPx = 360 / (TILE * Math.pow(2, zoom)), margin = VIEW_MARGIN_PX * degPx;
-      var got = store.placesFor(west - margin, south - margin, east + margin, north + margin, z);
-      labelsComplete = got.complete;
-      var cands = candidatesFor(got.sets, zoom10, west, south, east, north, margin), items = [];
+      var got = cities ? store.placesFor(west - margin, south - margin, east + margin, north + margin, z) : { sets: [], complete: false };
+      labelsComplete = got.complete && countries.status !== 'loading' && islands.status !== 'loading';
+      // placed in this order (plan section 114, G80 A-2): the largest cities (the leading run of the cities' own order whose
+      // Natural Earth zoom is up to BIG_CITY_ZOOM10), the country names at full strength (in the file's order: the
+      // earliest, then the larger), the other cities, then the country names that are fading out (a name going never
+      // hides a city). The cities keep their order among themselves. The island names go as the country names do (plan
+      // section 115, owner: "center on the island and fade to city names at closer zooms"): at full strength after the
+      // country names, before the other cities; fading, after the fading country names.
+      var cn = countryCandidates(countries.data, zoom, worldZoom(), west, south, east, north, margin), ct = candidatesFor(got.sets, zoom10, west, south, east, north, margin);
+      var isl = islandCandidates(islands.data, zoom, west, south, east, north, margin);
+      islandsShown = isl.length > 0;
+      var nb = 0; while (nb < ct.length && ct[nb].mz <= BIG_CITY_ZOOM10) nb++;
+      var solid = function (c) { return c.alpha >= 1; }, fading = function (c) { return !solid(c); };
+      var cands = ct.slice(0, nb).concat(cn.filter(solid), isl.filter(solid), ct.slice(nb), cn.filter(fading), isl.filter(fading)), items = [];
       for (var i = 0; i < cands.length; i++) {
         var cd = cands[i], p = map.latLngToContainerPoint([cd.lat, cd.lon]);
-        items.push({ x: p.x, y: p.y, w: textWidth(cd.name, !!(cd.flags & FLAG_CAPITAL)), cand: cd });
+        if (cd.island) { var ib = countryBox(cd.name, cd.size); items.push({ x: p.x, y: p.y, w: ib.w, h: ib.h, cand: cd, soft: true }); }
+        else if (cd.country) { var cb = countryBox(cd.name, cd.size); items.push({ x: p.x, y: p.y, w: cb.w, h: cb.h, cand: cd }); }
+        else items.push({ x: p.x, y: p.y, w: textWidth(cd.name, !!(cd.flags & FLAG_CAPITAL)), cand: cd });
       }
-      var kept = thin(items, blockedRects(), size.x < NARROW_PX ? LABEL_MAX_NARROW : LABEL_MAX, size, font.h), used = 0;
+      var kept = thin(items, blockedRects(), size.x < NARROW_PX ? LABEL_MAX_NARROW : LABEL_MAX, size, font.h, isl.length ? markRects().concat(capitalRects(items, font.h)) : null), used = 0;
       for (i = 0; i < kept.length; i++) {
         var it = kept[i], el = pool[used] || (pool[used] = box.appendChild(doc.createElement('span'))), lp = map.latLngToLayerPoint([it.cand.lat, it.cand.lon]);
-        el.className = 'place-label' + (it.cand.flags & FLAG_CAPITAL ? ' place-capital' : '');
+        var region = it.cand.country || it.cand.island;
+        el.className = region ? nameClass(it.cand.size) : 'place-label' + (it.cand.flags & FLAG_CAPITAL ? ' place-capital' : '');
         el.textContent = it.cand.name;
+        el.style.opacity = region && it.cand.alpha < 1 ? it.cand.alpha.toFixed(2) : '';
         el.style.left = Math.round(lp.x) + 'px'; el.style.top = Math.round(lp.y) + 'px';
         el.hidden = false;
         used++;
       }
       for (i = used; i < pool.length; i++) pool[i].hidden = true;
     }
-    var frame = null;
+    var frame = null, islandsShown = false;
     function schedule() { if (frame !== null) return; frame = (root.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(function () { frame = null; update(); }); }
     if (store) store.onChange = function () { redraw(true); if (!labelsComplete) schedule(); };
     // a tier-0 file that lands is drawn and credited at once, without waiting for the other one (re-check R-2); the names
@@ -753,7 +1028,7 @@
     }
     // a kind is credited while it is on and its data has loaded (nothing is credited that cannot be drawn: V7-6)
     function credits() {
-      credit('borders', CREDIT_BORDERS, !!(store && store.ok('l')) && on.borders); credit('places', CREDIT_PLACES, !!(store && store.ok('p')) && on.places);
+      credit('borders', CREDIT_BORDERS, !!(store && store.ok('l')) && on.borders); credit('places', CREDIT_PLACES, !!(store && store.ok('p') || countries.status === 'ok' || islands.status === 'ok') && on.places);
     }
     // the line layer is on the map only while Borders is on (City names alone draws no tile: G34 F-A5 / B-7)
     function sync() {
@@ -764,6 +1039,8 @@
       credits();
       // only the files of the kinds that are on (Borders off downloads no lines: re-check R-2); each draws as it lands
       // a kind turned on during a load starts its file at once beside it (V2-2); nothing new asked: no second call
+      if (unitWanted(countries)) loadNames(countries);
+      if (unitWanted(islands)) loadNames(islands);
       var miss = wanted() ? units().filter(function (k) { return !store.ok(k) && !(store.loading && store.unit[k].status === 'loading'); }) : [];
       if (miss.length) store.load(units()).then(function () {
         credits();
@@ -777,7 +1054,11 @@
       sync(); redraw(false); update();
     }
     map.on('zoomend', sync);
-    map.on('moveend zoomend resize viewreset', schedule);
+    map.on('moveend zoomend resize viewreset zoomlevelschange', schedule);   // zoomlevelschange: the widest view moved (G80 A-3)
+    // A marker or forecast dot coming or going (the page rebuilds them after a move, the tide and wind icons come with their
+    // data, a layer turned on or off) lays the island names out again, which keep clear of them (G81 A-1); only while an
+    // island name is a candidate, so other views (and playback) never relay for it.
+    map.on('layeradd layerremove', function (e) { if (islandsShown && e && e.layer && typeof e.layer.getLatLng === 'function') schedule(); });
     map.on('resize', function () { probed = false; });                        // the font is read again (a zoomed page)
     map.on('movestart zoomstart viewreset', function () { if (store) store.newView(); });
     map.on('zoomstart', function () { box.hidden = true; });
@@ -788,7 +1069,7 @@
     whenReady(function () { started = true; sync(); });
     sync();
     return { on: function (kind) { return !!on[kind]; }, set: set, layer: layer, labels: box, store: store, redraw: redraw, update: update, wanted: wanted, textWidth: textWidth,
-             fontUsed: function () { return font; } };
+             fontUsed: function () { return font; }, countries: function () { return countries; }, islands: function () { return islands; }, countryBox: countryBox };
   }
 
   root.AllshorePlaces = {
@@ -802,6 +1083,9 @@
                   CREDIT_BORDERS: CREDIT_BORDERS, CREDIT_PLACES: CREDIT_PLACES,
                   lonToX: lonToX, latToY: latToY, yToLat: yToLat, decodeLines: decodeLines, decodePlaces: decodePlaces, readVarints: readVarints, unzz: unzz, validIndex: validIndex,
                   cellName: cellName, cellsForBox: cellsForBox, cellsForTile: cellsForTile, PlacesStore: PlacesStore, kindsAt: kindsAt, lineShown: lineShown, tilePaths: tilePaths, clipSegment: clipSegment, CLIP_PX: CLIP_PX,
-                  drawTile: drawTile, placeShown: placeShown, candidatesFor: candidatesFor, thin: thin, readOn: readOn, writeOn: writeOn }
+                  drawTile: drawTile, placeShown: placeShown, candidatesFor: candidatesFor, thin: thin, readOn: readOn, writeOn: writeOn,
+                  CITY_MIN_ZOOM10: CITY_MIN_ZOOM10, BIG_CITY_ZOOM10: BIG_CITY_ZOOM10, COUNTRY_START_CAP10: COUNTRY_START_CAP10, COUNTRY_FADE10: COUNTRY_FADE10, COUNTRY_MIN_SPAN10: COUNTRY_MIN_SPAN10, COUNTRY_END_CAP10: COUNTRY_END_CAP10, COUNTRY_PX: COUNTRY_PX, COUNTRY_LS_EM: COUNTRY_LS_EM, COUNTRY_LH: COUNTRY_LH,
+                  MAX_COUNTRY_BYTES: MAX_COUNTRY_BYTES, MAX_ISLAND_BYTES: MAX_ISLAND_BYTES, ISLAND_PX: ISLAND_PX, ISLAND_LS_EM: ISLAND_LS_EM, ISLAND_END_CAP10: ISLAND_END_CAP10, NAME_PX: NAME_PX,
+                  decodeIslands: decodeIslands, islandAlpha: islandAlpha, islandCandidates: islandCandidates, MARKER_SELECTOR: MARKER_SELECTOR, MARKER_MAX_PX: MARKER_MAX_PX, DOT_PX: DOT_PX, nameAlpha: nameAlpha, nameFonts: nameFonts, nameClass: nameClass, decodeCountries: decodeCountries, countryAlpha: countryAlpha, countryCandidates: countryCandidates, countryFonts: countryFonts }
   };
 })(typeof window !== 'undefined' ? window : this);

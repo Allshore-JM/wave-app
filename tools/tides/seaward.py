@@ -248,16 +248,17 @@ def load_land(queries, reach_km=12.0, shp_path=OSM_SHP):
 
 def _chunk_job(job):
     """One worker's share of seaward_many: the land near its points, then seaward() for each."""
-    pts, reach_km, kw = job
-    land = load_land(pts, reach_km=reach_km)
+    pts, reach_km, shp_path, kw = job
+    land = load_land(pts, reach_km=reach_km, shp_path=shp_path)
     return [seaward(land, la, lo, **kw) for la, lo in pts]
 
 
-def seaward_many(points, reach_km, workers=None, per_worker=4, progress=None, **kw):
+def seaward_many(points, reach_km, workers=None, per_worker=4, progress=None, shp_path=OSM_SHP, **kw):
     """seaward(land, lat, lon, **kw) for every (lat, lon) in points, in worker processes (section 116: the by-water
     grid costs about a third of a second a point, seconds in a harbour). The points go out in chunks of neighbours, each
     loading only its own land (load_land, reach_km); the results come back in the points' order. progress(done, all)
-    after each chunk. Call it under `if __name__ == "__main__":` (Windows starts the workers afresh)."""
+    after each chunk. A chunk that fails cancels the chunks not yet started and its error is raised (G83-1). Call it
+    under `if __name__ == "__main__":` (Windows starts the workers afresh)."""
     from concurrent.futures import ProcessPoolExecutor, as_completed
     points = [(float(la), float(lo)) for la, lo in points]
     if not points:
@@ -268,8 +269,9 @@ def seaward_many(points, reach_km, workers=None, per_worker=4, progress=None, **
     size = max(1, math.ceil(len(points) / float(workers * per_worker)))
     parts = [order[k:k + size] for k in range(0, len(order), size)]
     out, done = [None] * len(points), 0
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        futs = {pool.submit(_chunk_job, ([points[i] for i in part], reach_km, kw)): part for part in parts}
+    pool = ProcessPoolExecutor(max_workers=workers)
+    try:
+        futs = {pool.submit(_chunk_job, ([points[i] for i in part], reach_km, shp_path, kw)): part for part in parts}
         for fut in as_completed(futs):
             part = futs[fut]
             for i, res in zip(part, fut.result()):
@@ -277,6 +279,10 @@ def seaward_many(points, reach_km, workers=None, per_worker=4, progress=None, **
             done += len(part)
             if progress:
                 progress(done, len(points))
+    except BaseException:
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise
+    pool.shutdown(wait=True)
     return out
 
 

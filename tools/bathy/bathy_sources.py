@@ -597,7 +597,7 @@ for _name in ("nz-north", "nz-central", "nz-south"):
 # (LAT surface from Deltares' GTSM; the "msl" ESRI ASCII tiles), is the base under the national surveys: Portugal to
 # Shetland, zooms 8-11 (deeper than 200 m: 9). Litto3D (Shom - IGN, 1 m land-sea lidar, IGN69 heights, Lambert-93):
 # Nouvelle-Aquitaine 2020-2022 and Finistere 2011-2013, mean sea level from the committed grid of MSL in IGN69 (83 Shom
-# RAM ports, +0.31 .. +0.59 m). INFOMAR (Geological Survey Ireland & Marine Institute, 1-11 m multibeam and lidar grids,
+# RAM ports, +0.31 .. +0.59 m). INFOMAR (Geological Survey Ireland & Marine Institute, 1-12 m multibeam and lidar grids,
 # heights above Lowest Astronomical Tide via the UKHO VORF model): mean sea level from the committed grid of MSL above
 # LAT (EOT20 corrected at 9 Irish gauges, 0.6-3.2 m under the surveys). The water's edge everywhere: the committed EOT20
 # grid of MHHW above MSL corrected at 121 tide gauges (eu_mhhw_msl.tif, tools/bathy/build_tide_grids.py --area eu).
@@ -622,7 +622,7 @@ SOURCES.update({
                                "doi:10.17183/LITTO3D_NAQ_2020_2022, Licence Ouverte 2.0"),
     "litto3d-fin": dict(EU_LITTO, mirror="mirror_litto3d_fin.json", year="2011-2013", name="Litto3D Finistere",
                         credit="Shom - IGN, 2014. Litto3D Finistere (surveys 2011-2013), Licence Ouverte 2.0"),
-    "infomar": dict(kind="tilezip", id=1, zmax=16, res_m=2, res_text="1-11 m grids", offset=0.0, clip=True, nodata=-9999.0, deep=(30.0, 14),
+    "infomar": dict(kind="tilezip", id=1, zmax=16, res_m=2, res_text="1-12 m grids", offset=0.0, clip=True, nodata=-9999.0, deep=(30.0, 14),
                     geoid="ie_msl_lat", crs="EPSG:32629", mirror="mirror_infomar.json", year="2002-2026",
                     name="INFOMAR surveys", short="INFOMAR", licence="CC BY 4.0",
                     datum="Lowest Astronomical Tide to mean sea level: EOT20 grid corrected at 9 Irish gauges "
@@ -662,8 +662,8 @@ DATUM_GRIDS = {      # file name -> sha256 (built 2026-11-16 from tools/bathy/us
     "nz_mhhw_msl.tif": "2d345eb9ca36f8b2a2f9fbf033010449a52615b2a08172899dcc331643eaac9e",
     # Europe (plan section 111b, built 2026-11-27 by tools/bathy/build_tide_grids.py --area eu from
     # eu_datum_stations.json and EOT20): MHHW above MSL, MSL above LAT (Ireland), MSL in IGN69 (France)
-    "eu_mhhw_msl.tif": "710942b232e1834f0b564add26e9498ec10048953d25153c914cb7400815c355",
-    "ie_msl_lat.tif": "85e07df0757c57eedb357b970e17ac001a245a1ddf1ac885b92c628f5363425f",
+    "eu_mhhw_msl.tif": "ec7654f55799a1ec788236db68d810c1330229e9c4b362d3830b0e4db186b605",
+    "ie_msl_lat.tif": "08129420f000979a23db695495c54c395dcb2b788dad4f4c74f77a1970305c5e",
     "fr_msl_ign69.tif": "472411ac4af46e74162631a028dba725fe2ece2b44d67f261ae95561abedee7e",
 }
 MHHW_GRID = os.path.join(DATUM_DIR, "us_mhhw_msl.tif")

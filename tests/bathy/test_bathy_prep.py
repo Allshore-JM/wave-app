@@ -377,8 +377,13 @@ def test_a_rejected_archive_is_never_fetched_and_merge_counts_it_done(tmp_path, 
                           rejected=[dict(name="other", reason="x")]))
     with pytest.raises(ValueError, match="rejected entry"):
         P.load_list(_list(tmp_path, kind="infomar", crs="EPSG:32629", files=files, rejected=[dict(name="bad")]))
+    with pytest.raises(ValueError, match="every archive once"):        # G82 R5: an unnamed archive with a reject
+        P.load_list(_list(tmp_path, kind="infomar", crs="EPSG:32629", files=files + [dict(url=GSI % "x")],
+                          rejected=[dict(name="bad", reason="x")]))
     plist = P.load_list(_list(tmp_path, kind="infomar", crs="EPSG:32629", files=files,
                               rejected=[dict(name="bad", reason="ellipsoid heights")]))
+    with pytest.raises(ValueError, match="never prepared"):
+        P.run(plist, "1/1", str(tmp_path), None, log=lambda *a: None, names=["bad"])
     fetched = []
     monkeypatch.setattr(P, "fetch_retry", lambda url, dest, **kw: fetched.append(url) or open(dest, "wb").close())
     monkeypatch.setattr(P, "prep_infomar", lambda *a, **k: None)

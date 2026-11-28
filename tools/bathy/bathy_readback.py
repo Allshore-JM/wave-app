@@ -1,5 +1,6 @@
 """Read a built region back against its sources (plan section 111): random water pixels of the finest-zoom tiles, each
-compared with its source's own value at the pixel's centre, brought to mean sea level the way the builder does (the
+compared with its source's own value at the pixel's centre (the nearest source pixel, or bilinear for a source the
+builder enlarges, below), brought to mean sea level the way the builder does (the
 source's geoid grid subtracted, its offset added). Blended, filled and coarse pixels are left out (they are not one
 source's value by design).
 
@@ -198,9 +199,16 @@ def main(argv=None):
         if not mine:
             continue
         pts = [(p[0], p[1]) for p in mine]
-        # the builder enlarges a source whose cell is over 1.25 tile pixels (bilinear): read it the same way
-        ground = 2 * np.pi * 6378137.0 / (T.TILE * 2 ** index["zmax"]) * np.cos(np.radians(np.median([q[1] for q in pts])))
-        v = read_at(source_files(reg, s, work), pts, s.get("nodata"), bilinear=s["res_m"] > 1.25 * ground)
+        # the builder enlarges a source whose cell is over 1.25 tile pixels (bilinear), deciding block by block: read
+        # each point the same way, by its own latitude (Litto3D's 1 m flips at about 47.95 N at zoom 17)
+        ground = 2 * np.pi * 6378137.0 / (T.TILE * 2 ** index["zmax"]) * np.cos(np.radians([q[1] for q in pts]))
+        coarse = s["res_m"] > 1.25 * ground
+        files = source_files(reg, s, work)
+        v = np.full(len(pts), np.nan)
+        for flag in (False, True):
+            i = np.flatnonzero(coarse == flag)
+            if i.size:
+                v[i] = read_at(files, [pts[k] for k in i], s.get("nodata"), bilinear=flag)
         if s.get("geoid_path"):
             v = v - grid_at(s["geoid_path"], pts)
         v = v + s.get("offset", 0.0)

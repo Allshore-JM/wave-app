@@ -366,15 +366,21 @@ def test_the_european_grids_lend_no_lake_s_tide_to_galway_bay():
     LAT (the Galway gauge: 3.0) and MHHW 0.09 m. Such cells are left out (build_tide_grids.lake_cells)."""
     import rasterio
     import build_tide_grids as TG
-    for grid, lo in (("ie_msl_lat.tif", 2.6), ("eu_mhhw_msl.tif", 1.4)):
+    for grid, lo, hi in (("ie_msl_lat.tif", 2.6, 3.1), ("eu_mhhw_msl.tif", 1.4, 1.8)):
         with rasterio.open(os.path.join(S.DATUM_DIR, grid)) as d:
             a = d.read(1)
             for lon, lat in ((-9.06, 53.31), (-9.19, 53.19), (-9.06, 53.06), (-9.31, 53.44)):
                 r, c = d.index(lon, lat)
-                assert float(a[r, c]) >= lo, (grid, lon, lat, float(a[r, c]))
+                assert lo <= float(a[r, c]) <= hi, (grid, lon, lat, float(a[r, c]))
     v = np.full((9, 9), 1.5)
     v[:4, :] = np.array([0.1, 0.3, 0.6, 1.0])[:, None]    # an amphidrome (Islay: 0.27 m), its tide growing away: kept
     v[6, 6] = 0.05                                        # a lake among real tides: left out
-    have = np.ones_like(v, bool)
+    v[5:9, 0] = 0.26                                      # a finger of an amphidrome beside 1.5 m (G82 R1: the Sound
+    have = np.ones_like(v, bool)                          # of Jura by Crinan): its own tide is real, so it stays
     lakes = TG.lake_cells(v, have)
     assert lakes[6, 6] and lakes.sum() == 1
+    with rasterio.open(os.path.join(S.DATUM_DIR, "eu_mhhw_msl.tif")) as d:
+        a = d.read(1)
+        for lon, lat in ((-5.5625, 56.1875), (-5.4375, 56.1875), (-5.6875, 56.0625)):
+            r, c = d.index(lon, lat)
+            assert float(a[r, c]) < 0.4, (lon, lat, float(a[r, c]))      # EOT20's own 0.26-0.29 m, kept

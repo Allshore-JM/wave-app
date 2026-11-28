@@ -609,7 +609,7 @@ BATHY_NOTICE = "\n".join([
     "sea level with a grid interpolated from Shom's References Altimetriques Maritimes (Shom, 2025,",
     "doi:10.17183/MAREE_COURANTS_RAM; 83 ports, +0.31 to +0.59 m); water deeper than 30 m drawn only to zoom 15.",
     "",
-    "Ireland (INFOMAR inshore surveys, 1-11 m, 2002-2026):",
+    "Ireland (INFOMAR inshore surveys, 1-12 m, 2002-2026):",
     "Contains Irish Public Sector Data (Geological Survey Ireland & Marine Institute) licensed under a Creative Commons",
     "Attribution 4.0 International (CC BY 4.0) licence. INFOMAR, https://www.infomar.ie. Shown here modified: heights above",
     "Lowest Astronomical Tide converted to mean sea level with a grid from the EOT20 tide model corrected at 9 stations of",

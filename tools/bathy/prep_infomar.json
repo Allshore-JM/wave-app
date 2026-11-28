@@ -3732,7 +3732,7 @@
   },
   {
    "name": "Li_05_1",
-   "reason": "Lough Swilly lidar 2005: 2.15 m below the 2014 multibeam throughout their overlap (MAD 0.25 m), Malin Head's MSL above LAT (2.126 m): heights above the land datum, not LAT (checked 2026-11-28, G82)"
+   "reason": "Mulroy Bay lidar 2005: 2.15 m below the 2014 multibeam (KRY14_01) throughout their overlap (MAD 0.25 m), Malin Head's MSL above LAT (2.126 m): heights above the land datum, not LAT (checked 2026-11-28, G82)"
   }
  ]
 }

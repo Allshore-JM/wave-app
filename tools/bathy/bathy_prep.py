@@ -101,9 +101,13 @@ def load_list(path):
     rejected = p.get("rejected", [])
     if not isinstance(rejected, list):
         raise ValueError("rejected must be a list")
-    names = {f.get("name") for f in files}
+    listed = [f.get("name") for f in files]
+    if rejected and (None in listed or "" in listed or len(set(listed)) != len(listed)):
+        raise ValueError("a list that rejects archives by name must name every archive once")
+    names = set(listed)
     for r in rejected:
-        if not isinstance(r, dict) or not str(r.get("reason", "")).strip() or r.get("name") not in names:
+        if (not isinstance(r, dict) or not str(r.get("reason", "")).strip() or not r.get("name")
+                or r.get("name") not in names):
             raise ValueError("each rejected entry needs the name of a listed archive and a reason: %r" % (r,))
     if p["kind"] == "litto3d" and not isinstance(p.get("low_m"), (int, float)):
         raise ValueError("a litto3d list needs low_m (IGN69 metres)")
@@ -558,6 +562,8 @@ def run(plist, part, work, store=None, limit=None, log=print, names=None):
         if len(files) != len(set(names)):
             raise ValueError("names not in the list: %s" % sorted(set(names) - {f.get("name") for f in files}))
     rejected = {r["name"] for r in plist.get("rejected", ())}
+    if names and set(names) & rejected:
+        raise ValueError("rejected in the list, never prepared: %s" % sorted(set(names) & rejected))
     files = [f for f in files if f.get("name") not in rejected]
     if limit:
         files = files[:limit]

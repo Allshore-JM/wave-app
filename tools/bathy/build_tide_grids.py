@@ -31,8 +31,8 @@ Europe (--area eu, plan section 111b) writes three grids on one 1/8-degree box (
   fr_msl_ign69.tif      mean sea level's height in IGN69 (Litto3D's datum): inverse distance from 83 Shom RAM ports.
 
 EOT20 counts a few lakes and rivers as ocean (the Corrib at Galway, M2 1.2 cm beside 146 cm in Galway Bay): a computed
-cell whose MHHW is under LAKE_RATIO of the median of the computed cells round it (5 x 5) is not used for either EOT20
-field, so it never lends its near-zero tide to the coast round it (G82: inner Galway Bay read MSL 0.2 m above LAT, not
+cell whose MHHW is next to none (under LAKE_MAX_M) and under LAKE_RATIO of the median of the computed cells round it
+(5 x 5) is not used for either EOT20 field, so it never lends its near-zero tide to the coast round it (G82: inner Galway Bay read MSL 0.2 m above LAT, not
 3.0, and MHHW 0.09 m, not 1.6).
 """
 import argparse
@@ -139,19 +139,21 @@ def model_coast(model_dir, lat, lon, ocean_cells, land_cells):
 
 
 LAKE_RATIO = 0.25        # a computed cell with less than this share of its neighbours' MHHW is a lake or river ...
-LAKE_NEIGHBOURS_M = 0.3  # ... where the neighbours have a real tide (an amphidrome's small tides stay)
+LAKE_NEIGHBOURS_M = 0.3  # ... where the neighbours have a real tide ...
+LAKE_MAX_M = 0.1         # ... and its own is next to none (the Corrib 0.025 m; the Sound of Jura's amphidrome, 0.26 m
+                         # like Port Ellen's gauge, has corners and fingers beside the Firth of Lorn's 1.2 m: G82 R1)
 
 
 def lake_cells(values, have):
-    """bool (rows, cols): computed cells (`have`) whose value (EOT20's MHHW - MSL) is under LAKE_RATIO of the median of
-    the computed cells in the 5 x 5 round them, that median over LAKE_NEIGHBOURS_M."""
+    """bool (rows, cols): computed cells (`have`) whose value (EOT20's MHHW - MSL) is under LAKE_MAX_M and under
+    LAKE_RATIO of the median of the computed cells in the 5 x 5 round them, that median over LAKE_NEIGHBOURS_M."""
     import warnings
     from scipy import ndimage
     v = np.where(have, values, np.nan)
     with warnings.catch_warnings(), np.errstate(all="ignore"):
         warnings.simplefilter("ignore", RuntimeWarning)
         med = ndimage.generic_filter(v, np.nanmedian, size=5, mode="constant", cval=np.nan)
-        return have & np.isfinite(med) & (med > LAKE_NEIGHBOURS_M) & (v < LAKE_RATIO * med)
+        return have & np.isfinite(med) & (med > LAKE_NEIGHBOURS_M) & (v < LAKE_RATIO * med) & (v < LAKE_MAX_M)
 
 
 def nearest_fill(values, have):

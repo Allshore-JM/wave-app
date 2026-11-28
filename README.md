@@ -2882,14 +2882,15 @@ agency's chart datum, said in the window.
   points) get a model tide
   (run 45958228397 read the grids without the mask and kept 2; run 46037126451 with it kept 452 of 3,958 = 11.4%).
   Coast points (plan section 113 C): `tools/tides/build_coast_points.py` walks Natural Earth's 10 m coastline (public
-  domain, pinned commit + sha256, cached beside the script, not committed; "Coastline" features only) every 25 km below
-  66 degrees, 15 km clear of every tide station, into the committed `tools/tides/coast_points.json` (~16,950 points; ids
-  `model:c<lat><lon>` in 1/100 degree; zones by the nearest-zone rule, UTC south of 60 S) with each point's NAME, made
+  domain, pinned commit + sha256, cached beside the script, not committed; "Coastline" features only) every 50 km below
+  66 degrees (plan section 116; 25 km in 113 C), 25 km clear of every tide station and 35 km from each other, then moves
+  each one over the water (below), into the committed `tools/tides/coast_points.json` (~5,480 points; ids
+  `model:c<lat><lon>` in 1/100 degree of the walked spot, kept between builds; position and name from the moved spot; zones by the nearest-zone rule, UTC south of 60 S) with each point's NAME, made
   there once: "Off <GeoNames town>" for the point nearest a town within 15 km, else "<km> km <direction> of <town>"
   (within 300 km), else its position; unique; proper place names, never surf spots (owner, 2026-11-27). The job adds
   them to the forecast points: a coast point needs AVISO ocean within 6 km of itself (a lake, the Caspian or a lagoon
-  behind a barrier gets no tide from the sea beyond) and no land test (small islands), and one within 15 km of a forecast
-  point that got a model tide is left out. Each set is checked on its own (forecast >= 5%, coast >= 50% kept): a short
+  behind a barrier gets no tide from the sea beyond) and no land test (small islands), and one within 25 km of a forecast
+  point that got a model tide is left out (`FORECAST_NEAR_KM`; 15 km before section 116). Each set is checked on its own (forecast >= 5%, coast >= 50% kept): a short
   set is not published (its rows online are carried over) and the job fails after publishing the other set and caching
   the constants (cached also when the job fails later: actions/cache restore + save; never when every set is short).
   The cache key is `fes_points.py --cache-key` (the points' positions + `CONST_VERSION`: bump it when the way constants
@@ -2900,6 +2901,25 @@ agency's chart datum, said in the window.
   it). The site reads the list at most hourly (5 min after a failed read; outside the tide lock;
   `/api/tides/stations` changes when it does) and a point's file when it opens; a model point's window works before any
   list request. Needs the secrets AVISO_USER / AVISO_PASS; until the first run there are no model points.
+  Icons over the water (plan section 116, owner 2026-11-28: "tide stations should appear over water for locations they
+  represent"): `tools/tides/seaward.py` decides water by OpenStreetMap's land polygons (osmdata.openstreetmap.de
+  `land-polygons-split-4326.zip`, ~0.9 GB, ODbL, (c) OpenStreetMap contributors; cached in `tools/tides/.osm_land/`,
+  gitignored, never committed; rivers, lakes and closed lagoons count as land). A point 1.5 km or more from land stays;
+  else it moves, on a grid (50 m for the icons, 100 m for the coast points), to the spot 1.5 km from land that is
+  nearest BY WATER within reach (never across a barrier island into the sea beyond, G82), or where the water joined to
+  it is narrower, to 0.8 of the best clearance there (its middle). A point more than 0.5 km inside OSM land (a creek,
+  sound or lagoon gauge, such as Ocean City (Isle of Wight Bay)), or with clear water only beyond its reach, is left
+  where it is and reported. Coast points move up to 10 km, from as far as 10 km inland (Natural Earth's line is that far
+  off in places); the walk keeps one where it can (one pass: a dropped point's next sample is tried); one left on land,
+  moved past 66 degrees, or then within 15 km of a tide station or 35 km of another kept point is dropped. Every other tide icon (NOAA, TICON, the agencies, the forecast points' model tides) moves up to 5 km:
+  `tools/tides/build_display_positions.py [--report r.txt]` writes the committed `tide_display.json` (only the icons that
+  move: id, drawn lat/lon, metres moved; the report lists moves over 3 km and icons left on land). The site sends those
+  drawn positions in `/api/tides/stations` only; lookups, distances, dedups and the windows keep the real positions and
+  names. `TIDE_DISPLAY=0` sends the real positions. The map's tide credit names OpenStreetMap. Rebuild both files (needs
+  `pip install shapely pyshp` in the tools' Python, never the site's; download and unzip the OSM file into
+  `tools/tides/.osm_land/`) when the land data, a tide snapshot or the forecast points change; the coast build takes
+  ~85 min on the laptop. New coast positions change the FES cache key, so the next tides-fes run downloads the grids
+  again (~2-3 h).
 
 The page: types O and G draw today's icon, M a dashed ring; where icons crowd a gauge with water level wins, then NOAA
 harmonic and agency stations, TICON gauges, NOAA subordinates, model points. The window's first line names the datum,

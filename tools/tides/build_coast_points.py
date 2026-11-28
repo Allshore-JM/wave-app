@@ -1,22 +1,32 @@
-"""Coast points for FES2022 model tides where no tide station is near (plan section 113 C).
+"""Coast points for FES2022 model tides where no tide station is near (plan section 113 C; 50 km and over the water:
+section 116).
 
     python -I tools/tides/build_coast_points.py [--coastline ne_10m_coastline.geojson] [--geonames cities1000.zip]
 
 Walks Natural Earth's 10 m coastline (public domain; the pinned file below, checked by sha256 and cached beside this
 script, never committed; only its "Coastline" features: G80-9 left out its "Null island") and keeps one point every
-SPACING_KM along each coast line (the first vertex of a line too, so a small island gets one), at |lat| < MAX_LAT
+SPACING_KM along each coast line (the first vertex of a line too, so a small island gets one; owner 2026-11-28: 50 km, "a little dense" at
+25), at |lat| < MAX_LAT
 (owner, 2026-11-27: every sea below 66 degrees; the polar coasts with their sea ice are left out). A point is dropped
 within NEAR_KM of any tide station the layer already has (NOAA, TICON, the agencies' snapshot: all of them, a keyed
-agency too, so Taiwan has no coast points: G80-7) and within SPACING_KM / 2 of a coast point already kept (lines that
-meet, islands close together). Forecast points do not block coast points here: fes_points.py drops a coast point
-within NEAR_KM of a forecast point that got a model tide (G80-7: one that did not still leaves its coast covered).
+agency too, so Taiwan has no coast points: G80-7) and within KEEP_APART_KM of a coast point already kept (lines that
+meet, island chains). Forecast points do not block coast points here: fes_points.py drops a coast point
+within FORECAST_NEAR_KM of a forecast point that got a model tide (G80-7: one that did not still leaves its coast covered).
+
+Over the water (section 116, owner 2026-11-28: "tide stations should appear over water for locations they represent"):
+Natural Earth's line is often 0.5-3 km off the real shore, so each kept point then moves to open water CLEAR_KM off
+OpenStreetMap's land polygons, the nearest by water (seaward.py; at most COAST_MOVE_KM, else the point is dropped: a
+lake shore), and a moved point within KEEP_APART_KM of another kept one, or within NEAR_AFTER_MOVE_KM of a tide
+station, is dropped; the walk then tries its next sample (place: one pass).
+The model tide is then computed where the icon is.
 
 Writes the committed tools/tides/coast_points.json: id ("model:c" + the walked position in 1/100 degree: an id stays the
-same while its point does; the stored lat / lon are that position rounded to 1/10,000 degree, so a few ids differ from
-point_id(stored lat, lon) in the last digit), lat, lon, zone (the live buoys' nearest-civil-zone rule; UTC south of
+same while its walked spot does; the stored lat / lon are the MOVED position (section 116: up to COAST_MOVE_KM from the
+walked spot), so an id is not point_id(stored lat, lon), and nothing reads a position back from an id), lat, lon, zone (the live buoys' nearest-civil-zone rule; UTC south of
 60 S), and its NAME (G80-1: a proper place name, never a surf spot, owner 2026-11-27): "Off <GeoNames town>" for the
 point nearest a town within OFF_KM, else "<km> km <direction> of <town>" (the nearest within FAR_KM), else its position;
-every name is unique (another point near the same town gets its distance and direction). The names are made here, once,
+every name is unique (another point near the same town gets its distance and direction); the name is worked out from
+the moved position. The names are made here, once,
 so the station list keeps its ETag from one job run to the next (G80-6).
 
 fes_points.py then keeps a coast point only where AVISO's model has ocean within COAST_NEAREST_KM of it (a point in a
@@ -43,8 +53,11 @@ NE_URL = ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/%s/geo
 NE_SHA256 = "6f75ae0e0de157b14946e2255eb1f5486d9a13819032e26d4610852d296788f6"
 NE_CACHE = os.path.join(HERE, ".ne_10m_coastline.geojson")
 OUT = os.path.join(HERE, "coast_points.json")
-SPACING_KM = 25.0
-NEAR_KM = 15.0
+SPACING_KM = 50.0                        # owner 2026-11-28 (was 25)
+NEAR_KM = 25.0                           # clear of a tide station (the walked sample)
+KEEP_APART_KM = 35.0                     # between kept coast points (was SPACING_KM / 2)
+COAST_MOVE_KM = 10.0                     # Natural Earth can be this far off; no water within it: dropped
+NEAR_AFTER_MOVE_KM = 15.0                # a moved point this close to a tide station: dropped
 MAX_LAT = 66.0
 OFF_KM = 15.0                            # "Off <town>" within this
 FAR_KM = 300.0                           # "<km> km <direction> of <town>" within this; farther: the position
@@ -125,21 +138,45 @@ def point_id(lat, lon):
     return "model:c%05d%05d" % (int(round((lat + 90.0) * 100)), int(round(((lon + 180.0) % 360.0) * 100)) % 36000)
 
 
-def select(samples, taken, spacing=SPACING_KM, near=NEAR_KM, max_lat=MAX_LAT):
-    """The samples to keep: below max_lat, more than `near` km from every taken point and more than spacing / 2 from
-    a kept one; ids unique."""
+def _seaward():
+    """seaward.py (shapely) only when placing: fes_points.py and the tides-fes job's tests import this module without
+    it."""
+    import seaward
+    return seaward
+
+
+def place(samples, land, taken, apart=KEEP_APART_KM, near=NEAR_KM, max_move_km=COAST_MOVE_KM,
+          near_after=NEAR_AFTER_MOVE_KM, max_lat=MAX_LAT):
+    """One pass along the walk (G82-7: a sample is tried until one is kept, so a dropped point leaves no 70-100 km
+    gap): a sample below max_lat, more than `near` km from every taken point and more than `apart` km from a kept one,
+    moves over the water (seaward, at most max_move_km, from as far as max_move_km inland); dropped when no water is in
+    reach ("land"), when moved to max_lat or beyond ("polar"), or when then within `near_after` km of a taken point or
+    `apart` km of a kept one ("crowded"). ([(id, lat, lon)], counts). The id is the walked sample's (unique)."""
+    SW = _seaward()
     grid_taken = BG.Grid(taken)
-    kept, grid_kept, ids = [], BG.Grid([]), set()
+    out, grid_out, ids = [], BG.Grid([]), set()
+    n = {"tried": 0, "clear": 0, "moved": 0, "land": 0, "polar": 0, "crowded": 0}
     for lat, lon in samples:
-        if abs(lat) >= max_lat or grid_taken.near(lat, lon, near) or grid_kept.near(lat, lon, spacing / 2.0):
+        if abs(lat) >= max_lat or grid_taken.near(lat, lon, near) or grid_out.near(lat, lon, apart):
             continue
         pid = point_id(lat, lon)
         if pid in ids:
             continue
+        n["tried"] += 1
+        la, lo, _, status = SW.seaward(land, lat, lon, max_move_km=max_move_km, max_inland_km=max_move_km)
+        n[status] += 1
+        if status == "land":
+            continue
+        if abs(la) >= max_lat:
+            n["polar"] += 1
+            continue
+        if grid_taken.near(la, lo, near_after) or grid_out.near(la, lo, apart):
+            n["crowded"] += 1
+            continue
         ids.add(pid)
-        kept.append((pid, round(lat, 4), round(lon, 4)))
-        grid_kept.cells.setdefault((math.floor(lat), math.floor(lon)), []).append((lat, lon))
-    return kept
+        out.append((pid, round(la, 4), round(lo, 4)))
+        grid_out.cells.setdefault((math.floor(la), math.floor(lo)), []).append((la, lo))
+    return out, n
 
 
 def bearing(lat1, lon1, lat2, lon2):
@@ -211,15 +248,22 @@ def main():
     import app as A                                    # the live buoys' nearest-civil-zone rule
     lines = coastline(args.coastline)
     samples = walk(lines)
-    kept = select(samples, taken_points())
+    taken = taken_points()
+    SW = _seaward()
+    near = [(la, lo) for la, lo in samples if abs(la) < MAX_LAT]
+    print("loading the land polygons near %d samples" % len(near))
+    land = SW.load_land(near, reach_km=COAST_MOVE_KM + 2 * SW.CLEAR_KM + 1.0)
+    kept, n = place(samples, land, taken)
+    print("placed: %s" % n)
     places = BG.load_geonames(args.geonames)
     places_pts = [p for cell in places.cells.values() for p in cell]
     named = names(kept, places_pts)
     # south of 60 degrees (Antarctica): UTC (the nearest-zone rule names zones a continent away there)
     rows = [[pid, lat, lon, "UTC" if lat < -60.0 else A._nearest_civil_tz(lat, lon), named[pid]] for pid, lat, lon in kept]
     doc = {"source": "Natural Earth 10 m coastline (public domain) @ %s, every %g km, |lat| < %g, %g km clear of tide "
-                     "stations; names from GeoNames cities1000 (CC BY 4.0) (tools/tides/build_coast_points.py)"
-                     % (NE_COMMIT[:7], SPACING_KM, MAX_LAT, NEAR_KM),
+                     "stations, %g km apart; moved %g km off the shore by %s; names from GeoNames cities1000 (CC BY 4.0) "
+                     "(tools/tides/build_coast_points.py)"
+                     % (NE_COMMIT[:7], SPACING_KM, MAX_LAT, NEAR_KM, KEEP_APART_KM, SW.CLEAR_KM, SW.file_note()),
            "built": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
            "fields": ["id", "lat", "lon", "tz", "name"], "points": rows}
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:

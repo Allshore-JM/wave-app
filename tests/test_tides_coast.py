@@ -38,15 +38,18 @@ def test_walk_spacing_first_vertex_and_the_date_line():
     assert all(abs(p[1]) > 179.0 or p[1] < -179.0 for p in pts)
 
 
-def test_select_drops_near_taken_near_kept_polar_and_duplicates():
+def test_place_drops_near_taken_near_kept_polar_and_duplicates():
+    pytest.importorskip("shapely")
+    import seaward as SW
     taken = [(10.0, 20.0)]
-    samples = [(10.0, 20.1),                                     # 11 km from a station: dropped
-               (10.0, 20.2),                                     # 22 km: kept
-               (10.0, 20.25),                                    # 5 km from the kept one: dropped
+    samples = [(10.0, 20.2),                                     # 22 km from a station: dropped (NEAR_KM 25, section 116)
+               (10.0, 20.3),                                     # 33 km: kept
+               (10.0, 20.6),                                     # 33 km from the kept one: dropped (KEEP_APART_KM 35)
                (66.0, 0.0), (-66.5, 0.0),                        # polar: dropped
                (40.0, 0.0), (40.0, 0.0)]                         # the same spot twice: once
-    kept = C.select(samples, taken)
-    assert [(lat, lon) for _, lat, lon in kept] == [(10.0, 20.2), (40.0, 0.0)]
+    kept, n = C.place(samples, SW.Land([]), taken)                 # no land: every point is clear where it is
+    assert [(lat, lon) for _, lat, lon in kept] == [(10.0, 20.3), (40.0, 0.0)]
+    assert n["tried"] == 2 and n["clear"] == 2
     assert all(G.valid_id(pid) and pid.startswith("model:c") for pid, _, _ in kept)
 
 
@@ -69,14 +72,14 @@ def test_the_coastline_must_be_the_pinned_file(tmp_path):
 def test_the_committed_coast_points():
     doc = json.load(open(C.OUT, encoding="utf-8"))
     rows = [dict(zip(doc["fields"], r)) for r in doc["points"]]
-    assert 15000 < len(rows) < 20000 and doc["fields"] == ["id", "lat", "lon", "tz", "name"]
+    assert 5000 < len(rows) < 9000 and doc["fields"] == ["id", "lat", "lon", "tz", "name"]
     assert len({r["id"] for r in rows}) == len(rows) and all(G.valid_id(r["id"]) for r in rows)
     assert all(abs(r["lat"]) < 66 and -180 <= r["lon"] <= 180 and r["tz"] for r in rows)
     assert all(r["tz"] == "UTC" for r in rows if r["lat"] < -60), "Antarctica in UTC"
-    # 15 km clear of every tide station (all of them: G80-8)
+    # clear of every tide station (all of them: G80-8), measured where the point was moved to (section 116)
     grid = BG.Grid(C.taken_points())
     for r in rows:
-        assert not grid.near(r["lat"], r["lon"], C.NEAR_KM - 0.01), r
+        assert not grid.near(r["lat"], r["lon"], C.NEAR_AFTER_MOVE_KM - 0.01), r
 
 
 # ---------------------------------------------------------------------------------------------- the job
@@ -216,7 +219,9 @@ def test_g80_3_7_a_coast_point_needs_the_sea_within_6_km_and_no_land_test(tmp_pa
 def test_g80_7_coast_points_near_a_kept_forecast_point_go():
     keep = [{"id": "model:51201", "lat": 21.0, "lon": -158.0},
             {"id": "model:c1", "lat": 21.05, "lon": -158.0, "set": "coast"},               # 5.6 km: goes
+            {"id": "model:c3", "lat": 21.18, "lon": -158.0, "set": "coast"},               # 20 km: goes (25 km, G82-3)
             {"id": "model:c2", "lat": 21.3, "lon": -158.0, "set": "coast"}]                # 33 km: stays
+    assert F.FORECAST_NEAR_KM == 25.0
     assert [p["id"] for p in F.drop_coast_near_forecast(keep)] == ["model:51201", "model:c2"]
 
 

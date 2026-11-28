@@ -1,5 +1,5 @@
 """FES2022b tide predictions at the forecast points that have no tide station near (plan section 112, step 4), and
-along the coasts with no tide point near (plan section 113 C: tools/tides/coast_points.json, every 25 km).
+along the coasts with no tide point near (plan section 113 C: tools/tides/coast_points.json, every 50 km since section 116).
 
     python -I tools/tides/fes_points.py --fes-dir FES2022B_OCEAN_EXTRAPOLATED --mask mask_fes2022B.nc \
         --out build/tides-fes [--consts consts.json] [--upload]
@@ -12,8 +12,8 @@ the owner's AVISO+ credentials and publishes PREDICTIONS only; the constants it 
 Steps:
   1. points: the forecast stations (station_coords.json, zones station_timezones.json) farther than STATION_KM from
      every tide station the layer already has (NOAA tide_stations.json, TICON tide_global.json, the agencies'
-     tide_national.json), and the coast points (tools/tides/coast_points.json, built by build_coast_points.py: 15 km
-     clear of those stations and of the forecast points);
+     tide_national.json), and the coast points (tools/tides/coast_points.json, built by build_coast_points.py: 25 km
+     clear of those stations; one within FORECAST_NEAR_KM of a forecast point with a model tide is left out);
   2. constants (only when --consts is missing or was made for other points): per FES constituent file
      ("<name>_fes2022.nc": amplitude cm, phase deg, lat x lon, 1/30 deg, extrapolated over the coast), the complex
      value bilinearly from the 4 surrounding cells when all are ocean, else the nearest ocean cell within NEAREST_KM;
@@ -56,6 +56,8 @@ MIN_KEPT = 0.05          # fewer points than this share with a model tide = a br
                          # (run 46037126451 kept 452 of 3958 = 11.4%; the broken run kept 2)
 MIN_KEPT_COAST = 0.50    # the coast points lie on the coast: most must get a model tide (section 113 C)
 COAST_PATH = os.path.join(HERE, "coast_points.json")
+FORECAST_NEAR_KM = 25.0  # a coast point this near a forecast point with a model tide is left out (section 116: 25 km,
+                         # as the coast points keep from the tide stations; 15 in 113 C, G82-3)
 COAST_NEAREST_KM = 6.0   # a coast point takes the sea's tide only from ocean this near (G80-3: not across a lagoon's
                          # barrier beach or from the sea beyond a lake's shore); no land test (G80-7: small islands)
 UPLOAD_THREADS = 8
@@ -297,11 +299,9 @@ def check_sets(points, kept_ids):
         raise SystemExit("; ".join(failed.values()))
 
 
-def drop_coast_near_forecast(keep, near_km=None):
-    """A coast point within NEAR_KM (build_coast_points) of a forecast point that has a model tide is left out: that
-    stretch of coast has its tide point (G80-7: a forecast point without one leaves its coast points in)."""
-    import build_coast_points as C
-    near_km = C.NEAR_KM if near_km is None else near_km
+def drop_coast_near_forecast(keep, near_km=FORECAST_NEAR_KM):
+    """A coast point within FORECAST_NEAR_KM of a forecast point that has a model tide is left out: that stretch of
+    coast has its tide point (G80-7: a forecast point without one leaves its coast points in)."""
     grid = BG.Grid([(p["lat"], p["lon"]) for p in keep if p.get("set", "forecast") == "forecast"])
     return [p for p in keep if p.get("set") != "coast" or not grid.near(p["lat"], p["lon"], near_km)]
 

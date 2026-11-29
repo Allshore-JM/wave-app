@@ -1212,7 +1212,7 @@ def _tides():
                 root = _points_root()
                 _TIDES["global"] = tide_global.GlobalTideService(
                     gstations, get=_tide_agency_get, buckets=buckets, cap=_REQUEST_BUILDS,
-                    model_base=(root + "/" + tide_global.MODEL_PREFIX) if root else None)
+                    model_base=(root + "/" + tide_global.model_prefix()) if root else None)
                 listing["stations"] = listing["stations"] + tide_global.client_rows(gstations)
                 listing["sources"] = [listing.get("source"), gdoc.get("source")]
             except Exception as exc:                      # NOAA's layer stands without the worldwide stations

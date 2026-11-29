@@ -232,6 +232,8 @@ def mirror(src_dir, prefix, s3=None, bucket=None):
     want = V.SOURCES.get((V.REGIONS.get(info.get("region")) or {}).get("source"), {}).get("prefix")
     if want != prefix:                                    # a region's extract goes under its own source's prefix only
         raise ValueError("the extract of region %r belongs under %s, not %s" % (info.get("region"), want, prefix))
+    if info.get("region_sha256") != V.REGIONS[info["region"]]["sha256"]:      # cut from the pinned region file (G86 P3-3)
+        raise ValueError("the extract was cut from region file %s, not the pinned one" % str(info.get("region_sha256"))[:12])
     files = [info["file"], "NOTICE.txt", "extract.json"]
     for fn in files:
         try:

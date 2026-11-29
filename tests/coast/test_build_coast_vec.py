@@ -342,7 +342,8 @@ def _extract_dir(tmp_path):
     d.mkdir(exist_ok=True)
     (d / "osm_land_ie.wkb.gz").write_bytes(b"gz")
     (d / "NOTICE.txt").write_text("ODbL")
-    (d / "extract.json").write_text(json.dumps({"file": "osm_land_ie.wkb.gz", "region": "ie"}))
+    (d / "extract.json").write_text(json.dumps({"file": "osm_land_ie.wkb.gz", "region": "ie",
+                                                "region_sha256": V.REGIONS["ie"]["sha256"]}))
     return str(d)
 
 
@@ -359,9 +360,15 @@ def test_mirror_uploads_the_three_files_and_never_overwrites(tmp_path):
     with pytest.raises(ValueError, match="belongs under static/coast-src/osm-land-1"):      # the Irish extract, another source
         P.mirror(_extract_dir(tmp_path), "static/coast-src/osm-land-2", s3=FakeS3(), bucket="b")
     d = _extract_dir(tmp_path)
-    json.dump({"file": "osm_land_ie.wkb.gz", "region": "gb"}, open(os.path.join(d, "extract.json"), "w"))
+    json.dump({"file": "osm_land_ie.wkb.gz", "region": "gb", "region_sha256": V.REGIONS["gb"]["sha256"]},
+              open(os.path.join(d, "extract.json"), "w"))
     with pytest.raises(ValueError, match="belongs under static/coast-src/osm-land-2"):      # the GB extract, under osm-land-1
         P.mirror(d, "static/coast-src/osm-land-1", s3=FakeS3(), bucket="b")
+    json.dump({"file": "osm_land_ie.wkb.gz", "region": "gb", "region_sha256": "0" * 64}, open(os.path.join(d, "extract.json"), "w"))
+    with pytest.raises(ValueError, match="not the pinned one"):                             # cut from a stale region file
+        P.mirror(d, "static/coast-src/osm-land-2", s3=FakeS3(), bucket="b")
+    json.dump({"file": "osm_land_ie.wkb.gz", "region": "gb", "region_sha256": V.REGIONS["gb"]["sha256"]},
+              open(os.path.join(d, "extract.json"), "w"))
     assert P.mirror(d, "static/coast-src/osm-land-2", s3=FakeS3(), bucket="b")[0] == "static/coast-src/osm-land-2/osm_land_ie.wkb.gz"
 
 
@@ -409,6 +416,7 @@ def world7(tmp_path, monkeypatch):
     ix6 = V.build("v6", base5, None, base6, regions_override={"ie": (REGION, OSM)}, log=lambda m: None)
     monkeypatch.setitem(V.SETS["v6"], "pin", ix6["tier1"]["sha256"])
     monkeypatch.setitem(V.BASE_TIER0_SHA256, "v6", ix6["tier0"]["sha256"])
+    monkeypatch.setitem(V.BASE_FILES_SHA256, "v6", {})         # the synthetic v6, not the published one
     monkeypatch.setitem(V.SETS["v7"], "pin", None)
     d6 = {n: hashlib.sha256(open(os.path.join(base6, "f", n + ".bin"), "rb").read()).hexdigest() for n in ix6["tier1"]["cells"]}
     return base6, d6
@@ -547,8 +555,88 @@ def test_the_committed_great_britain_region():
         assert not poly.contains(shapely.Point(lon, lat))
 
 
+@pytest.mark.skipif(not V.SETS["v7"]["pin"], reason="v7 not pinned yet (runner dry runs after G86)")
 def test_the_v7_pin_is_a_runner_hash():
     pin = V.SETS["v7"]["pin"]
     assert pin and len(pin) == 64 and int(pin, 16) >= 0
-    assert pin != "c458d481dfc1de32e260aebd8c2c6ae1ddafd41767656d617c46f34e8a6aeac1"   # the laptop's (Windows GEOS)
+    assert pin not in ("c458d481dfc1de32e260aebd8c2c6ae1ddafd41767656d617c46f34e8a6aeac1",   # laptop builds (Windows GEOS)
+                       "32c4673d47550599554b2f12a4af3dd9ccd4d12855ff377218d07b693dafa27d",
+                       "3060d8a64bf920188119ab2ab7e551de10bb140ea7f38eb2b5ce0e59d5e967f7")   # the runner's before G86
     assert not V.manifest("osm-land-2").get("provisional")                              # built from the runner's mirror
+
+
+def test_v7_snaps_its_pieces_valid_on_the_grid(world7, tmp_path):
+    """G86 P2: a v6 piece that quantising made self-intersecting (a bow tie) is repaired once; v7's pieces as written
+    are valid, so a later set re-reads them unchanged; --check refuses an invalid piece in a snapped set."""
+    base6, d6 = world7
+    t = np.linspace(0, 2 * np.pi, 3000, endpoint=False)                  # a fine wiggly shore: quantising can cross edges
+    wig = Polygon(np.column_stack([-6.2 + 0.1 * np.cos(t) + 3e-6 * np.sin(97 * t), 54.45 + 0.07 * np.sin(t)]))
+    o, ix = run7(world7, tmp_path, land=wig)
+    assert ix["vector"]["snapped"] is True
+    for n in ix["base"]["changed_sha"]:
+        assert V.invalid_pieces(o, ix, n) == []
+    fig8 = (np.rint(np.array([-6.2, -5.9, -5.9, -6.2]) * 1e4).astype(np.int64),     # two crossing edges, unequal lobes
+            np.rint(np.array([54.6, 54.7, 54.6, 54.65]) * 1e4).astype(np.int64))
+    body = BC.encode_file([[fig8]], 5)
+    open(os.path.join(o, "f", "50_-10.bin"), "wb").write(body)
+    assert V.invalid_pieces(o, ix, "50_-10")
+    ix["tier1"]["cells"]["50_-10"][0] = len(body)
+    json.dump(ix, open(os.path.join(o, "index.json"), "w"))
+    assert any("invalid rebuilt pieces as written" in p for p in V.check("v7", o, **kw7(world7)))
+
+
+def test_v7_check_counts_the_land_outside(world7, tmp_path):
+    """A dropped islet outside the region (under the area tolerance) is caught by the polygon count."""
+    base6, d6 = world7
+    o, ix = run7(world7, tmp_path)
+    g = V.cell_geom(o, ix, "50_-10")
+    islet = Polygon(sq(-5.85, 52.25, -5.8499, 52.2501))                  # 1e-8 sq deg... too big: use a tiny one
+    tiny = Polygon(sq(-5.85, 52.25, -5.84998, 52.25002))                 # 4e-10 sq deg, under OUTSIDE_TOL_SQDEG
+    assert tiny.area < V.OUTSIDE_TOL_SQDEG < islet.area
+    body = BC.encode_file(B2.cell_pieces(shapely.union_all([g, tiny])), 5, q=V.Q2)
+    open(os.path.join(o, "f", "50_-10.bin"), "wb").write(body)
+    ix["tier1"]["cells"]["50_-10"][0] = len(body)
+    d = {n: hashlib.sha256(open(os.path.join(o, "f", n + ".bin"), "rb").read()).hexdigest() for n in ix["tier1"]["cells"]}
+    ix["tier1"]["sha256"] = BC.cells_digest(d)
+    json.dump(ix, open(os.path.join(o, "index.json"), "w"))
+    probs = V.check("v7", o, **kw7(world7))
+    assert any("land polygons outside the regions" in p for p in probs)
+    assert not any("outside the regions differs" in p for p in probs)
+
+
+def test_v7_check_wants_the_index_lists_exactly(world7, tmp_path):
+    o, ix = run7(world7, tmp_path)
+    assert V.check("v7", o, **kw7(world7)) == []
+    for key, val, msg in (("vector", dict(ix["vector"], cells=["20_-160", "50_-10"]), "bathymetry cell"),
+                          ("changed", ix["changed"] + ["50_-5"], "changed list"),
+                          ("split", dict(ix["split"], cells=ix["split"]["cells"] + ["50_-5"]), "split.cells")):
+        bad = dict(ix, **{key: val})
+        json.dump(bad, open(os.path.join(o, "index.json"), "w"))
+        assert any(msg in p for p in V.check("v7", o, **kw7(world7))), msg
+    json.dump(ix, open(os.path.join(o, "index.json"), "w"))
+
+
+def test_a_vector_base_whose_index_or_licence_is_not_the_published_one_is_refused(world7, tmp_path, monkeypatch):
+    base6, _ = world7
+    monkeypatch.setitem(V.BASE_FILES_SHA256, "v6", {"LICENSE.txt": "0" * 64})
+    with pytest.raises(ValueError, match="LICENSE.txt is not the pinned one"):
+        run7(world7, tmp_path)
+    assert set(V.BASE_FILES_SHA256["v6"]) == {"LICENSE.txt"}
+    monkeypatch.undo()
+    assert set(V.BASE_FILES_SHA256["v6"]) == {"index.json", "LICENSE.txt"}      # the real pins: both files
+
+
+def test_tile_cost_uses_no_numpy_transcendentals():
+    src = open(V.__file__, encoding="utf-8").read()
+    body = src[src.index("def tile_cost"):src.index("# ---------------------------------------------------------------- build")]
+    assert "np.tan" not in body and "np.arcsinh" not in body
+
+
+def test_v7_copies_the_v6_pieces_clear_of_great_britain_as_written(world7, tmp_path):
+    base6, _ = world7
+    o, ix = run7(world7, tmp_path)
+    ix6 = json.load(open(os.path.join(base6, "index.json")))
+    kept, rest = V.base_pieces_split(base6, ix6, "50_-10", GB_REGION)
+    assert kept and rest                                   # the Irish island and the far island kept; GSHHG's GB replaced
+    have = {V.piece_key(r) for r, _ in V._pieces_q(o, ix, "50_-10")}
+    assert all(V.piece_key(k) in have for k in kept)

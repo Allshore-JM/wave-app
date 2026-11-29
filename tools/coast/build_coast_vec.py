@@ -59,7 +59,13 @@ AREA_TOL = 0.06                     # the regions' land against GSHHG's there (s
 PUBLIC = B2.PUBLIC
 OSM_CREDIT = {"text": "© OpenStreetMap", "url": "https://www.openstreetmap.org/copyright"}
 CREDIT_DEG = 0.25                   # the credit's boxes: runs of these squares holding the regions' land, none holding other land
-OUTSIDE_TOL_SQDEG = 1e-9            # --check: a changed cell's land outside the regions = the base's (sym. difference at most)
+OUTSIDE_TOL_SQDEG = 1e-9            # --check: a changed cell's land outside the regions = the base's (sym. difference at most;
+                                    # v7: v6's 50_-10 held 3 self-intersecting quantised pieces (Achill, Connemara) that the
+                                    # re-read repairs, ~8e-10 sq deg; the polygon count must match exactly as well)
+# a vector base's index.json and LICENSE.txt as published, pinned too (G86 P3-2): its vector regions, split and changed
+# lists and its licence text are carried into the next set
+BASE_FILES_SHA256 = {"v6": {"index.json": "24baa6abfe629ff894512d76da40395e8f21fd2035a9562f2da1dc8411d906ae",
+                            "LICENSE.txt": "780fde22f9517a0f4b7fb335bec404e25844de957f731b533730d5365882d97a"}}
 # the base sets' tier 0, pinned in code (G85 P3-4), not only read from the fetched index: GSHHG 2.3.7 world-i.bin
 # (v6 copied v5's byte for byte)
 BASE_TIER0_SHA256 = {"v5": "aabbff516107953c42915a11c70941682030ee3aecc29b0d0456d33b3ef9cebc",
@@ -125,9 +131,9 @@ SETS = {
                # the runner's build (dry runs #825 and #826 on 410b0330, both on an Intel Xeon 6975P; #821 the same
                # hash; the laptop's (Windows GEOS) is ce89e1de, the same coast a few bytes apart)
                pin="d28c7ef14079b3fddeb8cdff9bbb03888f50c307466fc8341ee5aed1ec65c373", probes=IE_PROBES + GB_PROBES),
-    # the runner's build: dry runs #846 (Intel Xeon 6975P-C) and #847 (AMD EPYC 9V45) on dcedae27 agree; the laptop's
-    # (Windows GEOS) is c458d481, the same coast a byte apart
-    "v7": dict(base="v6", regions=["gb"], pin="3060d8a64bf920188119ab2ab7e551de10bb140ea7f38eb2b5ce0e59d5e967f7",
+    # pin: the runner's build after the G86 fixes (snap + copied base pieces); dry runs #846 / #847 gave 3060d8a6
+    # before them (no longer this code's output)
+    "v7": dict(base="v6", regions=["gb"], snap=True, pin=None,
                expected_changed=["45_-10", "50_-10", "50_-5", "50_0", "55_-10", "55_-15", "55_-5", "60_-5"],
                probes=IE_PROBES + GB_PROBES + GB7_PROBES + GB7_OUTSIDE_PROBES),
 }
@@ -195,6 +201,9 @@ def load_base(base, base_dir):
     t0 = open(os.path.join(base_dir, index["tier0"]["file"]), "rb").read()
     if hashlib.sha256(t0).hexdigest() != index["tier0"]["sha256"] or index["tier0"]["sha256"] != BASE_TIER0_SHA256.get(base):
         raise ValueError("base %s: tier 0 is not the pinned one" % base)
+    for fn, sha in sorted((BASE_FILES_SHA256.get(base) or {}).items()):
+        if hashlib.sha256(open(os.path.join(base_dir, fn), "rb").read()).hexdigest() != sha:
+            raise ValueError("base %s: %s is not the pinned one" % (base, fn))
     index["_digests"] = digests
     return index
 
@@ -310,6 +319,67 @@ def _squares_holding(parts, squares):
     return hit
 
 
+def _pieces_q(d, index, name):
+    """A cell's pieces as written: [(rings at Q2 as (ix, iy) int64 pairs, the piece as a lon/lat polygon made valid)]."""
+    if name not in index["tier1"]["cells"]:
+        return []
+    dec = BC.decode_file(open(os.path.join(d, index["tier1"]["dir"], name + ".bin"), "rb").read())
+    if Q2 % dec["q"]:
+        raise ValueError("%s: q %s does not divide %d" % (name, dec["q"], Q2))
+    k = Q2 // dec["q"]
+    out = []
+    for pc in dec["pieces"]:
+        rings = [(np.asarray(ix, np.int64) * k, np.asarray(iy, np.int64) * k) for ix, iy in pc["rings"]]
+        ll = [np.column_stack([ix / Q2, iy / Q2]) for ix, iy in rings]
+        g = shapely.Polygon(ll[0], ll[1:])
+        out.append((rings, g if g.is_valid else shapely.make_valid(g)))
+    return out
+
+
+def base_pieces_split(base_dir, base, name, area):
+    """(the base cell's pieces that do not meet area, as written at Q2; the others as lon/lat polygons)."""
+    kept, rest = [], []
+    for rings, g in _pieces_q(base_dir, base, name):
+        if g.intersects(area):
+            rest.append(g)
+        else:
+            kept.append(rings)
+    return kept, rest
+
+
+def piece_key(rings):
+    return tuple((np.asarray(ix, np.int64).tobytes(), np.asarray(iy, np.int64).tobytes()) for ix, iy in rings)
+
+
+def sort_pieces(pieces):
+    """build_coast_v2.cell_pieces' order, over pieces from both paths (rebuilt and copied)."""
+    return sorted(pieces, key=lambda rs: (int(rs[0][0].min()), int(rs[0][1].min()), len(rs[0][0]), int(rs[0][0][0]),
+                                          int(rs[0][1][0])))
+
+
+def snap_pieces(geom):
+    """Each polygon part snap-rounded to the files' grid (1 / Q2 degree) on its own (the parts of a split cell share
+    their cut edges; one call over all would join them again). -> a MultiPolygon holding the pieces."""
+    out = []
+    for p in B2.polygons(geom):
+        out.extend(B2.polygons(shapely.set_precision(p, 1.0 / Q2)))
+    return shapely.MultiPolygon(out) if out else shapely.MultiPolygon()
+
+
+def invalid_pieces(d, index, name):
+    """The pieces of a cell as written that are not valid polygons (no repair). -> [(piece index, reason)]."""
+    if name not in index["tier1"]["cells"]:
+        return []
+    dec = BC.decode_file(open(os.path.join(d, index["tier1"]["dir"], name + ".bin"), "rb").read())
+    out = []
+    for k, pc in enumerate(dec["pieces"]):
+        rings = [np.column_stack([ix / dec["q"], iy / dec["q"]]) for ix, iy in pc["rings"]]
+        g = shapely.Polygon(rings[0], rings[1:])
+        if not g.is_valid:
+            out.append((k, shapely.is_valid_reason(g)))
+    return out
+
+
 def cell_pieces_geom(d, index, name):
     """A cell's pieces as written (shapely polygons, lon/lat), not unioned: each piece holds at most SPLIT_VERTS
     vertices where the cell was split."""
@@ -386,7 +456,7 @@ def tile_cost(pieces_dec, z=12):
         xs = np.concatenate([r[0] for r in p["rings"]]) / q
         ys = np.concatenate([r[1] for r in p["rings"]]) / q
         X = np.floor((xs + 180) / 360 * n).astype(np.int64)
-        Y = np.floor((1 - np.arcsinh(np.tan(np.radians(ys))) / np.pi) / 2 * n).astype(np.int64)
+        Y = np.floor(np.fromiter(map(_Y_OF_LAT, ys.tolist()), np.float64, len(ys)) / WPX * n).astype(np.int64)   # CPU-proof (G86 P3-6)
         k, c = np.unique(X * 1_000_000 + Y, return_counts=True)
         for kk, cc in zip(k.tolist(), c.tolist()):
             drawn[kk] = drawn.get(kk, 0) + cc
@@ -482,10 +552,21 @@ def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log, 
             geom = shapely.union_all(here + ([outside] if outside is not None else [])).intersection(cbox)
             g_cmp = g_base.intersection(cbox) if g_base is not None else shapely.MultiPolygon()
             if shapely.symmetric_difference(geom, g_cmp).area > 1e-12:
+                kept = []
+                if st.get("snap") and g_base is not None:
+                    # G86 P2: the base's pieces clear of the new regions are copied as written (their integer rings: v6's
+                    # Irish land exactly, its 3 self-intersecting quantised pieces included); only the rest is rebuilt,
+                    # snap-rounded on the files' grid so its pieces are valid and the next set can copy them the same way
+                    kept, rest = base_pieces_split(base_dir, base, name, area)
+                    out_rest = shapely.union_all(rest).difference(area) if rest else None
+                    geom = shapely.union_all(here + ([out_rest] if out_rest is not None else [])).intersection(cbox)
+                    geom = shapely.set_precision(geom, 1.0 / Q2)
                 geom, n_cut = B2.split_big(geom, SPLIT_DEG, SPLIT_VERTS)
+                if st.get("snap"):          # the cut lines' new vertices onto the grid too, piece by piece
+                    geom = snap_pieces(geom)
                 if n_cut:
                     split_cells.append(name)
-                pieces = B2.cell_pieces(geom)
+                pieces = sort_pieces(B2.cell_pieces(geom) + kept)
                 changed.append(name)
                 changed_sha[name] = base["_digests"].get(name)
                 if pieces:
@@ -531,7 +612,9 @@ def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log, 
                                                    "source": REGIONS[n]["source"], "box": boxes[i], "set": set_name,
                                                    "speck_px2": region_settings(n)[0], "tol_px": region_settings(n)[1]}
                                                for i, n in enumerate(st["regions"])}),
-                   "speck_px2": SPECK_PX2, "tol_px": TOL_PX, "z": Z,
+                   "speck_px2": SPECK_PX2, "tol_px": TOL_PX, "z": Z, "snapped": bool(st.get("snap")),
+                   "settings_note": "speck_px2 / tol_px here are the module defaults (Ireland's); a region with its own "
+                                    "lists them in vector.regions",
                    # cumulative over the chain: every cell holding vector-region land, every cell cut on SPLIT_DEG
                    "cells": sorted(base_vec | set(changed)),
                    "split_cells": sorted(set((base.get("vector") or {}).get("split_cells", [])) | set(split_cells))},
@@ -653,13 +736,46 @@ def check(set_name, out_dir, log=log, base_dir=None, base_digests=None, probes=N
     # (a lost island or a flooded county shows up)
     if base_dir is not None:
         bix = json.load(open(os.path.join(base_dir, "index.json")))
-        grown = area.buffer(1e-4)
+    if st.get("snap"):
+        for name in sorted(changed):
+            new = _pieces_q(out_dir, index, name)
+            kept = base_pieces_split(base_dir, bix, name, area)[0] if base_dir is not None else []
+            have = {piece_key(r) for r, _ in new}
+            missing = [k for k in kept if piece_key(k) not in have]
+            if missing:
+                probs.append("%s: %d of the base's pieces clear of the new regions are not kept as written" % (name, len(missing)))
+            keys = {piece_key(k) for k in kept}
+            bad = [i for i, k in enumerate(invalid_pieces(out_dir, index, name)) if piece_key(new[k[0]][0]) not in keys]
+            if bad:
+                probs.append("%s: %d invalid rebuilt pieces as written" % (name, len(bad)))
+    if base_dir is not None:
+        # the index's lists exactly: the base's and the new (G86 P3-1)
+        bvec = vector_cells(bix)
+        if vector_cells(index) != bvec | changed:
+            probs.append("index vector.cells %s are not the base's + the changed" % sorted(vector_cells(index)))
+        if vector_cells(index) & (set(bix.get("changed", [])) - bvec):
+            probs.append("index vector.cells name a bathymetry cell")
+        if set(index.get("changed", [])) != set(bix.get("changed", [])) | changed:
+            probs.append("index changed list is not the base's + the changed cells")
+        want_split = set((bix.get("split") or {}).get("cells", [])) | set((index.get("vector") or {}).get("split_cells", []))
+        if set((index.get("split") or {}).get("cells", [])) != want_split:
+            probs.append("index split.cells is not the base's + the vector split cells")
+        if not test:
+            lic = open(os.path.join(out_dir, "LICENSE.txt"), encoding="utf-8").read()
+            if lic != licence_text(base_dir, st):
+                probs.append("LICENSE.txt is not the base's licence + this set's paragraph")
+        grown = area.buffer(5e-5)        # inside the 1e-4 gap the region recipe keeps from the other region (G86 P3-5)
         new_a = old_a = 0.0
         for name in sorted(changed):
             g_new, g_old = cell_geom(out_dir, index, name), cell_geom(base_dir, bix, name)
-            dif = shapely.symmetric_difference(g_new.difference(grown), g_old.difference(grown)).area
+            o_new, o_old = g_new.difference(grown), g_old.difference(grown)
+            dif = shapely.symmetric_difference(o_new, o_old).area
             if dif > OUTSIDE_TOL_SQDEG:
                 probs.append("%s: land outside the regions differs from %s by %.3g sq deg" % (name, st["base"], dif))
+            # a dropped or added islet changes the count even under the area tolerance (G86 P2)
+            n_new, n_old = len(B2.polygons(o_new)), len(B2.polygons(o_old))
+            if n_new != n_old:
+                probs.append("%s: %d land polygons outside the regions, %s has %d" % (name, n_new, st["base"], n_old))
             new_a += g_new.intersection(area).area
             old_a += g_old.intersection(area).area
         log("region land: %.6f sq deg (base %.6f, %+.2f %%)" % (new_a, old_a, 100 * (new_a - old_a) / old_a if old_a else 0))

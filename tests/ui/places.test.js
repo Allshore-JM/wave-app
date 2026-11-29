@@ -1498,10 +1498,17 @@ const HAWAII_BOX = [-165, 18, -154, 25];             // (the group's label sits 
 const islandFetch = (extra) => fakeFetch({ ...TIER0, 'countries.json': { json: COUNTRIES }, 'islands.json': { json: ISLANDS }, ...(extra || {}) });
 const iopts = (map, f, st) => ({ base: BASE, countriesUrl: CURL, islandsUrl: IURL, L: fakeL(map), document: oahuDoc(), storage: st || storage({ 'allshore.borders.v1': '0' }), fetch: f, whenReady: (go) => go() });
 
-test('section 115: the islands file decodes (409 names, groups and islands, Hawaiian spellings); damaged files are refused', () => {
-  assert.equal(IS.n, 409);
+test('section 115 / 117: the islands file decodes (5,839 names from Natural Earth and Wikidata, groups and islands, Hawaiian spellings) within the limits; damaged files are refused', () => {
+  assert.equal(IS.n, 5839);
   const at = (label) => IS.label.indexOf(label);
   for (const n of ['Oʻahu', 'Maui', 'Kauaʻi', 'Molokaʻi', 'Lānaʻi', 'Niʻihau', 'Kahoʻolawe', 'Hawaiʻi']) assert.ok(at(n) >= 0, n);
+  for (const n of ['Rarotonga', 'Easter Island', 'Majuro Atoll', 'Funafuti', 'Vavaʻu', 'Laysan', 'Kure Atoll', 'Wake Island']) assert.ok(at(n) >= 0, n + ' (section 117)');
+  const bytes = fs.statSync(path.join(__dirname, '..', '..', 'static_ui', 'islands.json')).size;
+  assert.ok(IS.n <= I.MAX_ISLANDS && IS.n * 1.3 < I.MAX_ISLANDS, 'room to grow under MAX_ISLANDS');
+  assert.ok(bytes < I.MAX_ISLAND_BYTES && bytes * 3 < I.MAX_ISLAND_BYTES, 'room to grow under MAX_ISLAND_BYTES: ' + bytes);
+  const many = JSON.parse(JSON.stringify(ISLANDS)); while (many.islands.length <= I.MAX_ISLANDS) many.islands.push(many.islands[0]);
+  many.count = many.islands.length;
+  assert.throws(() => I.decodeIslands(many), /islands-v1/, 'over MAX_ISLANDS: refused');
   assert.equal(IS.kind[at('Oʻahu')], 1); assert.equal(IS.start[at('Oʻahu')], 53); assert.equal(IS.kind[at('Hawaiian Islands')], 0);
   assert.ok(!IS.label.some((l) => /‘/.test(l)), 'the ʻokina, never a quote mark');
   assert.ok(!IS.label.includes('Japan') && !IS.label.includes('Polynesia'), 'no country repeats, no ocean-wide regions');
@@ -1577,13 +1584,13 @@ test('section 115 create(): an island name sits centred on its island, never mov
   const far = { mz10: 45, name: 'Far', lat: 30, lon: -140 };
   let r = await run(6, { mz10: 30, name: 'Bigcity' });
   assert.ok(r.names.includes('Bigcity') && !r.names.includes('Oʻahu'), 'zoom 6: a big city first; the island name is left out, not moved: ' + r.names.join());
-  for (const [z, city, cell] of [[7.9, { mz10: 45, name: 'Smallton' }], [9, far, { mz10: 80, name: 'Wahiawā', flags: 2 }]]) {
+  for (const [z, city, cell] of [[7.9, { mz10: 45, name: 'Smallton', rank: 3 }], [9, far, { mz10: 80, name: 'Wahiawā', flags: 2, rank: 3 }]]) {
     r = await run(z, city, cell);
     const town = cell ? cell.name : city.name;
     assert.ok(r.names.includes('Oʻahu') && !r.names.includes(town), 'zoom ' + z + ': Oʻahu (full strength) over the town: ' + r.names.join());
     assert.deepEqual(r.oahu, [0, 0], 'zoom ' + z + ': centred on its point');
   }
-  r = await run(11.4, far, { mz10: 80, name: 'Wahiawā', flags: 2 });
+  r = await run(11.4, far, { mz10: 80, name: 'Wahiawā', flags: 2, rank: 3 });
   assert.ok(r.names.includes('Wahiawā') && !r.names.includes('Oʻahu'), 'zoom 11.4: Oʻahu fading: the town takes the place: ' + r.names.join());
   r = await run(11.4, far, { mz10: 80, name: 'Far2', lat: 21.45, lon: -157.9, flags: 2 });
   assert.ok(r.names.includes('Oʻahu') && r.names.includes('Far2'), 'nothing under it: the fading name still shows, centred');
@@ -1755,8 +1762,116 @@ test('G81 B-2 create(): an island name never takes a national capital\'s place (
   };
   let n = await run({ mz10: 45, name: 'Capitalia', flags: 1 });
   assert.ok(n.includes('Capitalia') && !n.includes('Oʻahu'), 'a capital keeps its place: ' + n.join());
-  n = await run({ mz10: 45, name: 'Smallton' });
+  n = await run({ mz10: 45, name: 'Smallton', rank: 3 });
   assert.ok(!n.includes('Smallton') && n.includes('Oʻahu'), 'a town gives way: ' + n.join());
+  n = await run({ mz10: 45, name: 'Statecap', rank: 1 });
+  assert.ok(n.includes('Oʻahu') && !n.includes('Statecap'), 'a state capital on the island itself gives way to its name (G84 round 3): ' + n.join());
   n = await run({ mz10: 45, name: 'Capitalia', flags: 1, lat: 21.1, lon: -157.0 });
   assert.ok(n.includes('Capitalia') && n.includes('Oʻahu'), 'a capital elsewhere: both: ' + n.join());
+});
+
+test('G84 A-8 create(): a state capital counts from 50,000 people; a capital that is not drawn leaves the island name its place', async () => {
+  const { M, flush } = loadWithFrames();
+  const pxLon = (px) => OAHU[1] + px / (256 * Math.pow(2, 7.9) / 360);
+  const run = async (cities) => {
+    const map = fakeMap(7.9, OAHU[0], OAHU[1], 1440, 810), pl = M.create(map, iopts(map, islandFetch({ 'world-places.bin': placesAt(cities.map((c) => ({ lat: OAHU[0], lon: OAHU[1], ...c }))) })));
+    for (let i = 0; i < 4; i++) { await settle(); flush(); }
+    return spanTexts(pl);
+  };
+  let n = await run([{ mz10: 45, name: 'Villageseat', rank: 1, pop: 2000 }]);
+  assert.ok(n.includes('Oʻahu') && !n.includes('Villageseat'), 'a seat of 2,000 people is a town: the island name first: ' + n.join());
+  n = await run([{ mz10: 45, name: 'Statecap', rank: 1, pop: 60000 }]);
+  assert.ok(n.includes('Oʻahu') && !n.includes('Statecap'), 'a state capital of 60,000 on Oʻahu itself: the island named first (G84 round 3): ' + n.join());
+  // a capital east of the island, itself dropped under a big city farther east: the island name keeps its place
+  n = await run([{ mz10: 30, name: 'Bigcity', lon: pxLon(90), rank: 0, pop: 2000000 }, { mz10: 45, name: 'Capitalia', flags: 1, rank: 0, pop: 500000, lon: pxLon(40) }]);
+  assert.ok(n.includes('Bigcity') && !n.includes('Capitalia'), 'the capital is not drawn: ' + n.join());
+  assert.ok(n.includes('Oʻahu'), 'so it leaves no gap: ' + n.join());
+});
+
+test('G84 B-2 create(): an islet (named after zoom 5.4) gives way to a town; a large island still wins over it', async () => {
+  const { M, flush } = loadWithFrames();
+  const P = [40.0, -30.0];                                                 // open sea, nothing of the real file near
+  const run = async (isles, city) => {
+    const f = JSON.parse(JSON.stringify(ISLANDS));
+    f.islands = isles.concat(f.islands); f.count = f.islands.length;
+    const map = fakeMap(7, P[0], P[1], 1440, 810), pl = M.create(map, iopts(map, islandFetch({ 'islands.json': { json: f }, 'world-places.bin': placesAt([{ lat: P[0], lon: P[1], ...city }]) })));
+    for (let i = 0; i < 4; i++) { await settle(); flush(); }
+    return spanTexts(pl);
+  };
+  const town = { mz10: 45, name: 'Smalltown', rank: 3, pop: 5000 };
+  let n = await run([['Isletta', P[0], P[1], 60, 120, 1]], town);
+  assert.ok(n.includes('Smalltown') && !n.includes('Isletta'), 'an islet yields to the town: ' + n.join());
+  n = await run([['Bigisle', P[0], P[1], 54, 120, 1]], town);
+  assert.ok(n.includes('Bigisle') && !n.includes('Smalltown'), 'an island from 5.4 still wins over the town: ' + n.join());
+  n = await run([['Isletta', P[0], P[1], 60, 120, 1]], { mz10: 45, name: 'Far', lat: P[0] + 3, lon: P[1] });
+  assert.ok(n.includes('Isletta'), 'no town there: the islet is named: ' + n.join());
+});
+
+test('G84 B-2 create(): at most one island name per 55,000 square px (at least 8), the largest (first in the file) kept', async () => {
+  const { M, flush } = loadWithFrames();
+  const P = [40.0, -30.0], isles = [];
+  for (let k = 0; k < 60; k++) isles.push(['Isle' + String.fromCharCode(97 + (k % 26)) + String.fromCharCode(97 + Math.floor(k / 26)), P[0] - 2 + (k % 10) * 0.45, P[1] - 5 + Math.floor(k / 10) * 1.6, 54, 120, 1]);
+  const f = JSON.parse(JSON.stringify(ISLANDS)); f.islands = isles.concat(f.islands); f.count = f.islands.length;
+  for (const [w, h, cap] of [[1908, 906, 31], [375, 812, 8]]) {
+    const map = fakeMap(7, P[0], P[1], w, h), pl = M.create(map, iopts(map, islandFetch({ 'islands.json': { json: f } })));
+    for (let i = 0; i < 4; i++) { await settle(); flush(); }
+    const isl = pl.labels.children.filter((s) => !s.hidden && /place-island/.test(s.className)).map((s) => s.textContent);
+    assert.ok(isl.length <= cap && isl.length >= Math.min(cap, 8), w + 'x' + h + ': ' + isl.length + ' island names, cap ' + cap);
+    assert.equal(Math.max(I.ISLAND_MAX_MIN, Math.round(w * h / I.ISLAND_PX2)), cap);
+    if (w > 1000) assert.ok(isl.includes('Isleaa'), 'the first in the file is kept');
+  }
+});
+
+test('G84 B-2: thin caps the soft items at softMax, counting them apart from the others', () => {
+  const s = (x) => ({ x, y: 100, w: 20, h: 15, soft: true }), c = (x) => ({ x, y: 300, w: 20 });
+  const k = I.thin([s(50), c(50), s(150), c(150), s(250), c(250)], [], 10, null, 14, null, 2);
+  assert.equal(k.filter((it) => it.soft).length, 2); assert.equal(k.filter((it) => !it.soft).length, 3);
+  assert.equal(I.thin([s(50), s(150), s(250)], [], 10, null, 14, null).length, 3, 'no cap given: all');
+});
+
+test('G84 round 3 create(): a state capital beside a small island keeps its place; on a large island it gives way to that island\'s name; a national capital always keeps it', async () => {
+  const { M, flush } = loadWithFrames();
+  const P = [40.0, -30.0];
+  const run = async (isles, city) => {
+    const f = JSON.parse(JSON.stringify(ISLANDS));
+    f.islands = isles.concat(f.islands); f.count = f.islands.length;
+    const map = fakeMap(7, P[0], P[1], 1440, 810), pl = M.create(map, iopts(map, islandFetch({ 'islands.json': { json: f }, 'world-places.bin': placesAt([{ lat: P[0], lon: P[1], mz10: 45, ...city }]) })));
+    for (let i = 0; i < 4; i++) { await settle(); flush(); }
+    return spanTexts(pl);
+  };
+  const statecap = { name: 'Statecap', rank: 1, pop: 200000 }, natcap = { name: 'Natcap', rank: 0, flags: 1, pop: 200000 };
+  let n = await run([['Smallisle', P[0], P[1], 54, 120, 1]], statecap);
+  assert.ok(n.includes('Statecap') && !n.includes('Smallisle'), 'a small island (size unknown): the capital keeps its place: ' + n.join());
+  n = await run([['Smallisle', P[0], P[1], 54, 120, 1]], { name: 'Villageseat', rank: 1, pop: 2000 });
+  assert.ok(n.includes('Smallisle') && !n.includes('Villageseat'), 'a first-order seat of 2,000 people is a town: ' + n.join());
+  n = await run([['Smallisle', P[0], P[1], 54, 120, 1]], { name: 'Bigtown', rank: 3, pop: 200000 });
+  assert.ok(n.includes('Smallisle') && !n.includes('Bigtown'), 'a town of 200,000 that is no capital: the island first: ' + n.join());
+  n = await run([['Bigisle', P[0], P[1], 54, 100, 1]], statecap);
+  assert.ok(n.includes('Bigisle') && !n.includes('Statecap'), 'a large island (gone at 10.0, ~130 km across): its name first: ' + n.join());
+  n = await run([['Bigisle', P[0] + 1.2, P[1], 54, 100, 1]], statecap);
+  assert.ok(n.includes('Statecap'), 'the capital 89 km from that island\'s point (over 0.6 x its size): not on it: ' + n.join());
+  n = await run([['Bigisle', P[0] + 0.25, P[1], 54, 100, 1], ['Brunyisle', P[0], P[1], 54, 120, 1]], statecap);
+  assert.ok(n.includes('Statecap') && !n.includes('Brunyisle'), 'on Bigisle, beside a small island: still kept from that one (Hobart, Bruny Island): ' + n.join());
+  n = await run([['Testgroup Islands', P[0], P[1], 54, 90, 0]], statecap);
+  assert.ok(n.includes('Statecap') && !n.includes('TESTGROUP ISLANDS'), 'a group (its size is that of its outline) does not count: ' + n.join());
+  n = await run([['Bigisle', P[0], P[1], 54, 100, 1]], natcap);
+  assert.ok(n.includes('Natcap') && !n.includes('Bigisle'), 'a national capital always keeps its place: ' + n.join());
+});
+
+test('G84 round 3: a state capital is "on" a large island within 1.0 x its size across of its label point (labels overlapping at zoom 4.6)', async () => {
+  const { M, flush } = loadWithFrames();
+  const P = [40.0, -30.0];
+  const across = 900 * 156543.03 * Math.cos(P[0] * Math.PI / 180) / Math.pow(2, 10) / 1000;          // gone at 10.0: ~105 km
+  const dlon = (km) => km / (6371 * Math.PI / 180 * Math.cos(P[0] * Math.PI / 180));
+  const run = async (km) => {
+    const f = JSON.parse(JSON.stringify(ISLANDS));
+    f.islands = [['Bigisle', P[0], P[1] + dlon(km), 40, 100, 1]].concat(f.islands); f.count = f.islands.length;
+    const map = fakeMap(4.6, P[0], P[1], 1440, 810), pl = M.create(map, iopts(map, islandFetch({ 'islands.json': { json: f }, 'world-places.bin': placesAt([{ lat: P[0], lon: P[1], mz10: 45, name: 'Statecap', rank: 1, pop: 200000 }]) })));
+    for (let i = 0; i < 4; i++) { await settle(); flush(); }
+    return spanTexts(pl);
+  };
+  let n = await run(0.8 * across);
+  assert.ok(n.includes('Bigisle') && !n.includes('Statecap'), '0.8 x its size from the point: on it, the island first: ' + n.join());
+  n = await run(1.26 * across);
+  assert.ok(n.includes('Statecap') && !n.includes('Bigisle'), '1.26 x: not on it, the capital keeps its place: ' + n.join());
 });

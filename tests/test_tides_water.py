@@ -40,6 +40,9 @@ def test_the_committed_display_file():
     assert "OpenStreetMap" in doc["source"] and "ODbL" in doc["source"]
     assert all(0 < r[3] <= 5000 for r in doc["rows"]), "moved at most 5 km"
     assert not any(G.COAST_ID_RE.fullmatch(k) for k in d), "coast points are placed by their own tool"
+    import fes_points as F
+    if not F.FORECAST_TIDES:                            # section 116 round 2: no forecast point carries a model tide
+        assert not [k for k in d if k.startswith("model:")], "no rows for model points that are not published"
 
 
 def _app(monkeypatch, display):

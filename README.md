@@ -3003,8 +3003,10 @@ The file is asked only below zoom 7 and only with the places bucket; a failed do
 times a minute apart (never after a 404), and by any later zoom after the 60-s cooldown.
 
 Island names (plan section 115, UI 1.34) come from `static_ui/islands.json` (`/ui/islands.json?v=<UI version>`, built by
-`tools/places/build_islands.py` from Natural Earth's geography regions, classes Island and Island group; 409 names): the
-formal English name (Hawaiian ʻokina and kahakō: Oʻahu, Lānaʻi, Hawaiʻi), without the names that repeat a country and
+`tools/places/build_islands.py` from Natural Earth's geography regions, classes Island and Island group, then, plan
+section 117 (UI 1.35), every sea island of 1 km2 or more and every atoll from a committed Wikidata snapshot; 5,839 names,
+242 KB, about 80 KB compressed; the Caspian's islands named, saltwater lagoon and estuary islands named, river and
+river-mouth islands not: owner, G84): the formal English name (Hawaiian ʻokina and kahakō: Oʻahu, Lānaʻi, Hawaiʻi), without the names that repeat a country and
 the ocean-wide regions, Kahoʻolawe added by hand. Each shows from Natural Earth's label zoom until the island (or the
 group's hull) is about 900 px across, at least 1.5 zooms, never after 12, fading over its last half zoom; white italic,
 groups in letter-spaced capitals, 12 px. An island name sits centred on its island's label point and is never moved
@@ -3012,7 +3014,14 @@ groups in letter-spaced capitals, 12 px. An island name sits centred on its isla
 placed as the country names are: after the largest cities, over the other towns while at full strength, behind every
 city once it fades, so the towns take over as the map closes in; no name is drawn over another. Where a marker sits
 under it (station, tide and wind icons; the forecast points' dots, which the page passes as `dots`), the name is left
-out, and an island name keeps clear of every national capital's name too, so the capitals show as before (G81); the
+out. The file lists the islands largest first, and the map places them in that order, so a large island is never
+crowded out by an islet; an islet (an island named after zoom 5.4: under about 100 km2 and not isolated) gives way to
+the towns, and a view shows at most one island name per 55,000 square px (about 30 on a laptop, 8 on a phone; owner,
+G84: "largest first, islets yield"). An island name keeps clear of every national, state and provincial capital's name too, so the capitals show as
+before (G81; state and provincial capitals of 50,000 people or more since section 117's many small islands: Hobart
+beside Bruny Island; only the capitals actually drawn, so a capital left out leaves no gap; a state capital on a large
+island does not keep that island's own name away, which is named at the wider zooms: Bali over Denpasar, Crete over
+Iraklio: G84); the
 names are laid out again whenever a marker comes or goes (the page rebuilds its markers just after a move;
 G81). Island names do not count toward the cap on labels per view, so a city loses only a place an island name
 actually covers. The file loads under the same rules as the country file, asked below zoom 12.

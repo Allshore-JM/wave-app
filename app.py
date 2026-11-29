@@ -29,6 +29,7 @@ import cwa_tls
 import wind_keyed
 import wind_sources
 import alert_sources
+import wave_pools                 # the wave pools layer (plan section 119)
 import weather_sources
 import rrfs_wind
 
@@ -582,12 +583,13 @@ def ecmwf_notice():
 # The page's own client module (the forecast window, plan section 25): always served (not behind
 # the overlay flag, never under /overlay/), immutable at a versioned URL like the overlay assets.
 # ---------------------------------------------------------------------------------------------
-UI_ASSET_VERSION = "1.35.4"                 # bump on every change to static_ui/* (immutable URLs)
+UI_ASSET_VERSION = "1.36.0"                 # bump on every change to static_ui/* (immutable URLs)
 _UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static_ui")
 _UI_ASSETS = {"forecast.js": "application/javascript", "graticule.js": "application/javascript", "logo.png": "image/png",
               "tools.js": "application/javascript", "livelist.js": "application/javascript", "tides.js": "application/javascript",
               "winds.js": "application/javascript", "basemap.js": "application/javascript",
               "places.js": "application/javascript", "alerts.js": "application/javascript",
+              "pools.js": "application/javascript",                          # the wave pools (plan section 119)
               "countries.json": "application/json",                         # the country names (plan section 114)
               "islands.json": "application/json"}                           # the island names (plan section 115)
 
@@ -1602,6 +1604,36 @@ def api_wind_stations():
         payload, etag = _winds()["list"]
     except Exception:
         return _wind_uncached({"error": WIND_OFF}, 503)
+    return _station_list_answer(payload, etag)
+
+
+# ---------------------------------------------------------------- Wave pools (plan section 119)
+# Our own hand-curated list of surf pools and deep-water standing waves (wave_pools.py, wave_pools.json), drawn as small
+# wave icons from zoom 6 (static_ui/pools.js). The list is read once; a file that cannot be read or breaks a rule is
+# logged and an empty list is sent (the page carries on). WAVE_POOLS=0 switches the layer off (the route then answers 404).
+WAVE_POOLS = os.environ.get("WAVE_POOLS", "1") != "0"
+_POOLS = {"list": None}
+_POOLS_LOCK = threading.Lock()
+
+
+def _pool_list():
+    """(payload, etag) of the page's list, made once per process."""
+    with _POOLS_LOCK:
+        if _POOLS["list"] is None:
+            try:
+                doc = wave_pools.client_doc(wave_pools.load())
+            except Exception as exc:                  # a broken file never takes the page down: no pools, logged
+                logger.error("wave pools: %s", exc)
+                doc = {"source": "", "built": None, "fields": wave_pools.CLIENT_FIELDS, "pools": []}
+            _POOLS["list"] = _json_payload_and_etag(doc)
+        return _POOLS["list"]
+
+
+@app.route("/api/pools")
+def api_pools():
+    if not WAVE_POOLS:
+        return _tide_uncached({"error": "Wave pools are switched off"}, 404)
+    payload, etag = _pool_list()
     return _station_list_answer(payload, etag)
 
 
@@ -5774,6 +5806,7 @@ def index():
         coast_base=_coast_base(),
         places_base=_places_base(),
         coastal_alerts=COASTAL_ALERTS,              # the coastal hazards layer (plan section 90)
+        wave_pools=WAVE_POOLS,                      # the wave pools layer (plan section 119)
         coast_set=(None if COAST_SET == "v1" else COAST_SET),   # the overlay's coast set (COAST_SET, plan sections 103-104; None = v1)
         geo_base=_geo_base(),
         retired_stations=sorted(BLANK_STATIONS),            # a stored default among them opens like none (G35 B-8)

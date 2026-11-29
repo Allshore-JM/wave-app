@@ -427,11 +427,21 @@ def test_main_builds_the_windows_in_reach_publishes_the_pointer_last_then_only_h
         assert (np.abs(v["model"] - (1.0 + 0.01 * ((v["t"] - ss(datetime.strptime(ptr['model']['runs'][0], '%Y%m%d%H').replace(tzinfo=timezone.utc))) / 3600) + 0.01 * v["lat"])) < E.HS_TOP / 254 + 1e-9).all()
     stats = json.loads(fc.objects[ptr["stats"]]["body"])
     assert set(stats["windows"]) == set(by_window) and stats["windows"][ptr["chunks"][0]["window"]]["obs_minus_model_open"]["n"] > 0
-    # the same inputs: a heartbeat only (checked_utc moves, nothing else is written)
+    # the same inputs 10 min later: nothing written, nothing listed (section 108e: the heartbeat is under an hour old)
     n_before = len(fc.log)
     later = NOW + timedelta(minutes=10)
+    listed = []
+    real_list = fc.list_objects_v2
+    fc.list_objects_v2 = lambda **kw: listed.append(kw["Prefix"]) or real_list(**kw)
     assert A.main([], get=web, store=store, now=later) == 0
-    assert puts(fc)[len([k for k in puts(fc)]) - 1] == "alt/v1/latest.json" and len([k for k in fc.log[n_before:] if k[0] == "put"]) == 1
+    fc.list_objects_v2 = real_list
+    assert [k for k in fc.log[n_before:] if k[0] == "put"] == []
+    assert not [p for p in listed if p.startswith("alt/v1/")], "and no prune listing on the quiet run"
+    assert json.loads(fc.objects["alt/v1/latest.json"]["body"]) == ptr
+    # an hour on: the heartbeat only (checked_utc moves, nothing else is written)
+    later = NOW + timedelta(minutes=60)
+    assert A.main([], get=web, store=store, now=later) == 0
+    assert [k[1] for k in fc.log[n_before:] if k[0] == "put"] == ["alt/v1/latest.json"]
     ptr2 = json.loads(fc.objects["alt/v1/latest.json"]["body"])
     assert ptr2["checked_utc"] == A.utc(later) and ptr2["published_utc"] == A.utc(NOW) and ptr2["chunks"] == ptr["chunks"] and ptr2["build"] == ptr["build"]
 
@@ -524,7 +534,7 @@ def test_main_carries_a_window_over_a_listing_outage_records_a_failed_download_a
         assert c["inputs"] is None and c["missions"] == ["s3a"]
         n_puts = len(puts(fc))
         assert A.main([], get=web, store=store, now=later + timedelta(hours=2)) == 0
-        assert len(puts(fc)) == n_puts + 1, "backed off: the heartbeat alone"
+        assert set(puts(fc)[n_puts:]) <= {"alt/v1/latest.json"}, "backed off: no build, the hourly heartbeat at most"
         web.down.clear()
         web.urls[url] = str(tmp_path / new_name)
         t = ss(w) + np.linspace(10, 3 * 3600 - 10, 41)
@@ -808,3 +818,19 @@ def test_the_workflows_are_pinned_dispatched_and_kept_alive():
     assert (S.KEEP_H, S.SWELL.keep_h, A.HEIGHTS.keep_h) == (56, 56, 30), "the swell's daily batch: the 24 h before its newest point stay in reach"
     assert 56 // 3 + 1 <= A.MAX_CHUNKS
     assert A.RUN_LOOKBACK == (0, 6, 12, 18) and F.MAX_CHUNK_BYTES == 2 * 1024 * 1024 and F.SWELL_PARTS == 3
+
+
+def test_no_files_listed_rewrites_the_heartbeat_hourly_only(tmp_path, monkeypatch):
+    """Section 108e: with no product files listed the pointer is rewritten (checked_utc) at most every HEARTBEAT_S."""
+    web, by_window, ws = setup_world(tmp_path)
+    fc = FakeClient(); store = P.Store(fc, "b")
+    assert A.main([], get=web, store=store, now=NOW) == 0
+    ptr = json.loads(fc.objects["alt/v1/latest.json"]["body"])
+    monkeypatch.setattr(A, "list_files", lambda *a, **k: [])
+    n = len(puts(fc))
+    A.main([], get=web, store=store, now=NOW + timedelta(minutes=10))
+    assert len(puts(fc)) == n, "10 min on: not rewritten"
+    A.main([], get=web, store=store, now=NOW + timedelta(minutes=60))
+    assert puts(fc)[n:] == ["alt/v1/latest.json"]
+    ptr2 = json.loads(fc.objects["alt/v1/latest.json"]["body"])
+    assert ptr2["checked_utc"] == A.utc(NOW + timedelta(minutes=60)) and dict(ptr2, checked_utc=None) == dict(ptr, checked_utc=None)

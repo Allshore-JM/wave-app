@@ -81,12 +81,23 @@ class FakeClient:
             raise KeyError(Key)
         return {"Body": io.BytesIO(self.objects[Key]["body"])}
 
-    def list_objects_v2(self, Bucket, Prefix, ContinuationToken=None, **kw):
-        keys = sorted(k for k in self.objects if k.startswith(Prefix))
+    def list_objects_v2(self, Bucket, Prefix, ContinuationToken=None, Delimiter=None, **kw):
+        """R2's paging (3 entries a page here) and its Delimiter: keys below a further "/" fold into CommonPrefixes."""
+        self.lists = getattr(self, "lists", []) + [(Prefix, Delimiter)]
+        entries = []
+        for k in sorted(k for k in self.objects if k.startswith(Prefix)):
+            rest = k[len(Prefix):]
+            if Delimiter and Delimiter in rest:
+                cp = Prefix + rest.split(Delimiter, 1)[0] + Delimiter
+                if not entries or entries[-1] != ("cp", cp):
+                    entries.append(("cp", cp))
+            else:
+                entries.append(("key", k))
         start = int(ContinuationToken) if ContinuationToken else 0
-        page, nxt = keys[start:start + 3], start + 3
-        return {"Contents": [{"Key": k} for k in page], "IsTruncated": nxt < len(keys),
-                "NextContinuationToken": str(nxt) if nxt < len(keys) else None}
+        page, nxt = entries[start:start + 3], start + 3
+        return {"Contents": [{"Key": v} for t, v in page if t == "key"],
+                "CommonPrefixes": [{"Prefix": v} for t, v in page if t == "cp"], "IsTruncated": nxt < len(entries),
+                "NextContinuationToken": str(nxt) if nxt < len(entries) else None}
 
     def delete_objects(self, Bucket, Delete):
         for o in Delete["Objects"]:

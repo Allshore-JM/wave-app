@@ -1850,6 +1850,10 @@ test('G84 round 3 create(): a state capital beside a small island keeps its plac
   assert.ok(n.includes('Bigisle') && !n.includes('Statecap'), 'a large island (gone at 10.0, ~130 km across): its name first: ' + n.join());
   n = await run([['Bigisle', P[0] + 0.8, P[1], 54, 100, 1]], statecap);
   assert.ok(n.includes('Statecap'), 'the capital 89 km from that island\'s point (over 0.6 x its size): not on it: ' + n.join());
+  n = await run([['Bigisle', P[0] + 0.25, P[1], 54, 100, 1], ['Brunyisle', P[0], P[1], 54, 120, 1]], statecap);
+  assert.ok(n.includes('Statecap') && !n.includes('Brunyisle'), 'on Bigisle, beside a small island: still kept from that one (Hobart, Bruny Island): ' + n.join());
+  n = await run([['Testgroup Islands', P[0], P[1], 54, 90, 0]], statecap);
+  assert.ok(n.includes('Statecap') && !n.includes('TESTGROUP ISLANDS'), 'a group (its size is that of its outline) does not count: ' + n.join());
   n = await run([['Bigisle', P[0], P[1], 54, 100, 1]], natcap);
   assert.ok(n.includes('Natcap') && !n.includes('Bigisle'), 'a national capital always keeps its place: ' + n.join());
 });

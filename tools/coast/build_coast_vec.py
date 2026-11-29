@@ -8,7 +8,7 @@ Inputs:
   * per region, its committed polygon tools/coast/region_<name>.json (coast_vec_prep.py region; pinned by sha256: one
     ring, no holes, at least a country: the OpenStreetMap Foundation's Regional Cuts guideline, 2014-06-06);
   * per region, its frozen extract from the bucket mirror static/coast-src/<source>/ (coast_vec_prep.py extract on a
-    runner, coast-prep-once.yml; mirror_<source>.json pins its size and sha256).
+    runner, coast-build.yml set osm-land-<n>-<region>; mirror_<source>.json pins its size and sha256).
 The changed cells (those the regions meet): land = (the extract, specks under SPECK_PX2 zoom-15 px² dropped, normalised,
 Douglas-Peucker at TOL_PX zoom-15 px in Web-Mercator pixel space, back to lon/lat) inside the region, joined with the
 base cell's own land outside the region, one GEOS union per cell, cut to the cell, pieces over SPLIT_VERTS cut on the

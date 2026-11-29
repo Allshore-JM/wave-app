@@ -9,7 +9,7 @@ extracts.
            lie 9-13 km out), less Great Britain's land grown 9 km (Kintyre - Torr Head is about 19 km). OpenStreetMap
            Foundation, Regional Cuts guideline (2014-06-06): a clear boundary, no holes, at least a country (here the
            Republic of Ireland and Northern Ireland, one of the four countries of the United Kingdom).
-  extract  (a runner, once per release: coast-prep-once.yml; mirrored to the bucket and pinned in mirror_<source>.json)
+  extract  (a runner, once per release: coast-build.yml set osm-land-<n>-<region>; mirrored and pinned in mirror_<source>.json)
            python tools/coast/coast_vec_prep.py extract --region ie --osm land-polygons-split-4326.zip --out DIR
            -> DIR/osm_land_<name>.wkb.gz: the OpenStreetMap land polygons (osmdata.openstreetmap.de, OSMCoastline,
            split 1-degree pieces, ODbL) meeting the region, unioned (the pieces overlap slightly at the 1-degree lines),

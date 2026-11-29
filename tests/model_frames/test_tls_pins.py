@@ -38,7 +38,7 @@ def test_coast_build_installs_certifi_and_the_latest_node_24():
     assert re.search(r'node-version: "24"\n\s+check-latest: true', text)
     curls = re.findall(r"curl [^\n]+", text)
     # GitHub's Ubuntu list still trusted a compromised chain (2026-10-27): every download takes certifi's file
-    assert len(curls) == 3 and all('--cacert "$CA" --capath "$NOCAPATH"' in c for c in curls), curls
+    assert len(curls) == 4 and all('--cacert "$CA" --capath "$NOCAPATH"' in c for c in curls), curls   # + OSM (section 118)
     # Ubuntu's curl keeps its own CA folder (/etc/ssl/certs) next to --cacert: the dry run saw it trust
     # dv-g3b-emudhra with --cacert alone; an empty --capath leaves certifi's file as the only list
     assert text.count("certifi.where()") == 2 and text.count('NOCAPATH="$(mktemp -d)"') == 2
@@ -192,8 +192,8 @@ def test_no_workflow_downloads_or_installs_around_the_pins():
                              text), n
     # coast-build's three downloads + bathy-build's GEBCO zip (plan section 93b) + tides-fes's HTTPS read of FES2022b
     # from AVISO+'s THREDDS (plan section 112: --proto =https, the AVISO+ login never in clear); a new one must be looked at.
-    # + the TEMPORARY coast-prep-once.yml's OpenStreetMap land polygons (plan section 118; back to 5 when it is removed)
-    assert curls == (6 if "coast-prep-once.yml" in names else 5)
+    # + coast-build's OpenStreetMap land polygons (plan section 118: https only, no sha: the file changes daily)
+    assert curls == 6
 
 
 def test_the_real_hosts_include_the_rrfs_bucket():

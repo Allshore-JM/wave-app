@@ -1,0 +1,18 @@
+{
+ "prefix": "static/coast-src/osm-land-2",
+ "provisional": "the laptop's extract (v7 step 1, 2026-11-29, from the OSM zip of 2026-11-28T15:00Z): replace with the runner's extract.json after the osm-land-2-gb mirror run",
+ "regions": {
+  "gb": {
+   "bytes": 26181599,
+   "file": "osm_land_gb.wkb.gz",
+   "osm_date": "2026-11-28T15:00:00Z",
+   "osm_zip_bytes": 931879193,
+   "osm_zip_sha256": "1d2f8cee4f7f6b1d9064c8999f242a75be7c1a754e99f73403fcfb2bd89669d3",
+   "polygons": 19750,
+   "region_sha256": "cf54356cf44e211742d69c6b7f17371023c3cba559bb9f3022a5f12dedb07e85",
+   "sha256": "691b2ff518ff45df7b70ce9cb414ad2fc5109cc27c3110c5c6644675f3b4e6f2",
+   "vertices": 2221668
+  }
+ },
+ "source": "osm-land-2"
+}

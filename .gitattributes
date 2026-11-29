@@ -26,3 +26,4 @@ tools/places/islands_wikidata.json -text
 tools/coast/region_*.json -text
 tools/coast/mirror_osm_land_*.json -text
 alert_coast_v6.json -text
+alert_coast_v7.json -text

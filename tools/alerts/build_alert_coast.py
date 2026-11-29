@@ -57,11 +57,11 @@ COAST_BASE = "https://models.allshoresurf.com/static/coast"
 # the sea coast; lakes of 100 km2 and more (the Great Lakes among them); the Great Lakes' smaller islands (lakes-v1:
 # only its rings lakeoutlines-v1 does not hold, see lake_islands)
 COAST_SETS = ("v1", "lakeoutlines-v1", "lakes-v1")
-LAND_SETS = ("v1", "v2", "v3", "v4", "v5", "v6")                        # the sea coast: GSHHG (v1) or a bathymetry shoreline set
+LAND_SETS = ("v1", "v2", "v3", "v4", "v5", "v6", "v7")                        # the sea coast: GSHHG (v1) or a bathymetry shoreline set
 BATHY_SETS = LAND_SETS[1:]                                  # the bathymetry-shoreline sets (plan sections 103-104)
 # water on the right of a ring's direction (+1) or left; the bathymetry sets' land is counter-clockwise like v1's and
 # their sea water enclosed by land runs clockwise, which also has the water on its right
-SEAWARD = {"v1": 1, "v2": 1, "v3": 1, "v4": 1, "v5": 1, "v6": 1, "lakeoutlines-v1": -1, "lakes-v1": -1}
+SEAWARD = {"v1": 1, "v2": 1, "v3": 1, "v4": 1, "v5": 1, "v6": 1, "v7": 1, "lakeoutlines-v1": -1, "lakes-v1": -1}
 
 
 def out_path(coast):
@@ -113,6 +113,7 @@ SHELTERED_BY_SET = {"v5": [
      [(37.85, -76.10), (38.25, -76.10), (38.25, -75.75), (37.85, -75.75)]),
 ]}
 SHELTERED_BY_SET["v6"] = SHELTERED_BY_SET["v5"]     # section 118: v6 = v5 + the island of Ireland (no NWS zone there)
+SHELTERED_BY_SET["v7"] = SHELTERED_BY_SET["v5"]     # v7 = v6 + Great Britain (no NWS zone there either)
 
 
 def sheltered_areas(coast="v1"):
@@ -1113,7 +1114,7 @@ def main(argv=None):
     ap.add_argument("--cache", default=os.path.join(HERE, ".cache"), help="where coast cells are kept")
     ap.add_argument("--out", default=None, help="default alert_coast.json (--coast v1) or alert_coast_<set>.json")
     ap.add_argument("--coast", default="v1", choices=LAND_SETS,
-                    help="the sea coast set: v1 (GSHHG), v2 (section 103), v3 or v4 (section 104), v5 (section 105), v6 (section 118)")
+                    help="the sea coast set: v1 (GSHHG), v2 (section 103), v3 or v4 (section 104), v5 (section 105), v6 or v7 (section 118)")
     ap.add_argument("--coast-dir", help="read the --coast set from this local directory (a build not yet published)")
     ap.add_argument("--check", action="store_true", help="check the written file only")
     a = ap.parse_args(argv)

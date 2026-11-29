@@ -1,6 +1,6 @@
-"""Coast sets v6+ (plan section 118): a published coast set (the base: v5, the bathymetry shoreline in the US) with
-GSHHG replaced, inside whole-country regions, by a vector shoreline. v6 = v5 + the island of Ireland from the
-OpenStreetMap land polygons (ODbL).
+"""Coast sets v6+ (plan section 118): a published coast set (the base: v5, the bathymetry shoreline in the US; or an
+earlier vector set) with GSHHG replaced, inside whole-country regions, by a vector shoreline. v6 = v5 + the island of
+Ireland from the OpenStreetMap land polygons (ODbL); v7 = v6 + Great Britain (the rest of the United Kingdom), the same.
 
 Inputs:
   * the base set as published (static/coast/<base>/, fetched with --fetch): its tier-1 hash must be the base's pin
@@ -11,10 +11,12 @@ Inputs:
     runner, coast-build.yml set osm-land-<n>-<region>; mirror_<source>.json pins its size and sha256).
 The changed cells (those the regions meet): land = (the extract, specks under SPECK_PX2 zoom-15 px² dropped, normalised,
 Douglas-Peucker at TOL_PX zoom-15 px in Web-Mercator pixel space, back to lon/lat) inside the region, joined with the
-base cell's own land outside the region, one GEOS union per cell, cut to the cell, pieces over SPLIT_VERTS cut on the
+base cell's own land outside the region (for a vector base, its own regions' land too, kept as published), one GEOS
+union per cell, cut to the cell, pieces over SPLIT_VERTS cut on the
 SPLIT_DEG grid (client fill only: edges along those lines are not coast; index "split"), quantised at Q2 = 1e5. Every
-other file is the base's, byte for byte (--check proves it from the base's pin). A base cell the base itself changed
-(the US bathymetry cells) is never touched: such a cell meeting a region is refused.
+other file is the base's, byte for byte (--check proves it from the base's pin). A base cell a bathymetry set changed
+(the US cells) is never touched: such a cell meeting a region is refused; a cell an earlier vector set changed (Ireland's
+in v6) may be rebuilt, its land outside the new regions kept (--check proves that too).
 
 Usage:
   python tools/coast/build_coast_vec.py --set v6 --base build/coast/base-v5 --src build/coast-src --fetch --out build/coast/v6
@@ -47,8 +49,8 @@ KIND = "land2"
 Q2 = B2.Q2
 Z = 15
 WPX = 256 * 2 ** Z
-SPECK_PX2 = 2.0                     # section 103's settings: the island fits them (step 1: worst cell 217k vertices)
-TOL_PX = 0.7
+SPECK_PX2 = 2.0                     # section 103's settings: the island of Ireland fits them (step 1: worst cell 217k vertices)
+TOL_PX = 0.7                        # (a region may set its own: REGIONS[name]["speck"] / ["tol"], see region_settings)
 SPLIT_DEG, SPLIT_VERTS = 0.25, 20000
 # gates per changed cell (sections 104-105) and per zoom-12 tile (live v4's worst: San Juan walk, SF Bay drawn)
 MAX_CELL_BYTES, MAX_CELL_VERTS, MAX_PIECE_VERTS = 2_000_000, 600_000, 150_000
@@ -59,7 +61,9 @@ OSM_CREDIT = {"text": "© OpenStreetMap", "url": "https://www.openstreetmap.org/
 CREDIT_DEG = 0.25                   # the credit's boxes: runs of these squares holding the regions' land, none holding other land
 OUTSIDE_TOL_SQDEG = 1e-9            # --check: a changed cell's land outside the regions = the base's (sym. difference at most)
 # the base sets' tier 0, pinned in code (G85 P3-4), not only read from the fetched index: GSHHG 2.3.7 world-i.bin
-BASE_TIER0_SHA256 = {"v5": "aabbff516107953c42915a11c70941682030ee3aecc29b0d0456d33b3ef9cebc"}
+# (v6 copied v5's byte for byte)
+BASE_TIER0_SHA256 = {"v5": "aabbff516107953c42915a11c70941682030ee3aecc29b0d0456d33b3ef9cebc",
+                     "v6": "aabbff516107953c42915a11c70941682030ee3aecc29b0d0456d33b3ef9cebc"}
 
 # The frozen extracts (mirrored once; mirror_<source>.json, committed after the mirror run: per region its file, bytes,
 # sha256, the OSM data date and the zip's sha256).
@@ -68,10 +72,19 @@ SOURCES = {
                               licence="ODbL 1.0", credit=OSM_CREDIT,
                               notice="OpenStreetMap land polygons (osmdata.openstreetmap.de, OSMCoastline), "
                                      "copyright OpenStreetMap contributors, Open Database License (ODbL) 1.0"),
+    "osm-land-2": dict(prefix="static/coast-src/osm-land-2", manifest="mirror_osm_land_2.json",
+                              licence="ODbL 1.0", credit=OSM_CREDIT,
+                              notice="OpenStreetMap land polygons (osmdata.openstreetmap.de, OSMCoastline), "
+                                     "copyright OpenStreetMap contributors, Open Database License (ODbL) 1.0"),
 }
 REGIONS = {
     "ie": dict(file="region_ie.json", sha256="d738bf1997dd0d42b66a126594e0e880caed4e4627ada00caf7f60c81d2c35d7",
                source="osm-land-1"),
+    # Great Britain at sections 104-105's settings (speck 32 zoom-15 px², DP 1.0 px; plan section 118 design 4): at
+    # Ireland's (2 / 0.7) the salt marsh of Hamford Water, Essex, drew 18.1k vertices in one zoom-12 tile (gate 14.9k);
+    # at 32 / 1.0 12.8k (v7 step 1)
+    "gb": dict(file="region_gb.json", sha256="cf54356cf44e211742d69c6b7f17371023c3cba559bb9f3022a5f12dedb07e85",
+               source="osm-land-2", speck=32.0, tol=1.0),
 }
 # step 1 probes (side-session notes coast118-step1.md): water = GSHHG land that is OSM water with EMODnet water there;
 # land = OSM land at least 157 m from EMODnet's satellite MHW line, or INFOMAR's own land mark (Strandhill)
@@ -87,11 +100,34 @@ IE_PROBES = [
 # Rhins of Galloway (land); the Firth of Lorn, the Irish Sea off Wicklow, the North Channel (water)
 GB_PROBES = [(-5.62, 55.45, True), (-6.20, 55.78, True), (-6.60, 58.20, True), (-5.65, 50.08, True), (-5.25, 51.89, True),
              (-5.10, 54.85, True), (-5.75, 56.30, False), (-5.60, 53.00, False), (-5.65, 55.05, False)]
+# v7 step 1 probes (side-session notes coast-v7-step1.md): water = GSHHG land that is OSM water with EMODnet's DTM water
+# there, >= 60 m from EMODnet's satellite MHW line (Fistral Beach Newquay, Bude, Rest Bay Porthcawl, Freshwater West,
+# Rhossili, Machrihanish, Balevullin Tiree, Thurso, Tynemouth, Scarborough, Bournemouth); land = GSHHG water that is OSM
+# land >= 74 m from that line (Fistral Beach, Bude, Croyde, Thurso, Scarborough); then open water and inland land far
+# from any coast error (the Minch, the Moray Firth, Scapa Flow, the Wash, the Solent, the Thames Estuary; Loch Ness and
+# Birmingham, lakes being land, Mainland Shetland, Hirta)
+GB7_PROBES = [
+    (-5.0757, 50.42045, False), (-4.55724, 50.84776, False), (-3.72616, 51.48806, False), (-5.05754, 51.65015, False),
+    (-4.30155, 51.56023, False), (-5.72108, 55.43488, False), (-6.98022, 56.51477, False), (-3.51966, 58.59831, False),
+    (-1.42939, 55.01119, False), (-0.39600, 54.27861, False), (-1.87766, 50.71335, False),
+    (-5.09143, 50.40321, True), (-4.55298, 50.82871, True), (-4.22981, 51.14447, True), (-3.54960, 58.60971, True),
+    (-0.38791, 54.29012, True),
+    (-6.00, 58.00, False), (-3.60, 57.70, False), (-3.05, 58.88, False), (0.30, 52.95, False), (-1.30, 50.77, False),
+    (1.00, 51.50, False),
+    (-4.45, 57.30, True), (-1.90, 52.48, True), (-1.25, 60.30, True), (-8.58, 57.815, True),
+]
+# Outside Great Britain inside v7's changed cells: the base's GSHHG, kept (the Isle of Man, Jersey, Guernsey, Cap
+# Gris-Nez, Calais; the Strait of Dover between)
+GB7_OUTSIDE_PROBES = [(-4.50, 54.22, True), (-2.13, 49.21, True), (-2.58, 49.45, True), (1.70, 50.80, True),
+                      (1.90, 50.93, True), (1.45, 51.00, False)]
 SETS = {
     "v6": dict(base="v5", regions=["ie"], expected_changed=["50_-10", "50_-15", "55_-10"],
                # the runner's build (dry runs #825 and #826 on 410b0330, both on an Intel Xeon 6975P; #821 the same
                # hash; the laptop's (Windows GEOS) is ce89e1de, the same coast a few bytes apart)
                pin="d28c7ef14079b3fddeb8cdff9bbb03888f50c307466fc8341ee5aed1ec65c373", probes=IE_PROBES + GB_PROBES),
+    "v7": dict(base="v6", regions=["gb"], pin=None,
+               expected_changed=["45_-10", "50_-10", "50_-5", "50_0", "55_-10", "55_-15", "55_-5", "60_-5"],
+               probes=IE_PROBES + GB_PROBES + GB7_PROBES + GB7_OUTSIDE_PROBES),
 }
 
 
@@ -102,7 +138,23 @@ def log(msg):
 # ---------------------------------------------------------------- inputs
 
 def base_pin(base):
-    return B2.SETS[base]["pin"]
+    """The pin of a base set: a vector set of this module (v6) or a bathymetry set of build_coast_v2 (v2-v5)."""
+    return SETS[base]["pin"] if base in SETS else B2.SETS[base]["pin"]
+
+
+def chain_regions(set_name):
+    """Every vector region a set holds: its base's (when the base is a vector set) and then its own."""
+    st = SETS[set_name]
+    return (chain_regions(st["base"]) if st["base"] in SETS else []) + list(st["regions"])
+
+
+def vector_cells(index):
+    """The cells a vector set's index says hold vector-region land: vector.cells (v7 on), else, for v6, the cells it
+    changed. A bathymetry set has none."""
+    v = index.get("vector")
+    if not v:
+        return set()
+    return set(v["cells"]) if "cells" in v else set(index["base"]["changed_sha"])
 
 
 def fetch_base(base, base_dir):
@@ -228,22 +280,70 @@ def cell_geom(d, index, name):
     return g if g is not None else shapely.MultiPolygon()
 
 
+def _parts(g):
+    """The single polygons of a geometry, a collection or a list of them (lines and points dropped)."""
+    todo, out = list(g) if isinstance(g, (list, tuple)) else [g], []
+    while todo:
+        x = todo.pop()
+        if x is None or x.is_empty:
+            continue
+        if x.geom_type == "Polygon":
+            out.append(x)
+        elif x.geom_type in ("MultiPolygon", "GeometryCollection"):
+            todo.extend(x.geoms)
+    return out
+
+
+def _squares_holding(parts, squares):
+    """Per square: does the union of parts cover some area of it? (= some part does: the parts' interiors are
+    disjoint, or at worst overlap, so the union has area there iff one of them has.) STRtree, then exact areas."""
+    hit = np.zeros(len(squares), bool)
+    if not parts or not len(squares):
+        return hit
+    tree = shapely.STRtree(parts)
+    si, pi = tree.query(squares, predicate="intersects")
+    if len(si):
+        a = shapely.area(shapely.intersection(np.asarray(parts, dtype=object)[pi], squares[si]))
+        hit[np.unique(si[a > 0])] = True
+    return hit
+
+
+def cell_pieces_geom(d, index, name):
+    """A cell's pieces as written (shapely polygons, lon/lat), not unioned: each piece holds at most SPLIT_VERTS
+    vertices where the cell was split."""
+    if name not in index["tier1"]["cells"]:
+        return []
+    dec = BC.decode_file(open(os.path.join(d, index["tier1"]["dir"], name + ".bin"), "rb").read())
+    out = []
+    for pc in dec["pieces"]:
+        rings = [np.column_stack([ix / dec["q"], iy / dec["q"]]) for ix, iy in pc["rings"]]
+        g = shapely.Polygon(rings[0], rings[1:])
+        out.extend(_parts(g if g.is_valid else shapely.make_valid(g)))
+    return out
+
+
 def credit_boxes(land_in, land_out, deg=CREDIT_DEG):
     """The credit's boxes (G85 P2-3): per row of deg-squares, the runs of squares that hold land_in (the regions' land as
     written), merged. A square that also holds land_out (other land: Kintyre, the Rhins of Galloway) is refused, so the
-    credit never shows where only other data is drawn. -> sorted [[w, s, e, n], ...]."""
-    if land_in.is_empty:
+    credit never shows where only other data is drawn. land_in / land_out: a geometry or a list of polygons (the cells'
+    pieces: v7's Great Britain made one polygon of a million vertices too slow to cut per square). -> sorted
+    [[w, s, e, n], ...]."""
+    pin, pout = _parts(land_in), _parts(land_out)
+    if not pin:
         return []
-    x0, y0, x1, y1 = land_in.bounds
+    x0, y0, x1, y1 = shapely.total_bounds(np.asarray(pin, dtype=object))
     i0, i1, j0, j1 = math.floor(x0 / deg), math.ceil(x1 / deg), math.floor(y0 / deg), math.ceil(y1 / deg)
-    shapely.prepare(land_in)
+    ij = [(i, j) for j in range(j0, j1) for i in range(i0, i1)]
+    sqs = np.asarray([sbox(i * deg, j * deg, (i + 1) * deg, (j + 1) * deg) for i, j in ij], dtype=object)
+    hin = dict(zip(ij, _squares_holding(pin, sqs).tolist()))
+    hout = dict(zip(ij, _squares_holding(pout, sqs).tolist()))
     out = []
     for j in range(j0, j1):
         run = None
         for i in range(i0, i1 + 1):
             sq = sbox(i * deg, j * deg, (i + 1) * deg, (j + 1) * deg) if i < i1 else None
-            hit = sq is not None and land_in.intersects(sq) and land_in.intersection(sq).area > 0
-            if hit and not land_out.is_empty and land_out.intersection(sq).area > 0:
+            hit = sq is not None and hin[(i, j)]
+            if hit and hout[(i, j)]:
                 raise ValueError("credit square %s holds the region's land and other land" % [round(v, 3) for v in sq.bounds])
             if hit and run is None:
                 run = i
@@ -253,12 +353,25 @@ def credit_boxes(land_in, land_out, deg=CREDIT_DEG):
     return sorted(out)
 
 
+def chain_area(set_name, regions_override=None):
+    """The union of every vector region the set holds (the base's too). regions_override: {name: (polygon, land) or
+    polygon} for tests: those replace the pinned files of the same name."""
+    polys = []
+    for n in chain_regions(set_name):
+        o = (regions_override or {}).get(n)
+        polys.append((o[0] if isinstance(o, tuple) else o) if o is not None else load_region(n))
+    return shapely.union_all(polys)
+
+
 def credit_of(out_dir, index, area):
-    """The credits an index must carry: OSM_CREDIT over credit_boxes of the changed cells' land as written, from the zoom
-    the client draws tier 1 at (tier 0's max_zoom + 1; G85 P3-10)."""
-    land = shapely.union_all([cell_geom(out_dir, index, n) for n in sorted(index["base"]["changed_sha"])])
-    return [dict(OSM_CREDIT, boxes=credit_boxes(land.intersection(area), land.difference(area)),
-                 min_zoom=index["tier0"]["max_zoom"] + 1)]
+    """The credits an index must carry: OSM_CREDIT over credit_boxes of the vector cells' land as written (all the
+    regions of the chain: area), from the zoom the client draws tier 1 at (tier 0's max_zoom + 1; G85 P3-10)."""
+    pieces = [p for n in sorted(vector_cells(index)) for p in cell_pieces_geom(out_dir, index, n)]
+    arr = np.asarray(pieces, dtype=object)
+    shapely.prepare(area)
+    land_in = shapely.intersection(arr, area).tolist() if pieces else []
+    land_out = shapely.difference(arr, area).tolist() if pieces else []
+    return [dict(OSM_CREDIT, boxes=credit_boxes(land_in, land_out), min_zoom=index["tier0"]["max_zoom"] + 1)]
 
 
 def tile_cost(pieces_dec, z=12):
@@ -283,11 +396,21 @@ def tile_cost(pieces_dec, z=12):
 
 # ---------------------------------------------------------------- build
 
+def region_settings(name):
+    """(speck zoom-15 px², DP tolerance zoom-15 px) of a region: its own, else the module's (Ireland's)."""
+    r = REGIONS.get(name, {})
+    return r.get("speck", SPECK_PX2), r.get("tol", TOL_PX)
+
+
 def format_key(st):
+    # v6's key (one region at the module settings) is unchanged; a region with its own settings names them
+    def reg(n):
+        k = "%s:%s:%s:%s" % (n, REGIONS[n]["sha256"][:16], REGIONS[n]["source"],
+                             manifest(REGIONS[n]["source"])["regions"][n]["sha256"][:16])
+        sp, tl = region_settings(n)
+        return k if (sp, tl) == (SPECK_PX2, TOL_PX) else k + ":speck=%g:tol=%g" % (sp, tl)
     return ("coast-v1-vec|base=%s:%s|regions=%s|speck=%g|tol=%g|q=%d|split=%g>%d|shapely=%s" % (
-        st["base"], base_pin(st["base"])[:16],
-        ";".join("%s:%s:%s:%s" % (n, REGIONS[n]["sha256"][:16], REGIONS[n]["source"],
-                                  manifest(REGIONS[n]["source"])["regions"][n]["sha256"][:16]) for n in st["regions"]),
+        st["base"], base_pin(st["base"])[:16], ";".join(reg(n) for n in st["regions"]),
         SPECK_PX2, TOL_PX, Q2, SPLIT_DEG, SPLIT_VERTS, ".".join(shapely.__version__.split(".")[:2])))
 
 
@@ -329,17 +452,19 @@ def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log, 
             land, m = load_extract(name, src_dir)
         raw_v = int(shapely.get_num_coordinates(land))
         land = land.intersection(poly)
-        simp, n_land, n_hole = simplify_ll(land)
+        sp, tl = region_settings(name)
+        simp, n_land, n_hole = simplify_ll(land, speck=sp, tol=tl)
         simp = simp.intersection(poly)
         regs[name] = (poly, simp)
-        rstats[name] = {"extract_vertices": raw_v, "vertices": int(shapely.get_num_coordinates(simp)),
+        rstats[name] = {"speck_px2": sp, "tol_px": tl, "extract_vertices": raw_v, "vertices": int(shapely.get_num_coordinates(simp)),
                         "specks_dropped": [n_land, n_hole], "osm_date": m["osm_date"], "extract_sha256": m["sha256"]}
         log("region %s: extract %d -> %d vertices (specks: %d land, %d holes) %.0f s" % (
             name, raw_v, rstats[name]["vertices"], n_land, n_hole, time.time() - t0))
     area = shapely.union_all([p for p, _ in regs.values()])
     candidates = sorted({c for p, _ in regs.values() for c in B2.cells_overlapping(p.bounds)
                          if sbox(*_cell_box(c, deg)).intersects(area)})
-    base_changed = set(base.get("changed", []))
+    base_vec = vector_cells(base)
+    base_changed = set(base.get("changed", [])) - base_vec      # the bathymetry sets' cells: never touched
     clash = sorted(base_changed & set(candidates))
     if clash:
         raise ValueError("regions meet cells the base set itself changed: %s" % clash)
@@ -382,6 +507,9 @@ def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log, 
     open(os.path.join(out_dir, t0f), "wb").write(open(os.path.join(base_dir, t0f), "rb").read())
     index = {k: v for k, v in base.items() if not k.startswith("_") and k not in ("tier1", "stats", "built_utc")}
     boxes = [[round(v, 5) for v in regs[n][0].bounds] for n in st["regions"]]
+    base_vr = dict((base.get("vector") or {}).get("regions") or {})
+    if sorted(base_vr) != sorted(chain_regions(st["base"]) if st["base"] in SETS else []) or set(base_vr) & set(st["regions"]):
+        raise ValueError("the base's vector regions %s are not %s's" % (sorted(base_vr), st["base"]))
     split = dict(base.get("split") or {"deg": SPLIT_DEG, "min_vertices": SPLIT_VERTS, "cells": [],
                                          "note": "pieces cut on these lines in these cells: edges along them are not coast"})
     if split_cells:          # one list for every reader (the alert builder's dissolve_cuts): 0.25-deg cuts lie on 0.125 lines
@@ -392,14 +520,19 @@ def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log, 
     index.update({
         "kind": KIND, "set": set_name, "format": "coast-v1", "q": Q2,
         "format_key": format_key(st) if not regions_override else "test",
-        "license": index.get("license", "") + "; OpenStreetMap contributors (ODbL 1.0) inside the vector regions",
+        "license": index.get("license", "") + ("" if "(ODbL 1.0) inside the vector regions" in index.get("license", "")
+                                                else "; OpenStreetMap contributors (ODbL 1.0) inside the vector regions"),
         "built_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "base": {"set": st["base"], "tier1_sha": base["tier1"]["sha256"], "tier0_sha": base["tier0"]["sha256"],
                  "changed_sha": changed_sha},
-        "vector": {"regions": {n: {"region_sha256": REGIONS[n]["sha256"] if not regions_override else "test",
-                                   "source": REGIONS[n]["source"], "box": boxes[i]} for i, n in enumerate(st["regions"])},
+        "vector": {"regions": dict(base_vr, **{n: {"region_sha256": REGIONS[n]["sha256"] if not regions_override else "test",
+                                                   "source": REGIONS[n]["source"], "box": boxes[i], "set": set_name,
+                                                   "speck_px2": region_settings(n)[0], "tol_px": region_settings(n)[1]}
+                                               for i, n in enumerate(st["regions"])}),
                    "speck_px2": SPECK_PX2, "tol_px": TOL_PX, "z": Z,
-                   "split_cells": sorted(split_cells)},
+                   # cumulative over the chain: every cell holding vector-region land, every cell cut on SPLIT_DEG
+                   "cells": sorted(base_vec | set(changed)),
+                   "split_cells": sorted(set((base.get("vector") or {}).get("split_cells", [])) | set(split_cells))},
         "split": split,
         "changed": sorted(set(base.get("changed", [])) | set(changed)),
         "stats": {"regions": rstats, "cells": cell_stats},
@@ -408,7 +541,7 @@ def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log, 
                   "cells": listing, "bytes": sum(v[0] for v in listing.values()),
                   "vertices": sum(v[1] for v in listing.values()), "sha256": BC.cells_digest(digests)},
     })
-    index["credits"] = credit_of(out_dir, index, area)
+    index["credits"] = credit_of(out_dir, index, chain_area(set_name, regions_override))
     with open(os.path.join(out_dir, "index.json"), "w") as fh:
         json.dump(index, fh, separators=(",", ":"), sort_keys=True)
     with open(os.path.join(out_dir, "LICENSE.txt"), "w", encoding="utf-8", newline="\n") as fh:
@@ -492,16 +625,21 @@ def check(set_name, out_dir, log=log, base_dir=None, base_digests=None, probes=N
             probs.append("probe %.5f,%.5f should be %s" % (lon, lat, "land" if land else "water"))
     # the index's other published facts (G85 P2-2): the regions, the base, the credits, the split list
     test = regions is not None
-    area = shapely.union_all(list(regions.values()) if test else [load_region(n) for n in st["regions"]])
+    # area = the set's own regions (outside them the changed cells must be the base's); the credits cover the chain's
+    area = shapely.union_all([regions[n] for n in st["regions"]] if test else [load_region(n) for n in st["regions"]])
     vr = (index.get("vector") or {}).get("regions") or {}
-    if sorted(vr) != sorted(st["regions"]) or (not test and any(vr[n].get("region_sha256") != REGIONS[n]["sha256"] for n in vr)):
+    if sorted(vr) != sorted(chain_regions(set_name)) or (
+            not test and any(vr[n].get("region_sha256") != REGIONS[n]["sha256"] for n in vr)):
         probs.append("index vector.regions are not the set's pinned regions")
+    if not set(changed) <= vector_cells(index) or (base_dir is not None and not vector_cells(
+            json.load(open(os.path.join(base_dir, "index.json")))) <= vector_cells(index)):
+        probs.append("index vector.cells miss changed cells or the base's vector cells")
     if index["base"].get("set") != st["base"] or (base_digests is None and index["base"].get("tier1_sha") != base_pin(st["base"])):
         probs.append("index base is not %s's pin" % st["base"])
     if base_digests is None and index["base"].get("tier0_sha") != BASE_TIER0_SHA256.get(st["base"]):
         probs.append("index base tier 0 is not the pinned one")
     try:
-        want_cr = credit_of(out_dir, index, area)
+        want_cr = credit_of(out_dir, index, chain_area(set_name, regions))
     except ValueError as exc:
         want_cr = None
         probs.append("credits: %s" % exc)

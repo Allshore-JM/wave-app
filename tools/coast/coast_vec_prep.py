@@ -41,6 +41,19 @@ REGION_FORMAT = "coast-region-v1"
 REGION_DEFS = {
     "ie": dict(title="the island of Ireland (Republic of Ireland and Northern Ireland)", crs="EPSG:2157",
                grow_km=20.0, other_km=9.0, box=(-11.2, 51.0, -4.9, 55.8)),
+    # Great Britain = England, Scotland and Wales with all their islands (the rest of the United Kingdom: Northern Ireland
+    # is in "ie"). The Isle of Man and the Channel Islands are Crown Dependencies, not the United Kingdom: they stay GSHHG.
+    "gb": dict(title="Great Britain (England, Scotland and Wales: the United Kingdom without Northern Ireland)",
+               crs="EPSG:27700", grow_km=20.0, other_km=9.0, box=(-14.5, 49.0, 2.5, 61.5),
+               others=("IMN", "JEY", "GGY", "FRA", "BEL", "NLD", "FRO"), not_in="ie",
+               # British islands the Natural Earth land misses (more than grow_km from it, or, Rockall, a polygon of no
+               # area): step 1 of v7 listed the OpenStreetMap land left outside the region, and the GSHHG land its line cut
+               # (Berneray at Barra Head, ~19 km from the Natural Earth Barra). Each point grown as the rest.
+               islands=(("Rockall", -13.6872, 57.5965), ("North Rona", -5.8230, 59.1251),
+                        ("Sula Sgeir", -6.1559, 59.0958), ("Sule Skerry", -4.4075, 59.0851),
+                        ("Sule Stack", -4.5063, 59.0240), ("Flannan Isles", -7.5908, 58.2881),
+                        ("Dubh Artach", -6.6433, 56.1316), ("The Smalls", -5.6692, 51.7206),
+                        ("Berneray, Barra Isles", -7.6450, 56.7850))),
 }
 NOTICE = """OpenStreetMap land polygons for {title}, cut from osmdata.openstreetmap.de's land-polygons-split-4326
 (OSMCoastline), data date {date}.
@@ -54,18 +67,30 @@ region polygon (tools/coast/region_{name}.json).
 
 
 def ring_from_file(path):
-    """(name, shapely Polygon, sha256 of the file) of a committed region file; refuses holes or a bad ring."""
+    """(name, shapely Polygon or MultiPolygon, sha256 of the file) of a committed region file: "ring" (one shell) or
+    "rings" (several disjoint shells: a country's outlying islands, Great Britain's St Kilda and Rockall); refuses holes,
+    a bad ring or shells that meet."""
     raw = open(path, "rb").read()
     d = json.loads(raw.decode("utf-8"))
-    if d.get("format") != REGION_FORMAT or d.get("q") != Q or not isinstance(d.get("ring"), list):
+    one, many = isinstance(d.get("ring"), list), isinstance(d.get("rings"), list)
+    if d.get("format") != REGION_FORMAT or d.get("q") != Q or one == many:
         raise ValueError("%s: not a %s file" % (path, REGION_FORMAT))
     if d.get("holes"):
         raise ValueError("%s: a region has no holes (Regional Cuts guideline)" % path)
-    a = np.asarray(d["ring"], np.float64) / Q
-    p = shapely.Polygon(a)
-    if not p.is_valid or p.area <= 0 or not shapely.is_ccw(p.exterior):
-        raise ValueError("%s: the ring is not a valid counter-clockwise polygon" % path)
-    return d["name"], p, hashlib.sha256(raw).hexdigest()
+    shells = []
+    for r in ([d["ring"]] if one else d["rings"]):
+        p = shapely.Polygon(np.asarray(r, np.float64) / Q)
+        if not p.is_valid or p.area <= 0 or not shapely.is_ccw(p.exterior):
+            raise ValueError("%s: a ring is not a valid counter-clockwise polygon" % path)
+        shells.append(p)
+    if one:
+        return d["name"], shells[0], hashlib.sha256(raw).hexdigest()
+    if not shells:
+        raise ValueError("%s: no rings" % path)
+    mp = shapely.MultiPolygon(shells)
+    if not mp.is_valid:
+        raise ValueError("%s: the rings meet or overlap" % path)
+    return d["name"], mp, hashlib.sha256(raw).hexdigest()
 
 
 def make_region(name, ne_path, out_path):
@@ -79,38 +104,68 @@ def make_region(name, ne_path, out_path):
             if p.get("ADM0_A3") == a3 or p.get("ISO_A3") == a3:
                 return shape(f["geometry"])
         raise KeyError(a3)
-    if name != "ie":
+    if name not in ("ie", "gb"):
         raise ValueError("no recipe for region %r" % name)
     ie, uk = country("IRL"), country("GBR")
     uk_parts = list(getattr(uk, "geoms", [uk]))
     ni_main = max((p for p in uk_parts if p.distance(ie) < 1e-6), key=lambda p: p.area)
     gb_main = max(uk_parts, key=lambda p: p.area)
     ni = [p for p in uk_parts if p.distance(ni_main) < p.distance(gb_main)]
-    gb = [p for p in uk_parts if p not in ni and p.intersects(sbox(-8, 54, -4, 56.5))]
     fwd = Transformer.from_crs("EPSG:4326", df["crs"], always_xy=True)
     inv = Transformer.from_crs(df["crs"], "EPSG:4326", always_xy=True)
 
     def tf(t, g):
         return shapely.transform(g, lambda c: np.column_stack(t.transform(c[:, 0], c[:, 1])))
-    island = shapely.union_all(list(getattr(ie, "geoms", [ie])) + ni)
-    reg = tf(fwd, island).buffer(df["grow_km"] * 1000, quad_segs=64).difference(
-        tf(fwd, shapely.union_all(gb)).buffer(df["other_km"] * 1000, quad_segs=64))
-    reg = tf(inv, reg)
-    if reg.geom_type != "Polygon" or reg.interiors:     # G85 P3-12: one ring, no holes, or the recipe is wrong
-        raise ValueError("region %s is not one polygon without holes (%s, %d holes)" % (
-            name, reg.geom_type, len(getattr(reg, "interiors", []))))
-    ring = np.rint(np.asarray(shapely.orient_polygons(reg).exterior.coords)[:-1] * Q).astype(np.int64)
+    if name == "ie":
+        gb = [p for p in uk_parts if p not in ni and p.intersects(sbox(-8, 54, -4, 56.5))]
+        island = shapely.union_all(list(getattr(ie, "geoms", [ie])) + ni)
+        reg = tf(inv, tf(fwd, island).buffer(df["grow_km"] * 1000, quad_segs=64).difference(
+            tf(fwd, shapely.union_all(gb)).buffer(df["other_km"] * 1000, quad_segs=64)))
+        made_from = ("Natural Earth 10 m admin-0 countries (public domain): IRL + the GBR parts nearer Northern "
+                     "Ireland than Great Britain, grown %g km (%s), less Great Britain grown %g km"
+                     % (df["grow_km"], df["crs"], df["other_km"]))
+    else:
+        gb = [p for p in uk_parts if p not in ni]
+        extra = [shapely.Point(lon, lat) for _, lon, lat in df["islands"]]
+        others = shapely.union_all([country(a3) for a3 in df["others"]])
+        _, not_in, _ = ring_from_file(os.path.join(HERE, "region_%s.json" % df["not_in"]))
+        reg = tf(inv, tf(fwd, shapely.union_all(gb + extra)).buffer(df["grow_km"] * 1000, quad_segs=64).difference(
+            tf(fwd, others).buffer(df["other_km"] * 1000, quad_segs=64)))
+        # never overlaps the other region: cut 1e-4 deg (~10 m) clear of it, so rounding to q cannot make them meet
+        # (no land lies near that line: the ie region stops other_km short of Great Britain)
+        reg = reg.difference(not_in.buffer(1e-4, quad_segs=8))
+        # sea the grown islands close round (the Sea of the Hebrides, the Minch) joins the region: no holes; a hole
+        # holding another country's land or the other region would be refused
+        filled = []
+        for p in getattr(reg, "geoms", [reg]):
+            for h in p.interiors:
+                hp = shapely.Polygon(h)
+                if hp.intersects(others) or hp.intersection(not_in).area > 0:
+                    raise ValueError("region %s: a hole at %s holds other land" % (name, hp.representative_point()))
+            filled.append(shapely.Polygon(p.exterior))
+        reg = shapely.union_all(filled)
+        made_from = ("Natural Earth 10 m admin-0 countries (public domain): the GBR parts nearer Great Britain than "
+                     "Northern Ireland + %d outlying islands (%s), grown %g km (%s), less %s grown %g km, less region "
+                     "%s" % (len(extra), ", ".join(n for n, _, _ in df["islands"]) or "none", df["grow_km"], df["crs"],
+                             " ".join(df["others"]), df["other_km"], df["not_in"]))
+    parts = list(getattr(reg, "geoms", [reg]))
+    if reg.geom_type not in ("Polygon", "MultiPolygon") or any(p.interiors for p in parts) or (name == "ie" and len(parts) > 1):
+        # G85 P3-12: shells without holes (ie: one ring), or the recipe is wrong
+        raise ValueError("region %s is not polygons without holes (%s, %d parts, %d holes)" % (
+            name, reg.geom_type, len(parts), sum(len(p.interiors) for p in parts)))
+    rings = [np.rint(np.asarray(shapely.orient_polygons(p).exterior.coords)[:-1] * Q).astype(np.int64).tolist()
+             for p in sorted(parts, key=lambda p: (-p.area, p.bounds))]
     if not sbox(*df["box"]).contains(reg):
         raise ValueError("region %s reaches outside its read box %s" % (name, df["box"]))
-    doc = {"format": REGION_FORMAT, "name": name, "title": df["title"], "q": Q,
-           "made_from": "Natural Earth 10 m admin-0 countries (public domain): IRL + the GBR parts nearer Northern "
-                        "Ireland than Great Britain, grown %g km (%s), less Great Britain grown %g km"
-                        % (df["grow_km"], df["crs"], df["other_km"]),
-           "ring": ring.tolist()}
+    doc = {"format": REGION_FORMAT, "name": name, "title": df["title"], "q": Q, "made_from": made_from}
+    doc.update({"ring": rings[0]} if name == "ie" else {"rings": rings})
+    ring = rings[0]
     with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(doc, fh, separators=(",", ":"))
         fh.write("\n")
     _, p, sha = ring_from_file(out_path)
+    if df.get("not_in") and p.intersects(ring_from_file(os.path.join(HERE, "region_%s.json" % df["not_in"]))[1]):
+        raise ValueError("region %s meets region %s" % (name, df["not_in"]))
     print("region %s: %d vertices, bounds %s, sha256 %s" % (name, len(ring), [round(v, 3) for v in p.bounds], sha))
     return sha
 
@@ -173,6 +228,10 @@ def mirror(src_dir, prefix, s3=None, bucket=None):
     s3 = s3 or BC.r2_client()
     bucket = bucket or os.environ["R2_BUCKET"]
     info = json.load(open(os.path.join(src_dir, "extract.json")))
+    import build_coast_vec as V
+    want = V.SOURCES.get((V.REGIONS.get(info.get("region")) or {}).get("source"), {}).get("prefix")
+    if want != prefix:                                    # a region's extract goes under its own source's prefix only
+        raise ValueError("the extract of region %r belongs under %s, not %s" % (info.get("region"), want, prefix))
     files = [info["file"], "NOTICE.txt", "extract.json"]
     for fn in files:
         try:

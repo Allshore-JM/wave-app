@@ -178,6 +178,18 @@ def test_credit_boxes_merge_runs_and_refuse_a_square_with_other_land():
     assert V.credit_boxes(land, far) == V.credit_boxes(land, shapely.MultiPolygon())
 
 
+def test_credit_boxes_from_pieces_equal_the_union():
+    """credit_of passes the cells' pieces (v7: one Great Britain polygon was too slow to cut per square); the answer is
+    the union's."""
+    land = Polygon(sq(-8.9, 54.1, -8.1, 54.4))
+    pieces = [Polygon(sq(-8.9, 54.1, -8.5, 54.4)), Polygon(sq(-8.5, 54.1, -8.1, 54.4))]
+    assert V.credit_boxes(pieces, []) == V.credit_boxes(land, shapely.MultiPolygon())
+    with pytest.raises(ValueError, match="other land"):
+        V.credit_boxes(pieces, [Polygon(sq(-8.05, 54.3, -7.9, 54.45))])
+    edge = Polygon(sq(-8.0, 54.3, -7.9, 54.45))             # other land touching a hit square only along its edge
+    assert V.credit_boxes(pieces, [edge]) == V.credit_boxes(land, shapely.MultiPolygon())
+
+
 def test_check_catches_wrong_credits_and_a_changed_outside(world, tmp_path):
     base, digests = world
     o, ix = run(world, tmp_path)
@@ -330,7 +342,7 @@ def _extract_dir(tmp_path):
     d.mkdir(exist_ok=True)
     (d / "osm_land_ie.wkb.gz").write_bytes(b"gz")
     (d / "NOTICE.txt").write_text("ODbL")
-    (d / "extract.json").write_text(json.dumps({"file": "osm_land_ie.wkb.gz"}))
+    (d / "extract.json").write_text(json.dumps({"file": "osm_land_ie.wkb.gz", "region": "ie"}))
     return str(d)
 
 
@@ -344,6 +356,13 @@ def test_mirror_uploads_the_three_files_and_never_overwrites(tmp_path):
     for bad in ("static/coast/v6", "static/coast-src/osm-land-1/../../coast/v6", "static/coast-src/osm-land-1/", "static/coast-src/x"):
         with pytest.raises(ValueError, match="mirror prefix"):
             P.mirror(_extract_dir(tmp_path), bad, s3=FakeS3(), bucket="b")
+    with pytest.raises(ValueError, match="belongs under static/coast-src/osm-land-1"):      # the Irish extract, another source
+        P.mirror(_extract_dir(tmp_path), "static/coast-src/osm-land-2", s3=FakeS3(), bucket="b")
+    d = _extract_dir(tmp_path)
+    json.dump({"file": "osm_land_ie.wkb.gz", "region": "gb"}, open(os.path.join(d, "extract.json"), "w"))
+    with pytest.raises(ValueError, match="belongs under static/coast-src/osm-land-2"):      # the GB extract, under osm-land-1
+        P.mirror(d, "static/coast-src/osm-land-1", s3=FakeS3(), bucket="b")
+    assert P.mirror(d, "static/coast-src/osm-land-2", s3=FakeS3(), bucket="b")[0] == "static/coast-src/osm-land-2/osm_land_ie.wkb.gz"
 
 
 def test_the_mercator_transforms_use_the_c_library_not_numpys_simd():
@@ -368,3 +387,161 @@ def test_the_v6_pin_is_a_runner_hash():
     pin = V.SETS["v6"]["pin"]
     assert pin and len(pin) == 64 and int(pin, 16) >= 0
     assert pin != "ce89e1de67a00f47f1cf3cd4e6462496abc14e8ac5cf8789023956c6114bc954"   # the laptop's (Windows GEOS)
+
+
+# ---------------------------------------------------------------- v7: a vector set on a vector base (Great Britain on v6)
+
+GB_GS = sq(-6.40, 54.30, -6.00, 54.60)          # "GSHHG" Great Britain inside the gb region, too big
+GB_REGION = Polygon(sq(-7.3, 54.0, -5.0, 55.0))  # next to REGION (-9.0..-7.5), not meeting it
+GB_OSM = Polygon(sq(-6.35, 54.35, -6.05, 54.55))
+
+
+@pytest.fixture
+def world7(tmp_path, monkeypatch):
+    """v5 (synthetic) -> v6 (REGION/OSM) -> the base of v7; v6's pin and tier 0 set to the synthetic build's."""
+    base5 = str(tmp_path / "base5")
+    index, _ = write_base(base5, {"50_-10": [ISLAND_GS, ISLAND_FAR, GB_GS], "50_-5": [sq(-4.5, 50.5, -4.0, 51.0)],
+                                  "20_-160": [sq(-158.3, 21.3, -157.7, 21.7)]}, changed=["20_-160"])
+    monkeypatch.setitem(B2.SETS["v5"], "pin", index["tier1"]["sha256"])
+    monkeypatch.setitem(V.BASE_TIER0_SHA256, "v5", index["tier0"]["sha256"])
+    monkeypatch.setattr(BC, "PROBES", [])
+    base6 = str(tmp_path / "base6")
+    ix6 = V.build("v6", base5, None, base6, regions_override={"ie": (REGION, OSM)}, log=lambda m: None)
+    monkeypatch.setitem(V.SETS["v6"], "pin", ix6["tier1"]["sha256"])
+    monkeypatch.setitem(V.BASE_TIER0_SHA256, "v6", ix6["tier0"]["sha256"])
+    monkeypatch.setitem(V.SETS["v7"], "pin", None)
+    d6 = {n: hashlib.sha256(open(os.path.join(base6, "f", n + ".bin"), "rb").read()).hexdigest() for n in ix6["tier1"]["cells"]}
+    return base6, d6
+
+
+def run7(world7, tmp_path, out="o7", region=GB_REGION, land=GB_OSM):
+    base6, _ = world7
+    o = str(tmp_path / out)
+    ix = V.build("v7", base6, None, o, regions_override={"ie": REGION, "gb": (region, land)}, log=lambda m: None)
+    return o, ix
+
+
+def kw7(world7, **k):
+    base6, d6 = world7
+    return dict(dict(log=lambda m: None, base_digests=d6, probes=[], expected=["50_-10"], base_dir=base6, area_tol=1.0,
+                     regions={"ie": REGION, "gb": GB_REGION}), **k)
+
+
+def test_v7_rebuilds_a_v6_cell_and_keeps_its_irish_land_as_published(world7, tmp_path):
+    base6, _ = world7
+    o, ix = run7(world7, tmp_path)
+    assert land_at(o, -6.20, 54.45) and not land_at(o, -6.38, 54.32)     # GB: OSM land; GSHHG's extra land now water
+    assert land_at(o, -8.20, 54.40) and not land_at(o, -8.28, 54.32)     # Ireland: v6's OSM land, kept
+    assert land_at(o, -5.90, 52.10)                                       # other land: kept
+    ix6 = json.load(open(os.path.join(base6, "index.json")))
+    g6, g7 = V.cell_geom(base6, ix6, "50_-10"), V.cell_geom(o, ix, "50_-10")
+    assert shapely.symmetric_difference(g6.intersection(REGION), g7.intersection(REGION)).area == 0
+    assert ix["base"]["set"] == "v6" and ix["base"]["changed_sha"].keys() == {"50_-10"}
+    assert ix["changed"] == ["20_-160", "50_-10"] and ix["vector"]["cells"] == ["50_-10"]
+    assert sorted(ix["vector"]["regions"]) == ["gb", "ie"] and ix["vector"]["regions"]["gb"]["set"] == "v7"
+    assert ix["vector"]["regions"]["ie"] == ix6["vector"]["regions"]["ie"]
+    assert ix["license"].count("inside the vector regions") == 1
+    for cell in ("50_-5", "20_-160"):
+        assert open(os.path.join(o, "f", cell + ".bin"), "rb").read() == open(os.path.join(base6, "f", cell + ".bin"), "rb").read()
+    assert V.check("v7", o, **kw7(world7, probes=[(-6.2, 54.45, True), (-8.2, 54.4, True), (-6.38, 54.32, False)])) == []
+
+
+def test_v7_credits_cover_ireland_and_great_britain(world7, tmp_path):
+    _, ix = run7(world7, tmp_path)
+    (cr,) = ix["credits"]
+    assert cr["boxes"] == [[-8.25, 54.25, -8.0, 54.5], [-6.5, 54.25, -6.0, 54.5], [-6.5, 54.5, -6.0, 54.75]]
+
+
+def test_v7_keeps_v6s_cells_it_does_not_meet_as_vector_cells(world7, tmp_path):
+    reg = Polygon(sq(-4.9, 50.2, -3.5, 51.2))           # meets 50_-5 only: 50_-10 (the Irish cell of v6) stays as it was
+    o, ix = run7(world7, tmp_path, region=reg, land=Polygon(sq(-4.4, 50.6, -4.1, 50.9)))
+    assert ix["base"]["changed_sha"].keys() == {"50_-5"} and ix["vector"]["cells"] == ["50_-10", "50_-5"]
+    assert [-8.25, 54.25, -8.0, 54.5] in ix["credits"][0]["boxes"]      # the Irish credit still there
+    assert V.check("v7", o, **kw7(world7, expected=["50_-5"], regions={"ie": REGION, "gb": reg})) == []
+
+
+def test_v7_still_refuses_the_bathymetry_cells(world7, tmp_path):
+    with pytest.raises(ValueError, match="the base set itself changed"):
+        run7(world7, tmp_path, region=Polygon(sq(-158.5, 21.0, -157.5, 22.0)), land=Polygon(sq(-158.2, 21.4, -157.9, 21.6)))
+
+
+def test_v7_check_catches_irish_land_that_moved(world7, tmp_path):
+    o, ix = run7(world7, tmp_path)
+    g = V.cell_geom(o, ix, "50_-10")
+    moved = shapely.union_all([g, Polygon(sq(-8.25, 54.30, -8.12, 54.45))])     # the Irish island grows
+    body = BC.encode_file(B2.cell_pieces(moved), 5, q=V.Q2)
+    open(os.path.join(o, "f", "50_-10.bin"), "wb").write(body)
+    ix["tier1"]["cells"]["50_-10"][0] = len(body)
+    d = {n: hashlib.sha256(open(os.path.join(o, "f", n + ".bin"), "rb").read()).hexdigest() for n in ix["tier1"]["cells"]}
+    ix["tier1"]["sha256"] = BC.cells_digest(d)
+    json.dump(ix, open(os.path.join(o, "index.json"), "w"))
+    probs = V.check("v7", o, **kw7(world7))
+    assert any("outside the regions differs" in p for p in probs)
+
+
+def test_v7_check_catches_a_dropped_vector_cell(world7, tmp_path):
+    reg = Polygon(sq(-4.9, 50.2, -3.5, 51.2))
+    o, ix = run7(world7, tmp_path, region=reg, land=Polygon(sq(-4.4, 50.6, -4.1, 50.9)))
+    ix["vector"]["cells"] = ["50_-5"]                    # the Irish cell of v6 no longer listed: its credit would go
+    json.dump(ix, open(os.path.join(o, "index.json"), "w"))
+    probs = V.check("v7", o, **kw7(world7, expected=["50_-5"], regions={"ie": REGION, "gb": reg}))
+    assert any("vector.cells" in p for p in probs)
+
+
+def test_v7_refuses_a_base_that_is_not_v6(world7, tmp_path):
+    base6, _ = world7
+    ix6 = json.load(open(os.path.join(base6, "index.json")))
+    ix6["vector"]["regions"]["gb"] = dict(ix6["vector"]["regions"]["ie"])
+    json.dump(ix6, open(os.path.join(base6, "index.json"), "w"))
+    with pytest.raises(ValueError, match="vector regions"):
+        run7(world7, tmp_path)
+
+
+def test_the_chain_and_pins():
+    assert V.chain_regions("v6") == ["ie"] and V.chain_regions("v7") == ["ie", "gb"]
+    assert V.base_pin("v6") == V.SETS["v6"]["pin"] and V.base_pin("v5") == B2.SETS["v5"]["pin"]
+    assert V.BASE_TIER0_SHA256["v6"] == V.BASE_TIER0_SHA256["v5"]          # v6 copied the tier 0 of v5
+    assert V.REGIONS["gb"]["source"] == "osm-land-2" and V.SOURCES["osm-land-2"]["prefix"] == "static/coast-src/osm-land-2"
+
+
+def test_region_files_with_several_rings(tmp_path):
+    def write(doc):
+        p = tmp_path / "r.json"
+        p.write_text(json.dumps(doc))
+        return str(p)
+    a = (np.asarray(sq(0, 0, 1, 1)) * P.Q).astype(int).tolist()
+    b = (np.asarray(sq(2, 0, 3, 1)) * P.Q).astype(int).tolist()
+    c = (np.asarray(sq(0.5, 0.5, 1.5, 1.5)) * P.Q).astype(int).tolist()
+    ok = {"format": P.REGION_FORMAT, "name": "x", "q": P.Q, "rings": [a, b]}
+    _, g, _ = P.ring_from_file(write(ok))
+    assert g.geom_type == "MultiPolygon" and len(g.geoms) == 2
+    with pytest.raises(ValueError, match="meet or overlap"):
+        P.ring_from_file(write(dict(ok, rings=[a, c])))
+    with pytest.raises(ValueError, match="not a"):
+        P.ring_from_file(write(dict(ok, ring=a)))                       # "ring" and "rings" both
+    with pytest.raises(ValueError, match="counter-clockwise"):
+        P.ring_from_file(write(dict(ok, rings=[a, b[::-1]])))
+
+
+def test_the_committed_great_britain_region():
+    name, poly, sha = P.ring_from_file(os.path.join(ROOT, "tools", "coast", V.REGIONS["gb"]["file"]))
+    assert name == "gb" and sha == V.REGIONS["gb"]["sha256"]
+    assert all(not p.interiors for p in poly.geoms)
+    _, ie, _ = P.ring_from_file(os.path.join(ROOT, "tools", "coast", V.REGIONS["ie"]["file"]))
+    assert not poly.intersects(ie)                                      # never meets the Irish region
+    inside = [(-5.71, 50.07), (-6.32, 49.92), (-8.57, 57.81), (-13.687, 57.597), (-5.82, 59.12), (-6.16, 59.10),
+              (-4.41, 59.08), (-4.51, 59.02), (-7.59, 58.29), (-6.64, 56.13), (-5.67, 51.72), (-1.62, 59.53),
+              (-2.06, 60.13), (-0.86, 60.79), (-3.07, 58.98), (-6.2, 58.3), (-5.62, 55.45), (-5.10, 54.85),
+              (1.32, 51.12), (-4.25, 53.30), (-1.30, 50.68), (-7.64, 56.78)]
+    # Land's End, St Mary's (Isles of Scilly), St Kilda, Rockall, North Rona, Sula Sgeir, Sule Skerry, Sule Stack, the
+    # Flannan Isles, Dubh Artach, the Smalls, Fair Isle, Foula, Unst, Orkney, Lewis, Kintyre, the Rhins of Galloway,
+    # Dover, Anglesey, the Isle of Wight, Berneray (Barra Head)
+    for lon, lat in inside:
+        assert poly.contains(shapely.Point(lon, lat)), (lon, lat)
+    outside = [(-4.50, 54.22), (-2.13, 49.21), (-2.58, 49.45), (-2.20, 49.71), (1.85, 50.95), (-5.93, 54.60),
+               (-6.20, 55.29), (-7.0, 62.0)]
+    # the Isle of Man, Jersey, Guernsey, Alderney, Calais, Belfast, Rathlin Island, the Faroe Islands
+    for lon, lat in outside:
+        assert not poly.contains(shapely.Point(lon, lat)), (lon, lat)
+    for lon, lat, _ in V.IE_PROBES:
+        assert not poly.contains(shapely.Point(lon, lat))

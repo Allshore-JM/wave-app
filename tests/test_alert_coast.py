@@ -782,3 +782,16 @@ def test_committed_v6_file_equals_v5_where_no_zone_changed():
     assert A.check(v6) == []
     assert v6["zones"] == v5["zones"] and v6["rules"] == v5["rules"] == A.rules_for("v6")
     assert "v6" in v6["coast"] and "v5" not in v6["coast"]
+
+
+@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "alert_coast_v7.json")), reason="alert_coast_v7.json not built")
+def test_committed_v7_file_equals_v6_where_no_zone_changed():
+    """alert_coast_v7.json (COAST_SET=v7, plan section 118): v7 = v6 + Great Britain, where no NWS zone lies, so every
+    zone's lines and the rules are v6's (= v5's); its own check passes; it records v7's pinned coast."""
+    with open(os.path.join(ROOT, "alert_coast_v7.json"), encoding="utf-8") as f:
+        v7 = json.load(f)
+    with open(os.path.join(ROOT, "alert_coast_v6.json"), encoding="utf-8") as f:
+        v6 = json.load(f)
+    assert A.check(v7) == []
+    assert v7["zones"] == v6["zones"] and v7["rules"] == v6["rules"] == A.rules_for("v7")
+    assert "v7" in v7["coast"] and "v6" not in v7["coast"]

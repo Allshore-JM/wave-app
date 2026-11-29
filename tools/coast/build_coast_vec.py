@@ -18,8 +18,9 @@ other file is the base's, byte for byte (--check proves it from the base's pin).
 
 Usage:
   python tools/coast/build_coast_vec.py --set v6 --base build/coast/base-v5 --src build/coast-src --fetch --out build/coast/v6
-  python tools/coast/build_coast_vec.py --set v6 --check build/coast/v6
-  python tools/coast/build_coast_vec.py --set v6 --out build/coast/v6 --upload static/coast/v6   (R2 env as build_coast.py)
+  python tools/coast/build_coast_vec.py --set v6 --base build/coast/base-v5 --check build/coast/v6
+  python tools/coast/build_coast_vec.py --set v6 --base build/coast/base-v5 --out build/coast/v6 --upload static/coast/v6
+         (R2 env as build_coast.py; refuses a provisional manifest, a failed --check or a build that is not the set's pin)
 Needs numpy and shapely (pinned: the GEOS joins are not bit-exact across platforms; the runner's build is the pin).
 """
 import argparse
@@ -55,6 +56,10 @@ MAX_Z12_WALK, MAX_Z12_DRAWN = 58_700, 14_900
 AREA_TOL = 0.06                     # the regions' land against GSHHG's there (step 1: GSHHG is 70-360 m off at beaches)
 PUBLIC = B2.PUBLIC
 OSM_CREDIT = {"text": "© OpenStreetMap", "url": "https://www.openstreetmap.org/copyright"}
+CREDIT_DEG = 0.25                   # the credit's boxes: runs of these squares holding the regions' land, none holding other land
+OUTSIDE_TOL_SQDEG = 1e-9            # --check: a changed cell's land outside the regions = the base's (sym. difference at most)
+# the base sets' tier 0, pinned in code (G85 P3-4), not only read from the fetched index: GSHHG 2.3.7 world-i.bin
+BASE_TIER0_SHA256 = {"v5": "aabbff516107953c42915a11c70941682030ee3aecc29b0d0456d33b3ef9cebc"}
 
 # The frozen extracts (mirrored once; mirror_<source>.json, committed after the mirror run: per region its file, bytes,
 # sha256, the OSM data date and the zip's sha256).
@@ -78,9 +83,13 @@ IE_PROBES = [
     (-9.12056, 54.20813, True), (-9.34516, 52.94550, True), (-10.00214, 52.14857, True), (-7.94, 53.42, True),
     (-6.42, 54.62, True),
 ]
+# Great Britain inside the changed cells stays v5's GSHHG (G85 P2-1): Kintyre, Islay, Lewis, Land's End, St Davids, the
+# Rhins of Galloway (land); the Firth of Lorn, the Irish Sea off Wicklow, the North Channel (water)
+GB_PROBES = [(-5.62, 55.45, True), (-6.20, 55.78, True), (-6.60, 58.20, True), (-5.65, 50.08, True), (-5.25, 51.89, True),
+             (-5.10, 54.85, True), (-5.75, 56.30, False), (-5.60, 53.00, False), (-5.65, 55.05, False)]
 SETS = {
     "v6": dict(base="v5", regions=["ie"], expected_changed=["50_-10", "50_-15", "55_-10"],
-               pin=None, probes=IE_PROBES),
+               pin=None, probes=IE_PROBES + GB_PROBES),
 }
 
 
@@ -128,14 +137,19 @@ def load_base(base, base_dir):
         raise ValueError("base %s: tier-1 files hash %s, index %s, pin %s" % (base, got[:12], index["tier1"]["sha256"][:12],
                                                                            base_pin(base)[:12]))
     t0 = open(os.path.join(base_dir, index["tier0"]["file"]), "rb").read()
-    if hashlib.sha256(t0).hexdigest() != index["tier0"]["sha256"]:
-        raise ValueError("base %s: tier 0 is not the index's" % base)
+    if hashlib.sha256(t0).hexdigest() != index["tier0"]["sha256"] or index["tier0"]["sha256"] != BASE_TIER0_SHA256.get(base):
+        raise ValueError("base %s: tier 0 is not the pinned one" % base)
     index["_digests"] = digests
     return index
 
 
 def manifest(source):
     return json.load(open(os.path.join(HERE, SOURCES[source]["manifest"])))
+
+
+def provisional(regions):
+    """The sources whose committed manifest is still the laptop's (G85 P3-5): never a release build, never uploaded."""
+    return sorted({REGIONS[n]["source"] for n in regions if manifest(REGIONS[n]["source"]).get("provisional")})
 
 
 def fetch_extracts(regions, src_dir):
@@ -194,8 +208,49 @@ def simplify_ll(land, speck=SPECK_PX2, tol=TOL_PX):
 
 
 def base_cell_geom(base_dir, index, name):
-    raw, g, rings = B2.v1_cell_geom(base_dir, index, name)
+    raw, g, rings = B2.v1_cell_geom(base_dir, index, name, cache={})      # no cache across builds (G85 P3-2)
     return raw, g
+
+
+def cell_geom(d, index, name):
+    """A cell's land (shapely, lon/lat) in a set directory, or an empty geometry."""
+    if name not in index["tier1"]["cells"]:
+        return shapely.MultiPolygon()
+    _, g, _ = B2.v1_cell_geom(d, index, name, cache={})
+    return g if g is not None else shapely.MultiPolygon()
+
+
+def credit_boxes(land_in, land_out, deg=CREDIT_DEG):
+    """The credit's boxes (G85 P2-3): per row of deg-squares, the runs of squares that hold land_in (the regions' land as
+    written), merged. A square that also holds land_out (other land: Kintyre, the Rhins of Galloway) is refused, so the
+    credit never shows where only other data is drawn. -> sorted [[w, s, e, n], ...]."""
+    if land_in.is_empty:
+        return []
+    x0, y0, x1, y1 = land_in.bounds
+    i0, i1, j0, j1 = math.floor(x0 / deg), math.ceil(x1 / deg), math.floor(y0 / deg), math.ceil(y1 / deg)
+    shapely.prepare(land_in)
+    out = []
+    for j in range(j0, j1):
+        run = None
+        for i in range(i0, i1 + 1):
+            sq = sbox(i * deg, j * deg, (i + 1) * deg, (j + 1) * deg) if i < i1 else None
+            hit = sq is not None and land_in.intersects(sq) and land_in.intersection(sq).area > 0
+            if hit and not land_out.is_empty and land_out.intersection(sq).area > 0:
+                raise ValueError("credit square %s holds the region's land and other land" % [round(v, 3) for v in sq.bounds])
+            if hit and run is None:
+                run = i
+            if not hit and run is not None:
+                out.append([round(run * deg, 5), round(j * deg, 5), round(i * deg, 5), round((j + 1) * deg, 5)])
+                run = None
+    return sorted(out)
+
+
+def credit_of(out_dir, index, area):
+    """The credits an index must carry: OSM_CREDIT over credit_boxes of the changed cells' land as written, from the zoom
+    the client draws tier 1 at (tier 0's max_zoom + 1; G85 P3-10)."""
+    land = shapely.union_all([cell_geom(out_dir, index, n) for n in sorted(index["base"]["changed_sha"])])
+    return [dict(OSM_CREDIT, boxes=credit_boxes(land.intersection(area), land.difference(area)),
+                 min_zoom=index["tier0"]["max_zoom"] + 1)]
 
 
 def tile_cost(pieces_dec, z=12):
@@ -244,9 +299,13 @@ def licence_text(base_dir, st):
     return text
 
 
-def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log):
-    """regions_override: {name: (polygon, land)} for tests (skips the pinned files)."""
+def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log, allow_provisional=False):
+    """regions_override: {name: (polygon, land)} for tests (skips the pinned files). allow_provisional: a laptop build from
+    the laptop's manifest (never a release)."""
     st = SETS[set_name]
+    if not regions_override and provisional(st["regions"]) and not allow_provisional:
+        raise ValueError("the manifest of %s is provisional (the laptop's): mirror the runner's extract first"
+                         % provisional(st["regions"]))
     t0 = time.time()
     base = load_base(st["base"], base_dir)
     deg = base["tier1"]["cell"]
@@ -315,6 +374,13 @@ def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log):
     open(os.path.join(out_dir, t0f), "wb").write(open(os.path.join(base_dir, t0f), "rb").read())
     index = {k: v for k, v in base.items() if not k.startswith("_") and k not in ("tier1", "stats", "built_utc")}
     boxes = [[round(v, 5) for v in regs[n][0].bounds] for n in st["regions"]]
+    split = dict(base.get("split") or {"deg": SPLIT_DEG, "min_vertices": SPLIT_VERTS, "cells": [],
+                                         "note": "pieces cut on these lines in these cells: edges along them are not coast"})
+    if split_cells:          # one list for every reader (the alert builder's dissolve_cuts): 0.25-deg cuts lie on 0.125 lines
+        if (SPLIT_DEG / split["deg"]) % 1:
+            raise ValueError("split %g is not a multiple of the base's %g" % (SPLIT_DEG, split["deg"]))
+        split["cells"] = sorted(set(split["cells"]) | set(split_cells))
+        split["vector"] = {"deg": SPLIT_DEG, "min_vertices": SPLIT_VERTS, "cells": sorted(split_cells)}
     index.update({
         "kind": KIND, "set": set_name, "format": "coast-v1", "q": Q2,
         "format_key": format_key(st) if not regions_override else "test",
@@ -325,9 +391,8 @@ def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log):
         "vector": {"regions": {n: {"region_sha256": REGIONS[n]["sha256"] if not regions_override else "test",
                                    "source": REGIONS[n]["source"], "box": boxes[i]} for i, n in enumerate(st["regions"])},
                    "speck_px2": SPECK_PX2, "tol_px": TOL_PX, "z": Z,
-                   "split": {"deg": SPLIT_DEG, "min_vertices": SPLIT_VERTS, "cells": split_cells,
-                             "note": "pieces cut on these lines in these cells: edges along them are not coast"}},
-        "credits": [dict(OSM_CREDIT, boxes=boxes, min_zoom=base["tier1"].get("min_zoom", base["tier0"]["max_zoom"] + 1))],
+                   "split_cells": sorted(split_cells)},
+        "split": split,
         "changed": sorted(set(base.get("changed", [])) | set(changed)),
         "stats": {"regions": rstats, "cells": cell_stats},
         "versions": {"shapely": shapely.__version__, "numpy": np.__version__},
@@ -335,6 +400,7 @@ def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log):
                   "cells": listing, "bytes": sum(v[0] for v in listing.values()),
                   "vertices": sum(v[1] for v in listing.values()), "sha256": BC.cells_digest(digests)},
     })
+    index["credits"] = credit_of(out_dir, index, area)
     with open(os.path.join(out_dir, "index.json"), "w") as fh:
         json.dump(index, fh, separators=(",", ":"), sort_keys=True)
     with open(os.path.join(out_dir, "LICENSE.txt"), "w", encoding="utf-8", newline="\n") as fh:
@@ -352,8 +418,11 @@ def _cell_box(name, deg):
 
 # ---------------------------------------------------------------- check
 
-def check(set_name, out_dir, log=log, base_digests=None, probes=None, expected=None, area_ref=None):
-    """Problems (list of strings; empty = ok). base_digests / probes / expected / area_ref: test hooks."""
+def check(set_name, out_dir, log=log, base_dir=None, base_digests=None, probes=None, expected=None, regions=None,
+          area_tol=AREA_TOL):
+    """Problems (list of strings; empty = ok). base_dir: the base set as fetched (required for a real set: the changed
+    cells' land outside the regions must be the base's, and the regions' land area is compared with it).
+    base_digests / probes / expected / regions ({name: polygon}): test hooks."""
     st = SETS[set_name]
     probs = []
     index = json.load(open(os.path.join(out_dir, "index.json")))
@@ -413,11 +482,43 @@ def check(set_name, out_dir, log=log, base_digests=None, probes=None, expected=N
             got = BC.point_in_pieces(lon, lat, d["pieces"], q=d["q"])
         if got != land:
             probs.append("probe %.5f,%.5f should be %s" % (lon, lat, "land" if land else "water"))
-    # land area inside the regions against GSHHG's (the base's) there: a lost island or a flooded county shows up
-    if area_ref is not None:
-        new, old = area_ref
-        if abs(new - old) > AREA_TOL * old:
-            probs.append("region land %.6f sq deg vs base %.6f (over %g)" % (new, old, AREA_TOL))
+    # the index's other published facts (G85 P2-2): the regions, the base, the credits, the split list
+    test = regions is not None
+    area = shapely.union_all(list(regions.values()) if test else [load_region(n) for n in st["regions"]])
+    vr = (index.get("vector") or {}).get("regions") or {}
+    if sorted(vr) != sorted(st["regions"]) or (not test and any(vr[n].get("region_sha256") != REGIONS[n]["sha256"] for n in vr)):
+        probs.append("index vector.regions are not the set's pinned regions")
+    if index["base"].get("set") != st["base"] or (base_digests is None and index["base"].get("tier1_sha") != base_pin(st["base"])):
+        probs.append("index base is not %s's pin" % st["base"])
+    if base_digests is None and index["base"].get("tier0_sha") != BASE_TIER0_SHA256.get(st["base"]):
+        probs.append("index base tier 0 is not the pinned one")
+    try:
+        want_cr = credit_of(out_dir, index, area)
+    except ValueError as exc:
+        want_cr = None
+        probs.append("credits: %s" % exc)
+    if want_cr is not None and index.get("credits") != want_cr:
+        probs.append("index credits %s are not %s" % (str(index.get("credits"))[:160], str(want_cr)[:160]))
+    if not set((index.get("vector") or {}).get("split_cells", [])) <= set((index.get("split") or {}).get("cells", [])):
+        probs.append("split cells missing from the top-level split list")
+    # the changed cells' land outside the regions is the base's own (G85 P2-1); the regions' land against GSHHG's there
+    # (a lost island or a flooded county shows up)
+    if base_dir is not None:
+        bix = json.load(open(os.path.join(base_dir, "index.json")))
+        grown = area.buffer(1e-4)
+        new_a = old_a = 0.0
+        for name in sorted(changed):
+            g_new, g_old = cell_geom(out_dir, index, name), cell_geom(base_dir, bix, name)
+            dif = shapely.symmetric_difference(g_new.difference(grown), g_old.difference(grown)).area
+            if dif > OUTSIDE_TOL_SQDEG:
+                probs.append("%s: land outside the regions differs from %s by %.3g sq deg" % (name, st["base"], dif))
+            new_a += g_new.intersection(area).area
+            old_a += g_old.intersection(area).area
+        log("region land: %.6f sq deg (base %.6f, %+.2f %%)" % (new_a, old_a, 100 * (new_a - old_a) / old_a if old_a else 0))
+        if old_a and abs(new_a - old_a) > area_tol * old_a:
+            probs.append("region land %.6f sq deg vs base %.6f (over %g)" % (new_a, old_a, area_tol))
+    elif not test:
+        probs.append("--check needs --base (the land outside the regions is compared with the base's)")
     pin = st.get("pin")
     if pin and index["tier1"]["sha256"] != pin:
         probs.append("tier-1 sha %s is not the pin %s" % (index["tier1"]["sha256"][:12], pin[:12]))
@@ -425,24 +526,6 @@ def check(set_name, out_dir, log=log, base_digests=None, probes=None, expected=N
         log("PROBLEM: " + p)
     log("check %s: %s" % (set_name, "ok" if not probs else "%d problems" % len(probs)))
     return probs
-
-
-def region_area_ref(set_name, out_dir, base_dir):
-    """(land area inside the regions in the build, in the base) in unweighted sq deg."""
-    st = SETS[set_name]
-    area = shapely.union_all([load_region(n) for n in st["regions"]])
-    ix_new = json.load(open(os.path.join(out_dir, "index.json")))
-    ix_base = json.load(open(os.path.join(base_dir, "index.json")))
-    tot = []
-    for d, ix in ((out_dir, ix_new), (base_dir, ix_base)):
-        a = 0.0
-        for name in ix_new["base"]["changed_sha"]:
-            if name in ix["tier1"]["cells"]:
-                _, g, _ = B2.v1_cell_geom(d, ix, name, cache={})
-                if g is not None:
-                    a += g.intersection(area).area
-        tot.append(a)
-    return tuple(tot)
 
 
 def main(argv=None):
@@ -455,18 +538,22 @@ def main(argv=None):
     ap.add_argument("--check", metavar="DIR")
     ap.add_argument("--upload", metavar="PREFIX")
     ap.add_argument("--replace", action="store_true")
+    ap.add_argument("--allow-provisional", action="store_true", help="a laptop build from the laptop's manifest (never uploaded)")
     a = ap.parse_args(argv)
     st = SETS[a.set]
     if a.check:
-        return 1 if check(a.set, a.check) else 0
+        return 1 if check(a.set, a.check, base_dir=a.base) else 0
     if a.upload:
         if not a.out:
             ap.error("--upload needs --out")
         if a.upload.strip("/") != "static/coast/" + a.set:
             print("refusing to upload set %s under %r (its prefix is static/coast/%s)" % (a.set, a.upload, a.set))
             return 1
-        if check(a.set, a.out):
-            print("refusing to upload a directory that fails --check")
+        if provisional(st["regions"]):
+            print("refusing to upload a build from a provisional manifest %s" % provisional(st["regions"]))
+            return 1
+        if not a.base or check(a.set, a.out, base_dir=a.base):
+            print("refusing to upload a directory that fails --check (with --base)")
             return 1
         index = json.load(open(os.path.join(a.out, "index.json")))
         if not st.get("pin") or index["tier1"]["sha256"] != st["pin"]:
@@ -480,10 +567,8 @@ def main(argv=None):
         if not os.path.exists(os.path.join(a.base, "index.json")):
             fetch_base(st["base"], a.base)
         fetch_extracts(st["regions"], a.src)
-    build(a.set, a.base, a.src, a.out)
-    ref = region_area_ref(a.set, a.out, a.base)
-    log("region land: %.6f sq deg (base %.6f, %+.2f %%)" % (ref[0], ref[1], 100 * (ref[0] - ref[1]) / ref[1]))
-    return 1 if check(a.set, a.out, area_ref=ref) else 0
+    build(a.set, a.base, a.src, a.out, allow_provisional=a.allow_provisional)
+    return 1 if check(a.set, a.out, base_dir=a.base) else 0
 
 
 if __name__ == "__main__":

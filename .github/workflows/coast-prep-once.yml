@@ -37,7 +37,7 @@ jobs:
         run: |
           CA="$(python -c 'import certifi; print(certifi.where())')"   # certifi's list, not the runner's (plan section 57)
           NOCAPATH="$(mktemp -d)"
-          curl -sSfL --cacert "$CA" --capath "$NOCAPATH" -A "allshore-coast-build/2 (+https://allshoresurf.com)" \
+          curl -sSfL --cacert "$CA" --capath "$NOCAPATH" --proto '=https' --proto-redir '=https' -A "allshore-coast-build/2 (+https://allshoresurf.com)" \
             -o land-polygons-split-4326.zip https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip
           ls -l land-polygons-split-4326.zip
       - name: Extract

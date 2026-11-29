@@ -7,7 +7,8 @@ extracts.
            "ie" = the island of Ireland: Natural Earth 10 m (public domain) Ireland + the United Kingdom's parts nearer
            Northern Ireland than Great Britain, grown 20 km into the sea (the Skelligs, Tearaght, Inishtrahull and Tory
            lie 9-13 km out), less Great Britain's land grown 9 km (Kintyre - Torr Head is about 19 km). OpenStreetMap
-           Foundation, Regional Cuts guideline (2014-06-06): a clear boundary, no holes, at least a country.
+           Foundation, Regional Cuts guideline (2014-06-06): a clear boundary, no holes, at least a country (here the
+           Republic of Ireland and Northern Ireland, one of the four countries of the United Kingdom).
   extract  (a runner, once per release: coast-prep-once.yml; mirrored to the bucket and pinned in mirror_<source>.json)
            python tools/coast/coast_vec_prep.py extract --region ie --osm land-polygons-split-4326.zip --out DIR
            -> DIR/osm_land_<name>.wkb.gz: the OpenStreetMap land polygons (osmdata.openstreetmap.de, OSMCoastline,
@@ -95,9 +96,9 @@ def make_region(name, ne_path, out_path):
     reg = tf(fwd, island).buffer(df["grow_km"] * 1000, quad_segs=64).difference(
         tf(fwd, shapely.union_all(gb)).buffer(df["other_km"] * 1000, quad_segs=64))
     reg = tf(inv, reg)
-    if reg.geom_type == "MultiPolygon":
-        reg = max(reg.geoms, key=lambda p: p.area)
-    reg = shapely.Polygon(reg.exterior)                 # no holes (none expected; a hole is refused by the guideline)
+    if reg.geom_type != "Polygon" or reg.interiors:     # G85 P3-12: one ring, no holes, or the recipe is wrong
+        raise ValueError("region %s is not one polygon without holes (%s, %d holes)" % (
+            name, reg.geom_type, len(getattr(reg, "interiors", []))))
     ring = np.rint(np.asarray(shapely.orient_polygons(reg).exterior.coords)[:-1] * Q).astype(np.int64)
     if not sbox(*df["box"]).contains(reg):
         raise ValueError("region %s reaches outside its read box %s" % (name, df["box"]))
@@ -141,7 +142,9 @@ def extract(name, region_path, osm_zip, out_dir):
         g = shape(s.__geo_interface__)
         if not g.is_valid:
             g = shapely.make_valid(g)
-        if g.intersects(region):
+        parts = [p for p in getattr(g, "geoms", [g]) if p.geom_type in ("Polygon", "MultiPolygon")]
+        g = shapely.union_all(parts) if parts else shapely.MultiPolygon()
+        if not g.is_empty and g.intersects(region):        # G85 P3-13: polygon parts only (make_valid may add lines)
             polys.append(g)
     land = shapely.union_all(polys).intersection(region)
     land = shapely.normalize(land)
@@ -163,8 +166,8 @@ def extract(name, region_path, osm_zip, out_dir):
 
 def mirror(src_dir, prefix, s3=None, bucket=None):
     """Upload src_dir's extract files under prefix/; refuses any key that exists. -> the uploaded keys."""
-    if not prefix.startswith("static/coast-src/") or prefix.endswith("/"):
-        raise ValueError("mirror prefix must be static/coast-src/<name>")
+    if not re.fullmatch(r"static/coast-src/osm-land-[0-9]+", prefix):            # G85 P3-6: no "..", nothing else
+        raise ValueError("mirror prefix must be static/coast-src/osm-land-<n>")
     sys.path.insert(0, HERE)
     import build_coast as BC
     s3 = s3 or BC.r2_client()
@@ -186,7 +189,7 @@ def mirror(src_dir, prefix, s3=None, bucket=None):
         body = open(os.path.join(src_dir, fn), "rb").read()
         key = "%s/%s" % (prefix, fn)
         s3.put_object(Bucket=bucket, Key=key, Body=body, ContentType=types[os.path.splitext(fn)[1]],
-                      CacheControl="public, max-age=31536000, immutable")
+                      CacheControl="public, max-age=31536000, immutable", IfNoneMatch="*")   # never overwrite, server side too
         back = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
         if hashlib.sha256(back).hexdigest() != hashlib.sha256(body).hexdigest():
             raise RuntimeError("%s read back differs" % key)

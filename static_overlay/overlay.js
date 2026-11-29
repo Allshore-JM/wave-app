@@ -1186,6 +1186,8 @@
     var cr = index && Array.isArray(index.credits) ? index.credits : null, out = [];
     if (!cr || !map || !map.getBounds || !map.getZoom) return out;
     var z = Math.round(map.getZoom()), b = map.getBounds(), w = b.getWest(), e = b.getEast(), s = b.getSouth(), n = b.getNorth();
+    var all = e - w >= 360, sh = Math.floor((w + 180) / 360) * 360;   // the view's west edge moved into [-180, 180): any world copy (G85 P3-9)
+    w -= sh; e -= sh;
     for (var i = 0; i < cr.length && out.length < 4; i++) {
       var c = cr[i];
       if (!c || typeof c.text !== 'string' || !c.text || c.text.length > 24 || typeof c.url !== 'string' || !/^https:\/\/[^\s"<>]+$/.test(c.url) || !Array.isArray(c.boxes)) continue;
@@ -1194,7 +1196,7 @@
       for (var j = 0; j < c.boxes.length && !hit; j++) {
         var bx = c.boxes[j];
         if (!Array.isArray(bx) || bx.length !== 4 || !bx.every(function (v) { return typeof v === 'number' && isFinite(v); })) continue;
-        for (var k = -1; k <= 1 && !hit; k++) hit = bx[0] + 360 * k < e && bx[2] + 360 * k > w && bx[1] < n && bx[3] > s;
+        for (var k = 0; k <= 1 && !hit; k++) hit = (all || (bx[0] + 360 * k < e && bx[2] + 360 * k > w)) && bx[1] < n && bx[3] > s;
       }
       if (hit) out.push(c);
     }

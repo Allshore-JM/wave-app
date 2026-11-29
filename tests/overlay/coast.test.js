@@ -1232,6 +1232,11 @@ test('coastCredits: the credit only where the view meets its box, at tier-1 zoom
   assert.equal(I.coastCredits(ix, fakeMap(-5.0, 50, -3, 51, 9)).length, 0, 'Cornwall: outside the box');
   assert.equal(I.coastCredits(ix, fakeMap(-369, 54, -368, 55, 9)).length, 1, 'a world copy to the west');
   assert.equal(I.coastCredits(ix, fakeMap(351, 54, 352, 55, 9)).length, 1, 'a world copy to the east');
+  assert.equal(I.coastCredits(ix, fakeMap(-729, 54, -728, 55, 9)).length, 1, 'two world copies to the west (far panning)');
+  assert.equal(I.coastCredits(ix, fakeMap(1071, 54, 1072, 55, 9)).length, 1, 'three to the east');
+  assert.equal(I.coastCredits(ix, fakeMap(-1000, 54, 1000, 55, 9)).length, 1, 'a view wider than the world');
+  assert.equal(I.coastCredits(ix, fakeMap(-1000, 60, 1000, 61, 9)).length, 0, 'wide but north of the box');
+  assert.equal(I.coastCredits(ix, fakeMap(172, 54, 188, 55, 9)).length, 0, 'across the antimeridian, far from Ireland');
   assert.equal(I.coastCredits({}, fakeMap(-9, 54, -8, 55, 9)).length, 0, 'no credits in the index (v1-v5)');
   assert.equal(I.coastCredits(null, fakeMap(-9, 54, -8, 55, 9)).length, 0);
   assert.equal(I.coastCredits(ix, {}).length, 0, 'a map without bounds');

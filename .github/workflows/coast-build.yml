@@ -152,7 +152,7 @@ jobs:
             coast-v3) CMD=(python tools/coast/build_coast_v2.py --set v3 --out build/coast/v3 --upload static/coast/v3);;
             coast-v4) CMD=(python tools/coast/build_coast_v2.py --set v4 --out build/coast/v4 --upload static/coast/v4);;
             coast-v5) CMD=(python tools/coast/build_coast_v2.py --set v5 --out build/coast/v5 --upload static/coast/v5);;
-            coast-v6) CMD=(python tools/coast/build_coast_vec.py --set v6 --out build/coast/v6 --upload static/coast/v6);;
+            coast-v6) CMD=(python tools/coast/build_coast_vec.py --set v6 --base build/coast/base-v5 --out build/coast/v6 --upload static/coast/v6);;
             lakes|lakeoutlines) CMD=(python tools/coast/build_coast.py --out "build/coast/$SET-v1" --upload "static/coast/$SET-v1");;
             places) CMD=(python tools/places/build_places.py --out build/places/v2 --upload static/places/v2);;
             *) echo "set must be coast, lakes, lakeoutlines, places, coast-v2, coast-v3, coast-v4, coast-v5 or coast-v6"; exit 2;;

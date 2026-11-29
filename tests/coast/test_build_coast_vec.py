@@ -59,6 +59,7 @@ def world(tmp_path, monkeypatch):
     index, digests = write_base(base, {"50_-10": [ISLAND_GS, ISLAND_FAR], "50_-5": [sq(-4.5, 50.5, -4.0, 51.0)],
                                        "20_-160": [sq(-158.3, 21.3, -157.7, 21.7)]}, changed=["20_-160"])
     monkeypatch.setitem(B2.SETS["v5"], "pin", index["tier1"]["sha256"])
+    monkeypatch.setitem(V.BASE_TIER0_SHA256, "v5", index["tier0"]["sha256"])
     monkeypatch.setattr(BC, "PROBES", [])
     return base, digests
 
@@ -97,7 +98,7 @@ def test_unchanged_cells_and_tier0_are_the_base_bytes(world, tmp_path):
         assert open(os.path.join(o, "f", cell + ".bin"), "rb").read() == open(os.path.join(base, "f", cell + ".bin"), "rb").read()
     assert open(os.path.join(o, "world-i.bin"), "rb").read() == open(os.path.join(base, "world-i.bin"), "rb").read()
     probs = V.check("v6", o, log=lambda m: None, base_digests=digests, probes=[(-8.2, 54.4, True), (-8.28, 54.32, False)],
-                    expected=["50_-10"])
+                    expected=["50_-10"], regions={"ie": REGION}, base_dir=base, area_tol=1.0)
     assert probs == []
 
 
@@ -110,14 +111,15 @@ def test_check_catches_a_changed_unchanged_cell(world, tmp_path):
     open(p, "wb").write(body)
     ix["tier1"]["cells"]["50_-5"][0] = len(body)
     json.dump(ix, open(os.path.join(o, "index.json"), "w"))
-    probs = V.check("v6", o, log=lambda m: None, base_digests=digests, probes=[], expected=["50_-10"])
+    probs = V.check("v6", o, log=lambda m: None, base_digests=digests, probes=[], expected=["50_-10"], regions={"ie": REGION})
     assert any("not the base set" in p for p in probs)
 
 
 def test_check_catches_a_wrong_probe_and_wrong_changed_list(world, tmp_path):
     _, digests = world
     o, _ = run(world, tmp_path)
-    probs = V.check("v6", o, log=lambda m: None, base_digests=digests, probes=[(-8.28, 54.32, True)], expected=["50_-10", "55_-10"])
+    probs = V.check("v6", o, log=lambda m: None, base_digests=digests, probes=[(-8.28, 54.32, True)], expected=["50_-10", "55_-10"],
+                    regions={"ie": REGION})
     assert any("probe" in p for p in probs) and any("changed cells" in p for p in probs)
 
 
@@ -144,7 +146,7 @@ def test_big_pieces_are_split_and_recorded(world, tmp_path, monkeypatch):
     t = np.linspace(0, 2 * np.pi, 400, endpoint=False)
     blob = Polygon(np.column_stack([-8.2 + 0.3 * np.cos(t), 54.5 + 0.2 * np.sin(t)]))
     o, ix = run(world, tmp_path, land=blob)
-    assert ix["vector"]["split"]["cells"] == ["50_-10"]
+    assert ix["vector"]["split_cells"] == ["50_-10"]
     assert land_at(o, -8.2, 54.5) and land_at(o, -8.05, 54.42)
 
 
@@ -158,11 +160,82 @@ def test_specks_go_and_the_simplify_keeps_the_shape():
     assert abs(g.area - ring.area) / ring.area < 0.01
 
 
-def test_the_index_credits_openstreetmap_over_the_region(world, tmp_path):
+def test_the_index_credits_openstreetmap_over_the_regions_land_only(world, tmp_path):
     _, ix = run(world, tmp_path)
     (cr,) = ix["credits"]
-    assert cr["text"] == "© OpenStreetMap" and cr["url"] == "https://www.openstreetmap.org/copyright"
-    assert cr["boxes"] == [[-9.0, 54.0, -7.5, 55.0]] and cr["min_zoom"] == 7
+    assert cr["text"] == "© OpenStreetMap" and cr["url"] == "https://www.openstreetmap.org/copyright" and cr["min_zoom"] == 7
+    assert cr["boxes"] == [[-8.25, 54.25, -8.0, 54.5]]          # the 0.25-deg squares OSM's land meets, not the region box
+
+
+def test_credit_boxes_merge_runs_and_refuse_a_square_with_other_land():
+    land = Polygon(sq(-8.9, 54.1, -8.1, 54.4))
+    assert V.credit_boxes(land, shapely.MultiPolygon()) == [[-9.0, 54.0, -8.0, 54.25], [-9.0, 54.25, -8.0, 54.5]]
+    other = Polygon(sq(-8.05, 54.3, -7.9, 54.45))                    # other land in the square -8.25..-8, 54.25..54.5
+    with pytest.raises(ValueError, match="other land"):
+        V.credit_boxes(land, other)
+    far = Polygon(sq(-7.6, 54.3, -7.4, 54.45))                       # other land in a square of its own: fine
+    assert V.credit_boxes(land, far) == V.credit_boxes(land, shapely.MultiPolygon())
+
+
+def test_check_catches_wrong_credits_and_a_changed_outside(world, tmp_path):
+    base, digests = world
+    o, ix = run(world, tmp_path)
+    kw = dict(log=lambda m: None, base_digests=digests, probes=[], expected=["50_-10"], regions={"ie": REGION}, base_dir=base, area_tol=1.0)
+    assert V.check("v6", o, **kw) == []
+    ix["credits"][0]["boxes"] = [[-10.0, 51.0, -5.0, 56.0]]
+    json.dump(ix, open(os.path.join(o, "index.json"), "w"))
+    assert any("credits" in p for p in V.check("v6", o, **kw))
+    # the land outside the region drifts (the far island grows): the base comparison catches it
+    o2, ix2 = run(world, tmp_path, "b")
+    body = BC.encode_file(B2.cell_pieces(shapely.union_all([OSM, Polygon(sq(-6.0, 52.0, -5.7, 52.2))])), 5, q=V.Q2)
+    open(os.path.join(o2, "f", "50_-10.bin"), "wb").write(body)
+    ix2["tier1"]["cells"]["50_-10"][0] = len(body)
+    d = {n: hashlib.sha256(open(os.path.join(o2, "f", n + ".bin"), "rb").read()).hexdigest() for n in ix2["tier1"]["cells"]}
+    ix2["tier1"]["sha256"] = BC.cells_digest(d)
+    json.dump(ix2, open(os.path.join(o2, "index.json"), "w"))
+    assert any("outside the regions differs" in p for p in V.check("v6", o2, **kw))
+
+
+def test_base_land_across_the_region_line_is_cut_on_it(world, tmp_path):
+    base, digests = world
+    reg = Polygon(sq(-8.2, 54.0, -7.5, 55.0))        # its west line cuts GSHHG's island (-8.30..-8.10)
+    o, ix = run(world, tmp_path, region=reg, land=Polygon(sq(-7.8, 54.35, -7.7, 54.45)))
+    assert land_at(o, -8.25, 54.32)                  # the island west of the region line: the base's, kept
+    assert not land_at(o, -8.18, 54.32)              # inside the region where OSM has none: water
+    assert land_at(o, -7.75, 54.40)
+    kw = dict(log=lambda m: None, base_digests=digests, probes=[], expected=["50_-10"], regions={"ie": reg}, base_dir=base,
+              area_tol=1.0)
+    assert V.check("v6", o, **kw) == []
+    assert ix["credits"][0]["boxes"] == [[-8.0, 54.25, -7.5, 54.5]]
+    # OSM land in a 0.25-deg square that also holds the base's land outside the region: the build refuses (no credit
+    # over land the credit does not cover)
+    with pytest.raises(ValueError, match="other land"):
+        run(world, tmp_path, "c", region=reg, land=Polygon(sq(-8.15, 54.35, -8.12, 54.45)))
+
+
+def test_the_real_check_path_uses_the_pins(world, tmp_path, monkeypatch):
+    base, digests = world
+    o, ix = run(world, tmp_path)
+    monkeypatch.setitem(V.BASE_TIER0_SHA256, "v5", ix["base"]["tier0_sha"])
+    kw = dict(log=lambda m: None, probes=[], expected=["50_-10"], regions={"ie": REGION}, base_dir=base, area_tol=1.0)
+    assert V.check("v6", o, **kw) == []              # base_digests=None: the index's base hash must be v5's pin
+    monkeypatch.setitem(B2.SETS["v5"], "pin", "1" * 64)
+    assert any("not the base set" in p or "pin" in p for p in V.check("v6", o, **kw))
+
+
+def test_the_split_cells_join_the_top_level_list(world, tmp_path, monkeypatch):
+    monkeypatch.setattr(V, "SPLIT_VERTS", 50)
+    t = np.linspace(0, 2 * np.pi, 400, endpoint=False)
+    blob = Polygon(np.column_stack([-8.2 + 0.3 * np.cos(t), 54.5 + 0.2 * np.sin(t)]))
+    _, ix = run(world, tmp_path, land=blob)
+    assert ix["split"]["cells"] == ["50_-10"] and ix["vector"]["split_cells"] == ["50_-10"]
+
+
+def test_a_provisional_manifest_is_never_built_for_a_release(monkeypatch, tmp_path):
+    monkeypatch.setattr(V, "manifest", lambda s: {"provisional": "laptop", "regions": {}})
+    assert V.provisional(["ie"]) == ["osm-land-1"]
+    with pytest.raises(ValueError, match="provisional"):
+        V.build("v6", str(tmp_path), str(tmp_path), str(tmp_path / "o"))
 
 
 def test_region_files_refuse_holes_and_clockwise_rings(tmp_path):
@@ -210,10 +283,25 @@ def test_the_licence_names_the_odbl_and_the_changed_cells(world):
     assert "copyright OpenStreetMap contributors" in text
 
 
-def test_upload_refuses_an_unpinned_set(tmp_path):
-    assert V.SETS["v6"]["pin"] is None or len(V.SETS["v6"]["pin"]) == 64
-    if V.SETS["v6"]["pin"] is None:
-        assert V.main(["--set", "v6", "--out", str(tmp_path), "--upload", "static/coast/v7"]) == 1
+def test_upload_refuses_unpinned_and_provisional_and_calls_upload_when_pinned(world, tmp_path, monkeypatch):
+    base, digests = world
+    o, ix = run(world, tmp_path)
+    calls = []
+    monkeypatch.setattr(BC, "upload", lambda out, prefix, replace=False, license_file=None, **k: calls.append((prefix, license_file)) or True)
+    monkeypatch.setattr(V, "check", lambda *a, **k: [])
+    monkeypatch.setattr(V, "provisional", lambda regions: [])
+    monkeypatch.setitem(V.SETS["v6"], "pin", None)
+    args = ["--set", "v6", "--base", base, "--out", o, "--upload", "static/coast/v6"]
+    assert V.main(args) == 1 and calls == []                       # no pin
+    monkeypatch.setitem(V.SETS["v6"], "pin", "2" * 64)
+    assert V.main(args) == 1 and calls == []                       # not the pin
+    assert V.main(args[:-1] + ["static/coast/v7"]) == 1            # another set's prefix
+    monkeypatch.setitem(V.SETS["v6"], "pin", ix["tier1"]["sha256"])
+    assert V.main(["--set", "v6", "--out", o, "--upload", "static/coast/v6"]) == 1 and calls == []   # no --base
+    monkeypatch.setattr(V, "provisional", lambda regions: ["osm-land-1"])
+    assert V.main(args) == 1 and calls == []                       # a provisional manifest
+    monkeypatch.setattr(V, "provisional", lambda regions: [])
+    assert V.main(args) == 0 and calls == [("static/coast/v6", os.path.join(o, "LICENSE.txt"))]
 
 
 class FakeS3:
@@ -228,6 +316,7 @@ class FakeS3:
         return {}
 
     def put_object(self, Bucket, Key, Body, **kw):
+        assert kw.get("IfNoneMatch") == "*"
         self.objs[Key] = Body
 
     def get_object(self, Bucket, Key):
@@ -251,5 +340,6 @@ def test_mirror_uploads_the_three_files_and_never_overwrites(tmp_path):
                     "static/coast-src/osm-land-1/extract.json"]
     with pytest.raises(RuntimeError, match="already exists"):
         P.mirror(_extract_dir(tmp_path), "static/coast-src/osm-land-1", s3=FakeS3(["static/coast-src/osm-land-1/NOTICE.txt"]), bucket="b")
-    with pytest.raises(ValueError, match="mirror prefix"):
-        P.mirror(_extract_dir(tmp_path), "static/coast/v6", s3=FakeS3(), bucket="b")
+    for bad in ("static/coast/v6", "static/coast-src/osm-land-1/../../coast/v6", "static/coast-src/osm-land-1/", "static/coast-src/x"):
+        with pytest.raises(ValueError, match="mirror prefix"):
+            P.mirror(_extract_dir(tmp_path), bad, s3=FakeS3(), bucket="b")

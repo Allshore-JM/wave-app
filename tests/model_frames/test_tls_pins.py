@@ -41,7 +41,7 @@ def test_coast_build_installs_certifi_and_the_latest_node_24():
     assert len(curls) == 4 and all('--cacert "$CA" --capath "$NOCAPATH"' in c for c in curls), curls   # + OSM (section 118)
     # Ubuntu's curl keeps its own CA folder (/etc/ssl/certs) next to --cacert: the dry run saw it trust
     # dv-g3b-emudhra with --cacert alone; an empty --capath leaves certifi's file as the only list
-    assert text.count("certifi.where()") == 2 and text.count('NOCAPATH="$(mktemp -d)"') == 2
+    assert text.count("certifi.where()") == 3 and text.count('NOCAPATH="$(mktemp -d)"') == 3   # + the OSM step (section 118)
 
 
 def test_the_check_tool_classifies_answers(monkeypatch):

@@ -60,6 +60,7 @@ def world(tmp_path, monkeypatch):
                                        "20_-160": [sq(-158.3, 21.3, -157.7, 21.7)]}, changed=["20_-160"])
     monkeypatch.setitem(B2.SETS["v5"], "pin", index["tier1"]["sha256"])
     monkeypatch.setitem(V.BASE_TIER0_SHA256, "v5", index["tier0"]["sha256"])
+    monkeypatch.setitem(V.SETS["v6"], "pin", None)            # the real pin is the runner's build, not these synthetic ones
     monkeypatch.setattr(BC, "PROBES", [])
     return base, digests
 
@@ -361,3 +362,9 @@ def test_the_mercator_transforms_use_the_c_library_not_numpys_simd():
     src = open(V.__file__, encoding="utf-8").read()
     body = src[src.index("def to_px"):src.index("def simplify_ll")]
     assert "np.tan" not in body and "np.arcsinh" not in body and "np.sinh" not in body and "np.arctan" not in body
+
+
+def test_the_v6_pin_is_a_runner_hash():
+    pin = V.SETS["v6"]["pin"]
+    assert pin and len(pin) == 64 and int(pin, 16) >= 0
+    assert pin != "ce89e1de67a00f47f1cf3cd4e6462496abc14e8ac5cf8789023956c6114bc954"   # the laptop's (Windows GEOS)

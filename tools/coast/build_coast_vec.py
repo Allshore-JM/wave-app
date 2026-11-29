@@ -89,7 +89,9 @@ GB_PROBES = [(-5.62, 55.45, True), (-6.20, 55.78, True), (-6.60, 58.20, True), (
              (-5.10, 54.85, True), (-5.75, 56.30, False), (-5.60, 53.00, False), (-5.65, 55.05, False)]
 SETS = {
     "v6": dict(base="v5", regions=["ie"], expected_changed=["50_-10", "50_-15", "55_-10"],
-               pin=None, probes=IE_PROBES + GB_PROBES),
+               # the runner's build (dry runs #825 and #826 on 410b0330, both on an Intel Xeon 6975P; #821 the same
+               # hash; the laptop's (Windows GEOS) is ce89e1de, the same coast a few bytes apart)
+               pin="d28c7ef14079b3fddeb8cdff9bbb03888f50c307466fc8341ee5aed1ec65c373", probes=IE_PROBES + GB_PROBES),
 }
 
 

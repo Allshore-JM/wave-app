@@ -686,13 +686,17 @@
         for (var gx = Math.floor(r.left / BUCKET); gx <= Math.floor(r.right / BUCKET); gx++) (g[gx + ',' + gy] = g[gx + ',' + gy] || []).push(r);
       }
     }
-    function free(r, g) {
+    function free(r, g, it) {
       g = g || grid;
       for (var gy = Math.floor(r.top / BUCKET); gy <= Math.floor(r.bottom / BUCKET); gy++) {
         for (var gx = Math.floor(r.left / BUCKET); gx <= Math.floor(r.right / BUCKET); gx++) {
           var list = g[gx + ',' + gy];
           if (!list) continue;
-          for (j = 0; j < list.length; j++) { var o = list[j]; if (r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top) return false; }
+          for (j = 0; j < list.length; j++) {
+            var o = list[j];
+            if (it && o.except && o.except.indexOf(it.cand) >= 0) continue;     // a mark that leaves this item be
+            if (r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top) return false;
+          }
         }
       }
       return true;
@@ -703,7 +707,7 @@
       var it = items[i];
       if (it.soft ? softMax != null && softs >= softMax : counted >= max) continue;
       var r = boxOf(it);
-      if (!fits(r) || !free(r) || (it.soft && !free(r, soft))) continue;
+      if (!fits(r) || !free(r) || (it.soft && !free(r, soft, it))) continue;
       file(r); kept.push(it);
       if (it.soft) softs++; else counted++;
     }
@@ -937,13 +941,14 @@
     // small islands) a state or provincial capital (rank up to CAPITAL_RANK_MAX) of CAPITAL_POP_MIN people or more
     // (Hobart under Bruny Island, Denpasar).
     // Whether a state capital (not a national one) lies on one of `big` (island candidates whose size is known).
-    function onBigIsland(cd, big) {
-      if (cd.flags & FLAG_CAPITAL) return false;
+    function bigIslandsUnder(cd, big) {
+      var out = [];
+      if (cd.flags & FLAG_CAPITAL) return out;
       for (var k = 0; k < big.length; k++) {
         var b = big[k], across = 900 * M_PER_PX_Z0 * Math.cos(b.lat * Math.PI / 180) / Math.pow(2, b.end / 10) / 1000;
-        if (kmBetween(cd.lat, cd.lon, b.lat, b.lon) <= ON_ISLAND_K * across) return true;
+        if (kmBetween(cd.lat, cd.lon, b.lat, b.lon) <= ON_ISLAND_K * across) out.push(b);
       }
-      return false;
+      return out;
     }
     function kmBetween(la1, lo1, la2, lo2) {
       var r = Math.PI / 180, x = (lo2 - lo1) * r * Math.cos((la1 + la2) / 2 * r), y = (la2 - la1) * r;
@@ -955,13 +960,15 @@
     // The labels (thin's boxes, in container px) of the guarded capitals that are drawn: the island names keep clear of
     // them as of a marker, so an island name never takes a capital's place (G81 B-2: København under Zealand, Nukuʻalofa
     // under Tongatapu); `items` are the ones a pass without the island names kept (one dropped there leaves no gap: G84 A-8).
-    function capitalRects(items, h) {
+    // big: the large single islands in view (a state capital on one of them does not keep that one's name away).
+    function capitalRects(items, h, big) {
       var out = [];
       for (var k = 0; k < items.length; k++) {
         var it = items[k];
         if (!guarded(it.cand)) continue;
         var hw = it.w / 2, hh = (h || LABEL_H) / 2;
-        out.push({ left: it.x - hw - LABEL_GAP, top: it.y - hh - LABEL_GAP, right: it.x + hw + LABEL_GAP, bottom: it.y + hh + LABEL_GAP });
+        out.push({ left: it.x - hw - LABEL_GAP, top: it.y - hh - LABEL_GAP, right: it.x + hw + LABEL_GAP, bottom: it.y + hh + LABEL_GAP,
+                   except: big ? bigIslandsUnder(it.cand, big) : null });
       }
       return out;
     }
@@ -1009,7 +1016,7 @@
       if (isl.length) {                                   // the capitals drawn without the island names (G84 A-8)
         var bare = items.filter(function (it) { return !it.cand.island; });
         var big = isl.filter(function (c) { return c.kind === 1 && c.end < ISLAND_END_CAP10; });   // single islands (a group's size is its outline's)
-        marks = markRects().concat(capitalRects(thin(bare, blocked, max, size, font.h, null).filter(function (it) { return !onBigIsland(it.cand, big); }), font.h));
+        marks = markRects().concat(capitalRects(thin(bare, blocked, max, size, font.h, null), font.h, big));
       }
       var kept = thin(items, blocked, max, size, font.h, marks, Math.max(ISLAND_MAX_MIN, Math.round(size.x * size.y / ISLAND_PX2))), used = 0;
       for (i = 0; i < kept.length; i++) {

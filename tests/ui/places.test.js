@@ -1765,7 +1765,7 @@ test('G81 B-2 create(): an island name never takes a national capital\'s place (
   n = await run({ mz10: 45, name: 'Smallton', rank: 3 });
   assert.ok(!n.includes('Smallton') && n.includes('Oʻahu'), 'a town gives way: ' + n.join());
   n = await run({ mz10: 45, name: 'Statecap', rank: 1 });
-  assert.ok(n.includes('Statecap') && !n.includes('Oʻahu'), 'a state capital (rank 1) keeps its place too (section 117): ' + n.join());
+  assert.ok(n.includes('Oʻahu') && !n.includes('Statecap'), 'a state capital on the island itself gives way to its name (G84 round 3): ' + n.join());
   n = await run({ mz10: 45, name: 'Capitalia', flags: 1, lat: 21.1, lon: -157.0 });
   assert.ok(n.includes('Capitalia') && n.includes('Oʻahu'), 'a capital elsewhere: both: ' + n.join());
 });
@@ -1781,7 +1781,7 @@ test('G84 A-8 create(): a state capital counts from 50,000 people; a capital tha
   let n = await run([{ mz10: 45, name: 'Villageseat', rank: 1, pop: 2000 }]);
   assert.ok(n.includes('Oʻahu') && !n.includes('Villageseat'), 'a seat of 2,000 people is a town: the island name first: ' + n.join());
   n = await run([{ mz10: 45, name: 'Statecap', rank: 1, pop: 60000 }]);
-  assert.ok(n.includes('Statecap') && !n.includes('Oʻahu'), 'a state capital of 60,000 keeps its place: ' + n.join());
+  assert.ok(n.includes('Oʻahu') && !n.includes('Statecap'), 'a state capital of 60,000 on Oʻahu itself: the island named first (G84 round 3): ' + n.join());
   // a capital east of the island, itself dropped under a big city farther east: the island name keeps its place
   n = await run([{ mz10: 30, name: 'Bigcity', lon: pxLon(90), rank: 0, pop: 2000000 }, { mz10: 45, name: 'Capitalia', flags: 1, rank: 0, pop: 500000, lon: pxLon(40) }]);
   assert.ok(n.includes('Bigcity') && !n.includes('Capitalia'), 'the capital is not drawn: ' + n.join());
@@ -1827,4 +1827,29 @@ test('G84 B-2: thin caps the soft items at softMax, counting them apart from the
   const k = I.thin([s(50), c(50), s(150), c(150), s(250), c(250)], [], 10, null, 14, null, 2);
   assert.equal(k.filter((it) => it.soft).length, 2); assert.equal(k.filter((it) => !it.soft).length, 3);
   assert.equal(I.thin([s(50), s(150), s(250)], [], 10, null, 14, null).length, 3, 'no cap given: all');
+});
+
+test('G84 round 3 create(): a state capital beside a small island keeps its place; on a large island it gives way to that island\'s name; a national capital always keeps it', async () => {
+  const { M, flush } = loadWithFrames();
+  const P = [40.0, -30.0];
+  const run = async (isles, city) => {
+    const f = JSON.parse(JSON.stringify(ISLANDS));
+    f.islands = isles.concat(f.islands); f.count = f.islands.length;
+    const map = fakeMap(7, P[0], P[1], 1440, 810), pl = M.create(map, iopts(map, islandFetch({ 'islands.json': { json: f }, 'world-places.bin': placesAt([{ lat: P[0], lon: P[1], mz10: 45, ...city }]) })));
+    for (let i = 0; i < 4; i++) { await settle(); flush(); }
+    return spanTexts(pl);
+  };
+  const statecap = { name: 'Statecap', rank: 1, pop: 200000 }, natcap = { name: 'Natcap', rank: 0, flags: 1, pop: 200000 };
+  let n = await run([['Smallisle', P[0], P[1], 54, 120, 1]], statecap);
+  assert.ok(n.includes('Statecap') && !n.includes('Smallisle'), 'a small island (size unknown): the capital keeps its place: ' + n.join());
+  n = await run([['Smallisle', P[0], P[1], 54, 120, 1]], { name: 'Villageseat', rank: 1, pop: 2000 });
+  assert.ok(n.includes('Smallisle') && !n.includes('Villageseat'), 'a first-order seat of 2,000 people is a town: ' + n.join());
+  n = await run([['Smallisle', P[0], P[1], 54, 120, 1]], { name: 'Bigtown', rank: 3, pop: 200000 });
+  assert.ok(n.includes('Smallisle') && !n.includes('Bigtown'), 'a town of 200,000 that is no capital: the island first: ' + n.join());
+  n = await run([['Bigisle', P[0], P[1], 54, 100, 1]], statecap);
+  assert.ok(n.includes('Bigisle') && !n.includes('Statecap'), 'a large island (gone at 10.0, ~130 km across): its name first: ' + n.join());
+  n = await run([['Bigisle', P[0] + 0.8, P[1], 54, 100, 1]], statecap);
+  assert.ok(n.includes('Statecap'), 'the capital 89 km from that island\'s point (over 0.6 x its size): not on it: ' + n.join());
+  n = await run([['Bigisle', P[0], P[1], 54, 100, 1]], natcap);
+  assert.ok(n.includes('Natcap') && !n.includes('Bigisle'), 'a national capital always keeps its place: ' + n.join());
 });

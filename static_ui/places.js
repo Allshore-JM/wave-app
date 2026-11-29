@@ -78,11 +78,11 @@
   // islet) after them; and a view shows at most one island name per ISLAND_PX2 square px (at least ISLAND_MAX_MIN):
   // about 30 on a laptop, 8 on a phone
   var ISLAND_MAJOR_START10 = 54, ISLAND_PX2 = 55000, ISLAND_MAX_MIN = 8;
-  // A state capital within ON_ISLAND_K of an island's size across (900 px at the zoom its name goes; the islands whose
+  // A state capital within ON_ISLAND_K times an island's size across (900 px at the zoom its name goes; the islands whose
   // name stays to ISLAND_END_CAP10 are too small to tell) from that island's label point is on it, and does not keep that
   // island's name away: the island is named at the wider zooms, the capital closer in (Bali over Denpasar, Crete over
   // Iraklio, Timor over Kupang). A national capital always keeps its place (G81). G84 round 3.
-  var ON_ISLAND_K = 0.6, M_PER_PX_Z0 = 156543.03;
+  var ON_ISLAND_K = 1.0, M_PER_PX_Z0 = 156543.03;
   var NAME_PX = COUNTRY_PX.concat(ISLAND_PX);
   var TIER0_MAX_ZOOM = 7;                            // tile zoom up to which the world files serve (tier 1 from 8)
   var LINES_MAGIC = 'LNS1', LINES_HEADER = 40, PLACES_MAGIC = 'PLC1', PLACES_HEADER = 36;

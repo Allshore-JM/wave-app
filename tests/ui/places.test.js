@@ -1584,13 +1584,13 @@ test('section 115 create(): an island name sits centred on its island, never mov
   const far = { mz10: 45, name: 'Far', lat: 30, lon: -140 };
   let r = await run(6, { mz10: 30, name: 'Bigcity' });
   assert.ok(r.names.includes('Bigcity') && !r.names.includes('Oʻahu'), 'zoom 6: a big city first; the island name is left out, not moved: ' + r.names.join());
-  for (const [z, city, cell] of [[7.9, { mz10: 45, name: 'Smallton' }], [9, far, { mz10: 80, name: 'Wahiawā', flags: 2 }]]) {
+  for (const [z, city, cell] of [[7.9, { mz10: 45, name: 'Smallton', rank: 3 }], [9, far, { mz10: 80, name: 'Wahiawā', flags: 2, rank: 3 }]]) {
     r = await run(z, city, cell);
     const town = cell ? cell.name : city.name;
     assert.ok(r.names.includes('Oʻahu') && !r.names.includes(town), 'zoom ' + z + ': Oʻahu (full strength) over the town: ' + r.names.join());
     assert.deepEqual(r.oahu, [0, 0], 'zoom ' + z + ': centred on its point');
   }
-  r = await run(11.4, far, { mz10: 80, name: 'Wahiawā', flags: 2 });
+  r = await run(11.4, far, { mz10: 80, name: 'Wahiawā', flags: 2, rank: 3 });
   assert.ok(r.names.includes('Wahiawā') && !r.names.includes('Oʻahu'), 'zoom 11.4: Oʻahu fading: the town takes the place: ' + r.names.join());
   r = await run(11.4, far, { mz10: 80, name: 'Far2', lat: 21.45, lon: -157.9, flags: 2 });
   assert.ok(r.names.includes('Oʻahu') && r.names.includes('Far2'), 'nothing under it: the fading name still shows, centred');
@@ -1762,8 +1762,10 @@ test('G81 B-2 create(): an island name never takes a national capital\'s place (
   };
   let n = await run({ mz10: 45, name: 'Capitalia', flags: 1 });
   assert.ok(n.includes('Capitalia') && !n.includes('Oʻahu'), 'a capital keeps its place: ' + n.join());
-  n = await run({ mz10: 45, name: 'Smallton' });
+  n = await run({ mz10: 45, name: 'Smallton', rank: 3 });
   assert.ok(!n.includes('Smallton') && n.includes('Oʻahu'), 'a town gives way: ' + n.join());
+  n = await run({ mz10: 45, name: 'Statecap', rank: 1 });
+  assert.ok(n.includes('Statecap') && !n.includes('Oʻahu'), 'a state capital (rank 1) keeps its place too (section 117): ' + n.join());
   n = await run({ mz10: 45, name: 'Capitalia', flags: 1, lat: 21.1, lon: -157.0 });
   assert.ok(n.includes('Capitalia') && n.includes('Oʻahu'), 'a capital elsewhere: both: ' + n.join());
 });

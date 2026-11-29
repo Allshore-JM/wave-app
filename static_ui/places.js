@@ -77,6 +77,7 @@
   var TIER0_MAX_ZOOM = 7;                            // tile zoom up to which the world files serve (tier 1 from 8)
   var LINES_MAGIC = 'LNS1', LINES_HEADER = 40, PLACES_MAGIC = 'PLC1', PLACES_HEADER = 36;
   var FLAG_CAPITAL = 1, FLAG_GEONAMES = 2;
+  var CAPITAL_RANK_MAX = 1;                          // the places' rank: 0 a national capital, 1 a state / provincial capital
   var MAX_INDEX_BYTES = 1 << 20, MAX_TIER0_BYTES = 4 << 20, MAX_CELL_BYTES = 2 << 20;
   var MAX_CELL_BYTES_KEPT = 6 << 20;                 // decoded cells kept, by their decoded size (a cell the view uses stays)
   var MAX_INFLIGHT = 2;
@@ -919,13 +920,15 @@
       }
       return out;
     }
-    // The national capitals' labels (thin's boxes, in container px): the island names keep clear of them as of a marker,
-    // so an island name never takes a capital's place (G81 B-2: København under Zealand, Nukuʻalofa under Tongatapu).
+    // The capitals' labels (thin's boxes, in container px): national capitals and, since plan section 117's many small
+    // islands, state and provincial capitals too (rank up to CAPITAL_RANK_MAX: Hobart under Bruny Island, Denpasar).
+    // The island names keep clear of them as of a marker, so an island name never takes a capital's place (G81 B-2:
+    // København under Zealand, Nukuʻalofa under Tongatapu).
     function capitalRects(items, h) {
       var out = [];
       for (var k = 0; k < items.length; k++) {
         var it = items[k];
-        if (it.cand.country || it.cand.island || !(it.cand.flags & FLAG_CAPITAL)) continue;
+        if (it.cand.country || it.cand.island || !((it.cand.flags & FLAG_CAPITAL) || it.cand.rank <= CAPITAL_RANK_MAX)) continue;
         var hw = it.w / 2, hh = (h || LABEL_H) / 2;
         out.push({ left: it.x - hw - LABEL_GAP, top: it.y - hh - LABEL_GAP, right: it.x + hw + LABEL_GAP, bottom: it.y + hh + LABEL_GAP });
       }
@@ -1077,7 +1080,7 @@
     _internals: { KEYS: KEYS, WAIT_MAX_MS: WAIT_MAX_MS, WIDTH_CACHE_MAX: WIDTH_CACHE_MAX, STALL_MS: STALL_MS, FLOAT_SELECTOR: FLOAT_SELECTOR, RELAY_CLASSES: RELAY_CLASSES,
                   afterWait: afterWait, hasClass: hasClass, readAll: readAll, expectOf: expectOf, decodedBytes: decodedBytes, KIND_ADMIN0: KIND_ADMIN0, KIND_ADMIN1: KIND_ADMIN1, KIND_DISPUTED: KIND_DISPUTED, BORDER_ZOOM: BORDER_ZOOM, STATE_ZOOM: STATE_ZOOM, PLACES_ZOOM: PLACES_ZOOM,
                   TIER0_MAX_ZOOM: TIER0_MAX_ZOOM, STYLE: STYLE, DRAW_ORDER: DRAW_ORDER, MAX_INFLIGHT: MAX_INFLIGHT, MAX_CELL_BYTES_KEPT: MAX_CELL_BYTES_KEPT, RETRY_MS: RETRY_MS,
-                  FLAG_CAPITAL: FLAG_CAPITAL, FLAG_GEONAMES: FLAG_GEONAMES, LABEL_FONT: LABEL_FONT, CAPITAL_FONT: CAPITAL_FONT, LABEL_H: LABEL_H, LABEL_GAP: LABEL_GAP,
+                  FLAG_CAPITAL: FLAG_CAPITAL, FLAG_GEONAMES: FLAG_GEONAMES, CAPITAL_RANK_MAX: CAPITAL_RANK_MAX, LABEL_FONT: LABEL_FONT, CAPITAL_FONT: CAPITAL_FONT, LABEL_H: LABEL_H, LABEL_GAP: LABEL_GAP,
                   LABEL_MAX: LABEL_MAX, LABEL_MAX_NARROW: LABEL_MAX_NARROW, NARROW_PX: NARROW_PX, VIEW_MARGIN_PX: VIEW_MARGIN_PX, BUCKET: BUCKET, CHAR_PX: CHAR_PX,
                   LABEL_PANE_Z: LABEL_PANE_Z, BLOCKED_SELECTOR: BLOCKED_SELECTOR,
                   CREDIT_BORDERS: CREDIT_BORDERS, CREDIT_PLACES: CREDIT_PLACES,

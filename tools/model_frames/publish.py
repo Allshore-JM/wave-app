@@ -97,6 +97,34 @@ class Store:
             if not token:
                 return keys
 
+    def list_level(self, prefix):
+        """(folder names, keys) directly under `prefix` (which ends in "/"): ListObjectsV2 with Delimiter "/", one billed
+        R2 Class A call per 1,000 entries instead of one per 1,000 keys below them (plan section 108e). A client that
+        ignores Delimiter (the tests' fakes) answers with every key below: the same two answers are derived from them."""
+        names, keys, token = set(), set(), None
+        while True:
+            kw = {"Bucket": self.bucket, "Prefix": prefix, "Delimiter": "/"}
+            if token:
+                kw["ContinuationToken"] = token
+            r = self.client.list_objects_v2(**kw)
+            for cp in r.get("CommonPrefixes") or []:
+                name = cp["Prefix"][len(prefix):].split("/", 1)[0]
+                if name:
+                    names.add(name)
+            for o in r.get("Contents") or []:
+                rest = o["Key"][len(prefix):]
+                if "/" in rest:
+                    names.add(rest.split("/", 1)[0])
+                elif rest:
+                    keys.add(o["Key"])
+            token = r.get("NextContinuationToken") if r.get("IsTruncated") else None
+            if not token:
+                return sorted(names), sorted(keys)
+
+    def list_dirs(self, prefix):
+        """The folder names directly under `prefix` (list_level)."""
+        return self.list_level(prefix)[0]
+
     def list_runs(self, prefix=PREFIX):
         """{run: has_manifest} for every run prefix present."""
         runs = {}

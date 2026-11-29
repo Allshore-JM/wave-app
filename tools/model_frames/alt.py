@@ -74,6 +74,8 @@ STALE_ALARM_EVERY_H = 12
 MISSION_SILENT_H = 48                         # a mission with no file newer than this: a summary WARNING
 BUILD_STALE_H = 2                             # a build superseded this long ago is pruned (clients re-read the pointer every 12 min)
 STATS_KEEP_H = 24
+HEARTBEAT_S = 3600                            # an unchanged pointer is rewritten (checked_utc) at most this often, and the prune
+                                              # runs with each write (plan section 108e: R2 bills every write and list; NWPS's rule)
 FRAMES_ROOT = "https://models.allshoresurf.com"
 FRAMES_PREFIX = P.PREFIX
 RUN_LOOKBACK = (0, 6, 12, 18)                 # the model runs tried, newest first (hours behind the live run)
@@ -860,6 +862,22 @@ def build_heights(window, w0, w1, read, missions, frames, build_id, inputs, log=
 
 
 # ---------------------------------------------------------------- publish, prune, stale
+def _content(pointer):
+    """The pointer as the site reads it, minus the heartbeat: what decides whether a run must rewrite it."""
+    return json.loads(json.dumps({k: v for k, v in (pointer or {}).items() if k != "checked_utc"}, sort_keys=True))
+
+
+def pointer_due(old, new, now):
+    """Write `new`? Yes when anything but checked_utc differs from `old`, or old's checked_utc is HEARTBEAT_S old (or
+    unreadable). An unchanged pointer skipped on the other ticks costs a PutObject and three listings each (section 108e)."""
+    if not old or _content(old) != _content(new):
+        return True
+    try:
+        return (now - parse_iso(old["checked_utc"])).total_seconds() >= HEARTBEAT_S
+    except (KeyError, TypeError, ValueError):
+        return True
+
+
 def write_pointer(store, product, pointer, local=None):
     body = json.dumps(pointer, separators=(",", ":"), sort_keys=True, allow_nan=False).encode()
     if local is not None:
@@ -1189,9 +1207,8 @@ def main(argv=None, get=_get, store=None, product=HEIGHTS, frames_factory=None, 
             _summary(f"WARNING: Jason-3 OGDR index unavailable ({exc.__class__.__name__}: {exc})")
     if not files:
         print("no files in reach")
-        if live and pointer:
-            pointer["checked_utc"] = utc(now)
-            write_pointer(store, product, pointer)
+        if live and pointer and pointer_due(pointer, pointer, now):   # the heartbeat, hourly (section 108e)
+            write_pointer(store, product, dict(pointer, checked_utc=utc(now)))
         return quiet("no product files listed")
 
     # the model frames first (their run is part of the newest windows' digests): a frames host that cannot be read ends
@@ -1306,9 +1323,12 @@ def main(argv=None, get=_get, store=None, product=HEIGHTS, frames_factory=None, 
     if changed:
         sbody = json.dumps({"build": build_id, "windows": stats_all, "built": built, "failed": failed_windows}, separators=(",", ":"), sort_keys=True, allow_nan=False).encode()
         put_object(store if live else None, a.local, product.stats_key(build_id), sbody, JSON)
-    if live or a.local is not None:
+    wrote = not live or pointer_due(pointer, new_pointer, now)      # an unchanged pointer: hourly only (section 108e)
+    if wrote and (live or a.local is not None):
         write_pointer(store if live else None, product, new_pointer, local=a.local)
-    if live:
+    elif live:
+        print("pointer unchanged: not rewritten (the heartbeat is under an hour old)")
+    if live and wrote:                                                # the prune is by age: with each write, at least hourly
         try:
             print("pruned:", len(prune(store, product, new_pointer, now=now)))
         except Exception as exc:                                       # noqa: BLE001

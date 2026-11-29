@@ -159,6 +159,7 @@ FRAME_MAX_BYTES = 2 * 1024 * 1024                # the browser decodes nothing b
 FRAME_WORKERS = 4                                # PNG encoders beside the decoding (Pillow / zlib release the GIL)
 UPLOAD_WORKERS = 8
 KEEP_FRAMES = {"run": 2, "cycle": 3}             # the manifest's newest-source rule needs no more (the cells' keep)
+MANIFEST_FOLDERS = 3                              # prune_frames lists manifests in this many newest kept folders (section 108e)
 FRAMES_STALE_H = {"cycle": 8, "run": 18}         # the site's cut-off (rrfs_wind.STALE_H): never an old source's hours
 FRAMES_MODEL = {
     "name": "NOAA RRFS (Rapid Refresh Forecast System)", "short": "RRFS",
@@ -1204,9 +1205,12 @@ def sync_frames(store, pointer, now, log=print):
 
 
 def prune_frames(store, pointer, previous, fptr, fprev):
-    """Delete frame objects under frames/<10 digits>/ that no kept source of the new or the replaced pointer has, and
+    """Delete the frame objects under frames/<10 digits>/ that no kept source of the new or the replaced pointer has, and
     manifests neither frames pointer names. A kept source's frames.json stays even without frames (it says why they
-    were dropped; G67a P3-6). A cycle newer than the pointer's newest is left alone (a build writing)."""
+    were dropped; G67a P3-6). A cycle newer than the pointer's newest is left alone (a build writing).
+    Only the cycle folders are listed (one call: section 108e, the whole frames tree was ~27 billed calls a prune), then
+    the folders of cycles the keep rule lets go, and the manifests of the MANIFEST_FOLDERS newest kept folders (where
+    each new manifest is written); a dead manifest left in an older kept folder goes with it (a few days; never read)."""
     keep_cycles = {s["cycle"] for p in (pointer, previous or {}) for s in p.get("sources") or [] if s.get("frames")}
     kept = {s["cycle"] for p in (pointer, previous or {}) for s in p.get("sources") or []}
     for p in (fptr, fprev):                           # what a live manifest names, even a source the keep rule let go
@@ -1214,17 +1218,18 @@ def prune_frames(store, pointer, previous, fptr, fprev):
     named = {p["manifest"] for p in (fptr, fprev) if p and p.get("manifest")}
     top = pointer.get("newest") or ""
     dead = []
-    for k in store.list_keys(FRAMES_PREFIX + "/"):
-        name, _, rest = k[len(FRAMES_PREFIX) + 1:].partition("/")
-        if not (name.isdigit() and len(name) == 10 and rest) or name > top:
+    # a manifest is written in its newest source's folder: the newest kept folders' manifests are listed (a few small
+    # calls); one left in an older kept folder goes with that folder
+    for name in sorted(c for c in keep_cycles if c <= top)[-MANIFEST_FOLDERS:]:
+        here = store.list_level(f"{FRAMES_PREFIX}/{name}/")[1]          # the folder's own files: one call
+        dead += [k for k in here if k.rsplit("/", 1)[-1].startswith(("manifest-", "partial-")) and k not in named]
+    for name in store.list_dirs(FRAMES_PREFIX + "/"):
+        if not (name.isdigit() and len(name) == 10) or name > top or name in keep_cycles:
             continue
-        if rest.startswith("manifest-") or rest.startswith("partial-"):
-            if k not in named:
-                dead.append(k)
-        elif rest == "frames.json":
-            if name not in kept:
-                dead.append(k)
-        elif name not in keep_cycles:
+        for k in store.list_keys(f"{FRAMES_PREFIX}/{name}/"):
+            rest = k[len(FRAMES_PREFIX) + 1 + len(name) + 1:]
+            if not rest or k in named or (rest == "frames.json" and name in kept):
+                continue
             dead.append(k)
     if dead:
         store.delete_keys(dead, "old RRFS frames")
@@ -1234,7 +1239,10 @@ def prune_frames(store, pointer, previous, fptr, fprev):
 def prune(store, pointer, previous=None):
     """Delete every object under <PREFIX>/<10 digits>/ that neither the new pointer nor the one it replaced names
     (a site may still hold the previous pointer for a few minutes: G66a P2-3); a cycle newer than the pointer's newest
-    is left alone (a later build may still be writing). Old failed/notready records go too."""
+    is left alone (a later build may still be writing). Old failed/notready records go too.
+    Only the cycle folders are listed (one call: section 108e, the whole prefix with the frames was ~30 billed calls a
+    prune), then the folders of cycles neither pointer names; in a named cycle's folder the only objects that can be
+    unnamed are its cell files (dropped once newer sources hold cells), deleted by their known names."""
     named = set()
     for s in (pointer.get("sources") or []) + ((previous or {}).get("sources") or []):
         named.add(s["stations"])
@@ -1243,14 +1251,17 @@ def prune(store, pointer, previous=None):
             named.add(key)
             named.add(key[:-len(".json")] + ".bin")
     top = pointer.get("newest") or ""
+    cycles = {s["cycle"] for s in (pointer.get("sources") or []) + ((previous or {}).get("sources") or [])}
     dead = []
-    for k in store.list_keys(PREFIX + "/"):
-        name, _, rest = k[len(PREFIX) + 1:].partition("/")
-        if not (name.isdigit() and len(name) == 10 and rest):
+    for name in store.list_dirs(PREFIX + "/"):
+        if not (name.isdigit() and len(name) == 10) or name > top:
             continue
-        if name > top or k in named:
+        if name in cycles:
+            # a kept source whose cell files neither pointer names any more (only the newest sources keep theirs; up to
+            # 2 GB each): deleted by name, never listed - a delete of a key already gone is harmless (and not billed)
+            dead += [k for g in G.ORDER for k in (cells_index_key(name, g), cells_key(name, g)) if k not in named]
             continue
-        dead.append(k)
+        dead += [k for k in store.list_keys(f"{PREFIX}/{name}/") if k not in named]
     if dead:
         store.delete_keys(dead, "old RRFS objects")
     oldest = min((s["cycle"] for s in pointer.get("sources", [])), default=None)
@@ -1405,11 +1416,14 @@ def build_one(cycle_dt, store, latest, live, out_dir, t0, get, log=print, coords
             shutil.rmtree(work, ignore_errors=True)
 
 
-def _frames_step(store, latest, previous, now, log=print):
-    """The overlay's manifest + pointer (sync_frames), then the frame prune: after each publish and at the end of EVERY
-    live tick, whatever it built (G67a P2-4: a source going stale, or a failed manifest write, is dealt with during a
-    run of failed or not-ready ticks too). Never a failure record for an already-live source (G67a P2-5): None when
-    fine; 3 when storage is busy; 1 (a summary line) on another failure."""
+def _frames_step(store, latest, previous, now, log=print, prune=True):
+    """The overlay's manifest + pointer (sync_frames) at the end of EVERY live tick, whatever it built (G67a P2-4: a
+    source going stale, or a failed manifest write, is dealt with during a run of failed or not-ready ticks too), then
+    the frame prune. The prune lists every frame object (~27k keys = ~27 billed R2 Class A calls), so it runs only when
+    something changed (plan section 108d, 2026-11-29: ~3.9k of the bucket's ~70k Class A calls a day were this list on
+    quiet ticks): after a publish (`prune`, build_one's call) or when the sync wrote a new frames pointer (a new or a
+    stale source); on a quiet tick the keep set is the one the last prune used. Never a failure record for an
+    already-live source (G67a P2-5): None when fine; 3 when storage is busy; 1 (a summary line) on another failure."""
     try:
         fptr, fprev = sync_frames(store, latest, now, log)
     except Exception as exc:                         # noqa: BLE001
@@ -1418,6 +1432,8 @@ def _frames_step(store, latest, previous, now, log=print):
             return 3
         _summary(f"FAILED: RRFS overlay manifest: {exc.__class__.__name__}")
         return 1
+    if not prune and fptr is fprev:                  # nothing changed: nothing new to delete (section 108d)
+        return None
     fdel = P.safe_prune(lambda: prune_frames(store, latest, previous, fptr, fprev), store.bucket, _summary)
     if fdel:
         log(f"pruned {len(fdel)} frame objects")
@@ -1468,7 +1484,8 @@ def main(argv=None, get=None, head=None, store=None, now=None, coords=None, log=
         log("nothing new")
         if not live:
             return 0
-        return _frames_step(store, latest, latest, clock, log) or _stale(store, latest, "no newer RRFS source", clock) or 0
+        return (_frames_step(store, latest, latest, clock, log, prune=False)
+                or _stale(store, latest, "no newer RRFS source", clock) or 0)
     codes = []
     start_latest = latest
     for c in plan:
@@ -1479,8 +1496,8 @@ def main(argv=None, get=None, head=None, store=None, now=None, coords=None, log=
             continue
         code, latest = build_one(c, store, latest, live, a.out, t0, get, log, coords, grids, now)
         codes.append(code)
-    if live:
-        codes.append(_frames_step(store, latest, start_latest, clock, log) or 0)
+    if live:                                          # build_one pruned after each publish (section 108d)
+        codes.append(_frames_step(store, latest, start_latest, clock, log, prune=False) or 0)
     rc = 1 if 1 in codes else 3 if 3 in codes else 0
     if live and rc != 1:
         rc = _stale(store, latest, "RRFS", clock) or rc

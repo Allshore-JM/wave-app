@@ -1795,6 +1795,15 @@ seeded from the GSHHG land file, `reach` 0.3 degrees, water's edge from `eu_mhhw
   surf coasts, Spain, Portugal (DGT's 2 m coastal lidar asked for on 2026-11-27), and the Irish beaches INFOMAR does not
   reach close inshore (Lahinch; Bundoran, Mullaghmore, Easkey and Rossnowlagh start 0.5-1.5 km out): those keep
   EMODnet / GEBCO.
+- **Published** 2026-11-28/29 (bathy-build runs #86-#91, version 1, one region per run): eu-atlantic-s 537 tiles,
+  eu-atlantic-n 12,812, fr-naq 52,660, fr-finistere 71,989, ie-n 46,687, ie-s 42,392 (227,077 tiles, 6.2 GB; 59 regions
+  in `regions.json`). Each digest equals its dry run's; the bucket read-back (400 finest-zoom tiles per region from the
+  public host against the source) gave |median| 0.002-0.019 m, signed median within 0.001 m (ie-s the widest: 86 % of
+  pixels within 0.1 m). Site views at Soorts-Hossegor, Anglet, Lacanau-Ocean, Pointe de la Torche, Crozon, Bundoran,
+  Mullaghmore, Strandhill, Lahinch, Tramore, Peniche, Ericeira, Cornwall and the Outer Hebrides: readout = drawn with 0
+  mismatches, phone width without sideways scroll, no requests with the layer off. Where INFOMAR and EMODnet stop short
+  of the shore (Bundoran, Mullaghmore Head, the north of Lahinch) the GEBCO layer (zoom 7, cut by the GSHHG coast) still
+  draws flat patches over land, as it did before 111b; a coast set for Europe would remove them.
 
 ### The Bathymetry layer (plan section 93b, the client; overlay asset 2.27.5)
 

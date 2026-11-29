@@ -687,6 +687,7 @@ def test_committed_set_files_follow_the_pinned_coasts():
     source text: this test needs no shapely."""
     import re
     src = open(os.path.join(ROOT, "tools", "coast", "build_coast_v2.py"), encoding="utf-8").read()
+    src += open(os.path.join(ROOT, "tools", "coast", "build_coast_vec.py"), encoding="utf-8").read()   # section 118: v6+
     for cs in A.BATHY_SETS:
         path = os.path.join(ROOT, "alert_coast_%s.json" % cs)
         if not os.path.exists(path):

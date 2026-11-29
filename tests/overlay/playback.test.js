@@ -1298,6 +1298,18 @@ test('wind look through mount/unmount: the relief after the wind lands, the imag
   await settle();
   assert.equal(o.layer._coast, o.coast, 'the coastlines joined'); assert.equal(o.layer._masked(), true); assert.equal(o.layer._clip, false);
   assert.ok(/GSHHG/.test(o._attribution()), 'the GSHHG credit for wind');
+  assert.ok(!/OpenStreetMap/.test(o._attribution()), 'no coast-set credit in a set without credits');
+  // plan section 118: a set's own credit joins GSHHG's where the view meets its box (here a fake view over Ireland)
+  const ix0 = o.coast.index, gb = map.getBounds, gz = map.getZoom;
+  o.coast.index = Object.assign({}, COAST_INDEX, { credits: [{ text: '© OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', boxes: [[-10.77, 51.27, -5.12, 55.57]], min_zoom: 7 }] });
+  map.getBounds = () => ({ getWest: () => -9.5, getEast: () => -8.5, getSouth: () => 54.0, getNorth: () => 54.6 });
+  map.getZoom = () => 10;
+  assert.match(o._attribution(), /GSHHG<\/a> · <a href="https:\/\/www\.openstreetmap\.org\/copyright" target="_blank" rel="noopener license">© OpenStreetMap<\/a>$/);
+  map.getZoom = () => 6;
+  assert.ok(!/OpenStreetMap/.test(o._attribution()), 'not at the tier-0 zooms (GSHHG draws there)');
+  map.getZoom = () => 10; map.getBounds = () => ({ getWest: () => -158.5, getEast: () => -157.5, getSouth: () => 21.0, getNorth: () => 21.8 });
+  assert.ok(!/OpenStreetMap/.test(o._attribution()), 'not over Hawaii');
+  o.coast.index = ix0; map.getBounds = gb; map.getZoom = gz;
   o.layer._tiles = { a: { el: {}, coords: { z: 8, x: 15, y: 112 } } };
   o.coast.index = o.coast.index || { tier1: { cell: 5, cells: {} } };
   const tz = o.coast.tier1Zoom; o.coast.tier1Zoom = (z) => z >= 7;
@@ -4256,10 +4268,10 @@ test('section 102 B1: an unreadable precip table: the total says so too; a saved
   });
 });
 
-test('coast sets (plan sections 103-105): opts.coastSet v2 / v3 / v4 / v5 read static/coast/<set>; anything else is v1', () => {
+test('coast sets (plan sections 103-105, 118): opts.coastSet v2-v9 read static/coast/<set>; anything else is v1', () => {
   const w = world();
-  for (const [set, dir] of [['v2', 'v2'], ['v3', 'v3'], ['v4', 'v4'], ['v5', 'v5'], [undefined, 'v1'], ['v1', 'v1'], ['v6', 'v1'],
-                            ['V3', 'v1'], ['__proto__', 'v1'], ['constructor', 'v1'], ['../v3', 'v1']]) {
+  for (const [set, dir] of [['v2', 'v2'], ['v3', 'v3'], ['v4', 'v4'], ['v5', 'v5'], ['v6', 'v6'], ['v9', 'v9'], [undefined, 'v1'],
+                            ['v1', 'v1'], ['v10', 'v1'], ['V3', 'v1'], ['__proto__', 'v1'], ['constructor', 'v1'], ['../v3', 'v1']]) {
     const o = w.create({ coast: true, coastSet: set });
     assert.ok(o.coast.url.endsWith('/static/coast/' + dir), set + ' -> ' + o.coast.url);
   }

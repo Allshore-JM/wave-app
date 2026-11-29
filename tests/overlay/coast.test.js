@@ -1217,3 +1217,33 @@ test('coast v2 (plan section 103): a q = 1e5 cell with a clockwise hole decodes,
   assert.ok(land === null || land === 255, 'the shell around it is land');
   assert.equal(I.rasterise(paths, 256)[px(-157.995, 21.505)[1] * 256 + px(-157.995, 21.505)[0]], 0);
 });
+
+// ---- plan section 118: a coast set's own credits (OpenStreetMap over the regions it covers) ----
+function fakeMap(w, s, e, n, z) {
+  return { getZoom: () => z, getBounds: () => ({ getWest: () => w, getEast: () => e, getSouth: () => s, getNorth: () => n }) };
+}
+const OSM_CR = { text: '© OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', boxes: [[-10.77, 51.27, -5.12, 55.57]], min_zoom: 7 };
+
+test('coastCredits: the credit only where the view meets its box, at tier-1 zooms, world copies included', () => {
+  const ix = { credits: [OSM_CR] };
+  assert.equal(I.coastCredits(ix, fakeMap(-9, 54, -8, 55, 9)).length, 1, 'Bundoran');
+  assert.equal(I.coastCredits(ix, fakeMap(-9, 54, -8, 55, 6.4)).length, 0, 'zoom 6 draws tier 0 (GSHHG)');
+  assert.equal(I.coastCredits(ix, fakeMap(-9, 54, -8, 55, 6.6)).length, 1, 'rounds to the tile zoom 7');
+  assert.equal(I.coastCredits(ix, fakeMap(-5.0, 50, -3, 51, 9)).length, 0, 'Cornwall: outside the box');
+  assert.equal(I.coastCredits(ix, fakeMap(-369, 54, -368, 55, 9)).length, 1, 'a world copy to the west');
+  assert.equal(I.coastCredits(ix, fakeMap(351, 54, 352, 55, 9)).length, 1, 'a world copy to the east');
+  assert.equal(I.coastCredits({}, fakeMap(-9, 54, -8, 55, 9)).length, 0, 'no credits in the index (v1-v5)');
+  assert.equal(I.coastCredits(null, fakeMap(-9, 54, -8, 55, 9)).length, 0);
+  assert.equal(I.coastCredits(ix, {}).length, 0, 'a map without bounds');
+});
+
+test('coastCredits: malformed entries are skipped; the links are escaped and https only', () => {
+  const bad = [null, 5, { text: 'x' }, Object.assign({}, OSM_CR, { url: 'javascript:alert(1)' }), Object.assign({}, OSM_CR, { url: 'https://a.b/"onx' }),
+    Object.assign({}, OSM_CR, { text: 'x'.repeat(25) }), Object.assign({}, OSM_CR, { boxes: [[1, 2, 3]] }), Object.assign({}, OSM_CR, { boxes: [['a', 51, -5, 55]] }),
+    Object.assign({}, OSM_CR, { boxes: 'all' })];
+  assert.equal(I.coastCredits({ credits: bad }, fakeMap(-9, 54, -8, 55, 9)).length, 0);
+  const t = I.coastCreditLinks([Object.assign({}, OSM_CR, { text: '<b>&"' })]);
+  assert.equal(t, ' · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener license">&lt;b&gt;&amp;&quot;</a>');
+  assert.equal(I.coastCreditLinks([]), '');
+  assert.ok(I.COAST_SETS_OK.v6 && I.COAST_SETS_OK.v9 && !I.COAST_SETS_OK.v10 && !I.COAST_SETS_OK.v1);
+});

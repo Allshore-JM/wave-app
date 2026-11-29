@@ -1,0 +1,18 @@
+{
+ "prefix": "static/coast-src/osm-land-1",
+ "provisional": "LAPTOP extract (step 2): replaced by the runner's mirror run before any upload",
+ "regions": {
+  "ie": {
+   "bytes": 5013143,
+   "file": "osm_land_ie.wkb.gz",
+   "osm_date": "2026-11-28T15:00:00Z",
+   "osm_zip_bytes": 931879193,
+   "osm_zip_sha256": "1d2f8cee4f7f6b1d9064c8999f242a75be7c1a754e99f73403fcfb2bd89669d3",
+   "polygons": 3257,
+   "region_sha256": "d738bf1997dd0d42b66a126594e0e880caed4e4627ada00caf7f60c81d2c35d7",
+   "sha256": "3048f033f4e1f3fda0a102a82b5ca2a2cd28b2bd68dd99604f310a3eb389de74",
+   "vertices": 427217
+  }
+ },
+ "source": "osm-land-1"
+}

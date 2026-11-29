@@ -1,0 +1,68 @@
+# TEMPORARY (plan section 118, removed after its one run): the frozen OpenStreetMap extract the vector coast sets read.
+# Downloads osmdata.openstreetmap.de's land-polygons-split-4326.zip (ODbL; rebuilt daily, so the extract is frozen once
+# and pinned), cuts the region (tools/coast/coast_vec_prep.py extract, region file tools/coast/region_<name>.json) and
+# keeps it as an artifact. Only with upload=true (the owner's go-ahead): mirrors it under static/coast-src/<prefix>/
+# (never overwrites a key; read back by sha256). Then tools/coast/mirror_osm_land_1.json is written from the run's
+# extract.json and committed, and build_coast_vec.py reads only that.
+# Secrets for the upload: R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET.
+name: coast-prep-once
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: "region: ie (the island of Ireland)"
+        default: "ie"
+      prefix:
+        description: "bucket prefix of the mirror"
+        default: "static/coast-src/osm-land-1"
+      upload:
+        description: "mirror the extract to R2 (true/false)"
+        default: "false"
+concurrency:
+  group: coast-build
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: "3.11"
+      - run: pip install numpy==2.2.6 shapely==2.2.0 pyshp==3.1.9 boto3==1.43.98 certifi==2026.10.23
+      - name: Download the OpenStreetMap land polygons
+        run: |
+          CA="$(python -c 'import certifi; print(certifi.where())')"   # certifi's list, not the runner's (plan section 57)
+          NOCAPATH="$(mktemp -d)"
+          curl -sSfL --cacert "$CA" --capath "$NOCAPATH" -A "allshore-coast-build/2 (+https://allshoresurf.com)" \
+            -o land-polygons-split-4326.zip https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip
+          ls -l land-polygons-split-4326.zip
+      - name: Extract
+        shell: bash
+        env:
+          REGION: ${{ github.event.inputs.region }}
+        run: |
+          case "$REGION" in ie) ;; *) echo "region must be ie"; exit 2;; esac
+          python tools/coast/coast_vec_prep.py extract --region "$REGION" --osm land-polygons-split-4326.zip --out build/coast-src/extract | tee extract.log
+          { echo '```'; cat build/coast-src/extract/extract.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f   # v6.0.0
+        with:
+          name: coast-src-${{ github.event.inputs.region }}
+          path: build/coast-src/extract
+          retention-days: 14
+          if-no-files-found: error
+      - name: Mirror to R2
+        if: github.event.inputs.upload == 'true'
+        shell: bash
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          PREFIX: ${{ github.event.inputs.prefix }}
+        run: |
+          case "$PREFIX" in static/coast-src/osm-land-[0-9]*) ;; *) echo "prefix must be static/coast-src/osm-land-<n>"; exit 2;; esac
+          python tools/coast/coast_vec_prep.py mirror --dir build/coast-src/extract --prefix "$PREFIX" | tee -a "$GITHUB_STEP_SUMMARY"

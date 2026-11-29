@@ -131,9 +131,9 @@ SETS = {
                # the runner's build (dry runs #825 and #826 on 410b0330, both on an Intel Xeon 6975P; #821 the same
                # hash; the laptop's (Windows GEOS) is ce89e1de, the same coast a few bytes apart)
                pin="d28c7ef14079b3fddeb8cdff9bbb03888f50c307466fc8341ee5aed1ec65c373", probes=IE_PROBES + GB_PROBES),
-    # pin: the runner's build after the G86 fixes (snap + copied base pieces); dry runs #846 / #847 gave 3060d8a6
-    # before them (no longer this code's output)
-    "v7": dict(base="v6", regions=["gb"], snap=True, pin=None,
+    # the runner's build after the G86 fixes (snap + copied base pieces): dry runs #849 (Intel Xeon Platinum 8573C)
+    # and #850 (AMD EPYC 9V74) on 14684f23 agree; #846 / #847 gave 3060d8a6 before the fixes; the laptop's is 32c4673d
+    "v7": dict(base="v6", regions=["gb"], snap=True, pin="07ec52d561b9be08fe3dd4d3187fba7ac4555014737ed4118677a0b4934e46d7",
                expected_changed=["45_-10", "50_-10", "50_-5", "50_0", "55_-10", "55_-15", "55_-5", "60_-5"],
                probes=IE_PROBES + GB_PROBES + GB7_PROBES + GB7_OUTSIDE_PROBES),
 }

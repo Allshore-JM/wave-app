@@ -752,3 +752,60 @@ def test_old_browsers_and_an_old_job_never_see_the_precip():
     import hashlib
     assert sig_plain == hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]   # unchanged without precip
     assert J._signature(m) != J._signature(dict(m, frames=[dict(f, precip={}) for f in m["frames"]]))
+
+
+# ------------------------------------------------------------- section 108d: the frame list only when something changed
+
+def _frame_lists(st):
+    """Count the store's list calls under the frames prefix (each page is one billed R2 Class A call)."""
+    seen = []
+    real = st.client.list_objects_v2
+
+    def counted(Bucket, Prefix, **kw):
+        if Prefix.startswith(J.FRAMES_PREFIX + "/"):
+            seen.append(Prefix)
+        return real(Bucket=Bucket, Prefix=Prefix, **kw)
+    st.client.list_objects_v2 = counted
+    return seen
+
+
+def test_a_quiet_tick_syncs_but_never_lists_the_frames(monkeypatch):
+    st = T.store()
+    monkeypatch.setattr(J, "build", _fake_build_frames)
+    assert J.main([], head=T.BOTH, store=st, now=T.NOW, coords=T.COORDS, log=lambda s: None) == 0
+    seen = _frame_lists(st)
+    puts = len([1 for op, _ in st.client.log if op == "put"])
+    for _ in range(3):                                            # nothing new on NOAA's copy: quiet ticks
+        assert J.main([], head=lambda u: False, store=st, now=T.NOW, coords=T.COORDS, log=lambda s: None) == 0
+    assert seen == [], "no frame listing while nothing changed"
+    assert len([1 for op, _ in st.client.log if op == "put"]) == puts, "and nothing rewritten"
+
+
+def test_a_stale_source_rewrites_the_pointer_and_prunes_at_that_tick(monkeypatch):
+    st = T.store()
+    monkeypatch.setattr(J, "build", _fake_build_frames)
+    assert J.main([], head=T.BOTH, store=st, now=T.NOW, coords=T.COORDS, log=lambda s: None) == 0
+    fkeys = [k for k in st.client.objects if k.startswith(J.FRAMES_PREFIX + "/2026111713/")]
+    assert fkeys
+    seen = _frame_lists(st)
+    monkeypatch.setattr(J, "_summary", lambda line: None)
+    later = J._cdt("2026111713") + timedelta(hours=J.FRAMES_STALE_H["cycle"], minutes=5)
+    J.main([], head=lambda u: False, store=st, now=later, coords=T.COORDS, log=lambda s: None)
+    assert seen, "the pointer changed (the hourly cycle went stale): the frames are listed"
+    n = len(seen)
+    J.main([], head=lambda u: False, store=st, now=later + timedelta(minutes=10), coords=T.COORDS, log=lambda s: None)
+    assert len(seen) == n, "the next quiet tick lists nothing"
+
+
+def test_each_publish_prunes_once_and_the_end_of_the_tick_does_not_again(monkeypatch):
+    st = T.store()
+    monkeypatch.setattr(J, "build", _fake_build_frames)
+    calls = []
+    real = J.prune_frames
+    monkeypatch.setattr(J, "prune_frames", lambda *a, **k: calls.append(1) or real(*a, **k))
+    assert J.main([], head=T.BOTH, store=st, now=T.NOW, coords=T.COORDS, log=lambda s: None) == 0
+    assert len(calls) == 2, "the hourly cycle and the run: one prune after each publish, none at the tick's end"
+    st2 = T.store()
+    seen2 = _frame_lists(st2)
+    J._frames_step(st2, {}, {}, T.NOW, log=lambda s: None)        # the default (build_one's call) prunes
+    assert seen2 == [f"{J.FRAMES_PREFIX}/"]

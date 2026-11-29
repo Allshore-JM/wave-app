@@ -1405,11 +1405,14 @@ def build_one(cycle_dt, store, latest, live, out_dir, t0, get, log=print, coords
             shutil.rmtree(work, ignore_errors=True)
 
 
-def _frames_step(store, latest, previous, now, log=print):
-    """The overlay's manifest + pointer (sync_frames), then the frame prune: after each publish and at the end of EVERY
-    live tick, whatever it built (G67a P2-4: a source going stale, or a failed manifest write, is dealt with during a
-    run of failed or not-ready ticks too). Never a failure record for an already-live source (G67a P2-5): None when
-    fine; 3 when storage is busy; 1 (a summary line) on another failure."""
+def _frames_step(store, latest, previous, now, log=print, prune=True):
+    """The overlay's manifest + pointer (sync_frames) at the end of EVERY live tick, whatever it built (G67a P2-4: a
+    source going stale, or a failed manifest write, is dealt with during a run of failed or not-ready ticks too), then
+    the frame prune. The prune lists every frame object (~27k keys = ~27 billed R2 Class A calls), so it runs only when
+    something changed (plan section 108d, 2026-11-29: ~3.9k of the bucket's ~70k Class A calls a day were this list on
+    quiet ticks): after a publish (`prune`, build_one's call) or when the sync wrote a new frames pointer (a new or a
+    stale source); on a quiet tick the keep set is the one the last prune used. Never a failure record for an
+    already-live source (G67a P2-5): None when fine; 3 when storage is busy; 1 (a summary line) on another failure."""
     try:
         fptr, fprev = sync_frames(store, latest, now, log)
     except Exception as exc:                         # noqa: BLE001
@@ -1418,6 +1421,8 @@ def _frames_step(store, latest, previous, now, log=print):
             return 3
         _summary(f"FAILED: RRFS overlay manifest: {exc.__class__.__name__}")
         return 1
+    if not prune and fptr is fprev:                  # nothing changed: nothing new to delete (section 108d)
+        return None
     fdel = P.safe_prune(lambda: prune_frames(store, latest, previous, fptr, fprev), store.bucket, _summary)
     if fdel:
         log(f"pruned {len(fdel)} frame objects")
@@ -1468,7 +1473,8 @@ def main(argv=None, get=None, head=None, store=None, now=None, coords=None, log=
         log("nothing new")
         if not live:
             return 0
-        return _frames_step(store, latest, latest, clock, log) or _stale(store, latest, "no newer RRFS source", clock) or 0
+        return (_frames_step(store, latest, latest, clock, log, prune=False)
+                or _stale(store, latest, "no newer RRFS source", clock) or 0)
     codes = []
     start_latest = latest
     for c in plan:
@@ -1479,8 +1485,8 @@ def main(argv=None, get=None, head=None, store=None, now=None, coords=None, log=
             continue
         code, latest = build_one(c, store, latest, live, a.out, t0, get, log, coords, grids, now)
         codes.append(code)
-    if live:
-        codes.append(_frames_step(store, latest, start_latest, clock, log) or 0)
+    if live:                                          # build_one pruned after each publish (section 108d)
+        codes.append(_frames_step(store, latest, start_latest, clock, log, prune=False) or 0)
     rc = 1 if 1 in codes else 3 if 3 in codes else 0
     if live and rc != 1:
         rc = _stale(store, latest, "RRFS", clock) or rc

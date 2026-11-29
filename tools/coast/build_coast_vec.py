@@ -125,7 +125,9 @@ SETS = {
                # the runner's build (dry runs #825 and #826 on 410b0330, both on an Intel Xeon 6975P; #821 the same
                # hash; the laptop's (Windows GEOS) is ce89e1de, the same coast a few bytes apart)
                pin="d28c7ef14079b3fddeb8cdff9bbb03888f50c307466fc8341ee5aed1ec65c373", probes=IE_PROBES + GB_PROBES),
-    "v7": dict(base="v6", regions=["gb"], pin=None,
+    # the runner's build: dry runs #846 (Intel Xeon 6975P-C) and #847 (AMD EPYC 9V45) on dcedae27 agree; the laptop's
+    # (Windows GEOS) is c458d481, the same coast a byte apart
+    "v7": dict(base="v6", regions=["gb"], pin="3060d8a64bf920188119ab2ab7e551de10bb140ea7f38eb2b5ce0e59d5e967f7",
                expected_changed=["45_-10", "50_-10", "50_-5", "50_0", "55_-10", "55_-15", "55_-5", "60_-5"],
                probes=IE_PROBES + GB_PROBES + GB7_PROBES + GB7_OUTSIDE_PROBES),
 }

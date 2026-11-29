@@ -545,3 +545,10 @@ def test_the_committed_great_britain_region():
         assert not poly.contains(shapely.Point(lon, lat)), (lon, lat)
     for lon, lat, _ in V.IE_PROBES:
         assert not poly.contains(shapely.Point(lon, lat))
+
+
+def test_the_v7_pin_is_a_runner_hash():
+    pin = V.SETS["v7"]["pin"]
+    assert pin and len(pin) == 64 and int(pin, 16) >= 0
+    assert pin != "c458d481dfc1de32e260aebd8c2c6ae1ddafd41767656d617c46f34e8a6aeac1"   # the laptop's (Windows GEOS)
+    assert not V.manifest("osm-land-2").get("provisional")                              # built from the runner's mirror

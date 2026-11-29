@@ -4,7 +4,8 @@ Station ids carry a source prefix (NOAA's stay bare, served by tide_sources.Tide
 
   ticon:<gauge>   a tide gauge's harmonic constants from TICON-4 / TICON-3 (DGFI-TUM, CC BY 4.0), predicted here by
                   tide_harmonic (no upstream request); tide_global.json, built by tools/tides/build_global.py
-  model:<point>   a forecast point with no tide station near: FES2022b predictions computed by the GitHub job
+  model:<point>   a coast point every 50 km with no tide station near (a forecast point's own until section 116 round 2):
+                  FES2022b predictions computed by the GitHub job
                   tools/tides/fes_points.py (the model's files stay there, per AVISO+'s licence) and published to the
                   model bucket under tides/fes/v1/ (points.json + p/<point>.json); the list is read at most hourly
   <agency>:<id>   an agency's own official predictions (tide_providers/: chs, kv, jma, hko, linz, mi, qld), fetched at
@@ -38,6 +39,8 @@ PROVIDERS = {"chs": "chs", "kv": "kartverket", "jma": "jma", "hko": "hko", "linz
              "qld": "queensland", "cwa": "cwa"}
 ID_RE = re.compile(r"(ticon|chs|kv|jma|hko|linz|mi|qld|cwa|model):[a-z0-9][a-z0-9._-]{0,79}")
 MODEL_PREFIX = "tides/fes/v1"
+PREVIEW_PREFIX_RE = re.compile(r"tides/fes/preview[a-z0-9-]{0,20}")   # TIDES_MODEL_PREFIX: a preview run's folder (the
+                                                                       # test site only; section 116 round 2)
 COAST_ID_RE = re.compile(r"model:c\d{10}")   # the coast points' ids (tools/tides/build_coast_points.py)
 MODEL_LIST_TTL_S = 3600               # the model points' list is asked again at most this often
 MODEL_RETRY_S = 300                   # ... and this soon after a failed read (G76 P2-6)
@@ -57,6 +60,13 @@ TICON3_CREDIT = ("Predicted from tide-gauge harmonic constants: TICON-3 (Hart-Da
                  "PANGAEA 2022), CC BY 4.0, from GESLA records")
 GEONAMES_NOTE = "; the place name from GeoNames (CC BY 4.0)"
 DATUM_LAT = "LAT (computed)"           # the lowest astronomical tide computed here (an agency's own LAT is "LAT")
+
+
+def model_prefix(env=None):
+    """The model points' R2 folder: TIDES_MODEL_PREFIX when it names a preview run's folder (the test site), else
+    MODEL_PREFIX (anything else set there is ignored: production reads only its own folder)."""
+    p = ((os.environ if env is None else env).get("TIDES_MODEL_PREFIX") or "").strip().strip("/")
+    return p if PREVIEW_PREFIX_RE.fullmatch(p) else MODEL_PREFIX
 
 
 def valid_id(sid):

@@ -10,8 +10,8 @@ SPACING_KM along each coast line (the first vertex of a line too, so a small isl
 (owner, 2026-11-27: every sea below 66 degrees; the polar coasts with their sea ice are left out). A point is dropped
 within NEAR_KM of any tide station the layer already has (NOAA, TICON, the agencies' snapshot: all of them, a keyed
 agency too, so Taiwan has no coast points: G80-7) and within KEEP_APART_KM of a coast point already kept (lines that
-meet, island chains). Forecast points do not block coast points here: fes_points.py drops a coast point
-within FORECAST_NEAR_KM of a forecast point that got a model tide (G80-7: one that did not still leaves its coast covered).
+meet, island chains). Forecast points never block a coast point (section 116 round 2: the forecast points have no model
+tide of their own any more; the coast points carry it).
 
 Over the water (section 116, owner 2026-11-28: "tide stations should appear over water for locations they represent"):
 Natural Earth's line is often 0.5-3 km off the real shore, so each kept point then moves to open water CLEAR_KM off
@@ -22,12 +22,12 @@ The model tide is then computed where the icon is.
 
 Writes the committed tools/tides/coast_points.json: id ("model:c" + the walked position in 1/100 degree: an id stays the
 same while its walked spot does; the stored lat / lon are the MOVED position (section 116: up to COAST_MOVE_KM from the
-walked spot), so an id is not point_id(stored lat, lon), and nothing reads a position back from an id), lat, lon, zone (the live buoys' nearest-civil-zone rule; UTC south of
-60 S), and its NAME (G80-1: a proper place name, never a surf spot, owner 2026-11-27): "Off <GeoNames town>" for the
-point nearest a town within OFF_KM, else "<km> km <direction> of <town>" (the nearest within FAR_KM), else its position;
-every name is unique (another point near the same town gets its distance and direction); the name is worked out from
-the moved position. The names are made here, once,
-so the station list keeps its ETag from one job run to the next (G80-6).
+walked spot), so an id is not point_id(stored lat, lon); only coast_names.zone reads the walked spot back from an id),
+lat, lon, zone and NAME, both by coast_names.py (section 116 round 2): the zone of the point's own coast; a proper place
+name, never a surf spot (G80-1, owner 2026-11-27): a town, else a small island, a named island group, bay, strait or
+gulf (owner 2026-11-28), else a far town, else the position; every name unique, worked out from the moved position.
+The names are made here, once, so the station list keeps its ETag from one job run to the next (G80-6).
+`--relabel` keeps the committed file's points and works out their names and zones again (no placing: seconds).
 
 fes_points.py then keeps a coast point only where AVISO's model has ocean within COAST_NEAREST_KM of it (a point in a
 lake, the Caspian or a lagoon behind a barrier beach gets no tide from the sea beyond: G80-3).
@@ -46,6 +46,8 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)
 import build_global as BG  # noqa: E402
+import coast_names as CN  # noqa: E402
+from coast_names import bearing  # noqa: E402,F401  (one compass rule for every name)
 
 NE_COMMIT = "ca96624a56bd078437bca8184e78163e5039ad19"
 NE_URL = ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/%s/geojson/ne_10m_coastline.geojson"
@@ -59,9 +61,6 @@ KEEP_APART_KM = 35.0                     # between kept coast points (was SPACIN
 COAST_MOVE_KM = 10.0                     # Natural Earth can be this far off; no water within it: dropped
 NEAR_AFTER_MOVE_KM = 15.0                # a moved point this close to a tide station: dropped
 MAX_LAT = 66.0
-OFF_KM = 15.0                            # "Off <town>" within this
-FAR_KM = 300.0                           # "<km> km <direction> of <town>" within this; farther: the position
-COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 
 
 def coastline(path=None):
@@ -190,15 +189,8 @@ def place(samples, land, taken, apart=KEEP_APART_KM, near=NEAR_KM, max_move_km=C
     return out, n
 
 
-def bearing(lat1, lon1, lat2, lon2):
-    """The 8-point compass direction from (lat1, lon1) to (lat2, lon2)."""
-    p1, p2, dl = math.radians(lat1), math.radians(lat2), math.radians(lon2 - lon1)
-    b = math.degrees(math.atan2(math.sin(dl) * math.cos(p2), math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl)))
-    return COMPASS[int(((b % 360.0) + 22.5) // 45.0) % 8]
-
-
 def far_grid(places_pts):
-    """A Grid with 5-degree cells for the FAR_KM search (BG.Grid looks one 1-degree cell around)."""
+    """A Grid with 5-degree cells for the town searches (coast_names.FAR_KM) (BG.Grid looks one 1-degree cell around)."""
     g = BG.Grid([])
     g.cells = {}
     for p in places_pts:
@@ -219,44 +211,19 @@ def nearest_far(g, lat, lon, d_km):
     return best
 
 
-def names(points, places_pts):
-    """{id: name} for [(id, lat, lon), ...] (see the module text): unique names of real places."""
-    near = BG.Grid(places_pts)
-    far = far_grid(places_pts)
-    out, by_name = {}, {}
-    for pid, lat, lon in points:
-        hit = near.near(lat, lon, OFF_KM)
-        if hit:
-            d, p = hit[0]
-        else:
-            got = nearest_far(far, lat, lon, FAR_KM)
-            d, p = got if got else (None, None)
-        if p is None:
-            out[pid] = "Coast %.2f, %.2f" % (lat, lon)
-            continue
-        out[pid] = ("Off %s" % p[2]) if d <= OFF_KM else "%d km %s of %s" % (int(round(d)), bearing(p[0], p[1], lat, lon), p[2])
-        by_name.setdefault(out[pid], []).append((d, pid, lat, lon, p))
-    for name, group in by_name.items():               # "Off X" twice: the nearest keeps it, the others get km + direction
-        if len(group) < 2:
-            continue
-        group.sort()
-        for d, pid, lat, lon, p in group[1:]:
-            out[pid] = "%d km %s of %s" % (max(1, int(round(d))), bearing(p[0], p[1], lat, lon), p[2])
-    seen = {}
-    for pid in sorted(out):                            # anything still the same (two points one km apart): its position
-        if out[pid] in seen:
-            lat, lon = next((la, lo) for i, la, lo in points if i == pid)
-            out[pid] = "%s (%.2f, %.2f)" % (out[pid], lat, lon)
-        seen[out[pid]] = pid
-    return out
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--coastline", help="the pinned ne_10m_coastline.geojson (else downloaded and cached)")
     ap.add_argument("--geonames", help="GeoNames cities1000.zip (else build_global's cached download)")
+    ap.add_argument("--relabel", action="store_true",
+                    help="keep the committed file's points; work out their names and zones again (no placing)")
     args = ap.parse_args()
-    import app as A                                    # the live buoys' nearest-civil-zone rule
+    if args.relabel:
+        doc = json.load(open(OUT, encoding="utf-8"))
+        f = doc["fields"]
+        kept = [(r[f.index("id")], r[f.index("lat")], r[f.index("lon")]) for r in doc["points"]]
+        write(kept, doc["source"].split("; names from")[0], doc.get("built"), args.geonames)
+        return
     lines = coastline(args.coastline)
     samples = walk(lines)
     taken = taken_points()
@@ -267,21 +234,33 @@ def main():
     res = SW.seaward_many(cand, reach_km=COAST_MOVE_KM + 2 * SW.CLEAR_KM + 1.0, max_move_km=COAST_MOVE_KM,
                           max_inland_km=COAST_MOVE_KM, progress=lambda d, a: print("  %d of %d" % (d, a), flush=True))
     kept, n = place(samples, None, taken, found=dict(zip(cand, res)))
-    print("placed: %s" % n)
-    places = BG.load_geonames(args.geonames)
-    places_pts = [p for cell in places.cells.values() for p in cell]
-    named = names(kept, places_pts)
-    # south of 60 degrees (Antarctica): UTC (the nearest-zone rule names zones a continent away there)
-    rows = [[pid, lat, lon, "UTC" if lat < -60.0 else A._nearest_civil_tz(lat, lon), named[pid]] for pid, lat, lon in kept]
-    doc = {"source": "Natural Earth 10 m coastline (public domain) @ %s, every %g km, |lat| < %g, %g km clear of tide "
-                     "stations, %g km apart; moved %g km off the shore by %s; names from GeoNames cities1000 (CC BY 4.0) "
-                     "(tools/tides/build_coast_points.py)"
-                     % (NE_COMMIT[:7], SPACING_KM, MAX_LAT, NEAR_KM, KEEP_APART_KM, SW.CLEAR_KM, SW.file_note()),
-           "built": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+    print("placed: %s; lines %d, samples %d" % (n, len(lines), len(samples)))
+    write(kept, "Natural Earth 10 m coastline (public domain) @ %s, every %g km, |lat| < %g, %g km clear of tide "
+                "stations, %g km apart; moved %g km off the shore by %s"
+                % (NE_COMMIT[:7], SPACING_KM, MAX_LAT, NEAR_KM, KEEP_APART_KM, SW.CLEAR_KM, SW.file_note()),
+          None, args.geonames)
+
+
+def rows_for(kept, town_at, feats, lookup, nearest_civil):
+    """The file's rows [id, lat, lon, zone, name] for the kept [(id, lat, lon)] (coast_names.py's rules)."""
+    named = CN.names(kept, town_at, feats)
+    return [[pid, lat, lon, CN.zone(pid, lat, lon, lookup, nearest_civil), named[pid]] for pid, lat, lon in kept]
+
+
+def write(kept, source, built, geonames=None):
+    """coast_points.json for the kept points (section 116 round 2: names and zones by coast_names.py)."""
+    import app as A                                    # the live buoys' zone lookups
+    places = BG.load_geonames(geonames)
+    far = far_grid([p for cell in places.cells.values() for p in cell])
+    rows = rows_for(kept, lambda la, lo, d: nearest_far(far, la, lo, d), CN.load_features(),
+                    A._safe_tzname_for_latlon, A._nearest_civil_tz)
+    doc = {"source": source + "; names from GeoNames cities1000 (CC BY 4.0) and Natural Earth's islands and marine "
+                              "areas (public domain) (tools/tides/build_coast_points.py)",
+           "built": built or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
            "fields": ["id", "lat", "lon", "tz", "name"], "points": rows}
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(doc, fh, separators=(",", ":"), ensure_ascii=False)
-    print("lines %d, samples %d, kept %d -> %s" % (len(lines), len(samples), len(rows), OUT))
+    print("kept %d -> %s" % (len(rows), OUT))
 
 
 if __name__ == "__main__":

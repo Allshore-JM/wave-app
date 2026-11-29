@@ -1,8 +1,9 @@
 name: tides-fes
-# FES2022b tide predictions at the forecast points with no tide station near (plan section 112, step 4).
+# FES2022b tide predictions at the coast points every 50 km with no tide station near (plan sections 112, 113 C, 116).
 # FES2022b is licensed to the owner's AVISO+ account: its files and the constants extracted from them never leave this
 # job. The constants are kept between runs in the Actions cache ENCRYPTED with AVISO_PASS (the repository is public and
-# a pull request from a fork may read caches, never secrets); only predictions are published, to R2 tides/fes/v1/.
+# a pull request from a fork may read caches, never secrets); only predictions are published, to R2 tides/fes/v1/
+# (a `preview` run, from any branch: tides/fes/preview/ only, for the test site; section 116 round 2).
 # Secrets: AVISO_USER, AVISO_PASS (the owner's AVISO+ login with FES2022b access), R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
 # R2_SECRET_ACCESS_KEY, R2_BUCKET (the model bucket, as the other publishers).
 on:
@@ -18,8 +19,12 @@ on:
       upload:
         description: "publish to R2 (true/false)"
         default: "true"
-concurrency:
-  group: tides-fes
+      preview:
+        description: "publish to R2 tides/fes/preview instead (any branch; the test site reads it)"
+        type: boolean
+        default: false
+concurrency:                             # G84-2: a preview never holds up (or cancels) the production run
+  group: tides-fes-${{ github.event.inputs.preview == 'true' && 'preview' || 'prod' }}
   cancel-in-progress: false
 permissions:
   contents: read
@@ -109,13 +114,16 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          # only the production branch publishes (G80-4: a run from another branch is a dry run, whatever its input)
+          # only the production branch publishes to tides/fes/v1 (G80-4: a run from another branch is a dry run,
+          # whatever its input); a preview run (any branch) publishes only to tides/fes/preview (section 116 round 2)
           UPLOAD: ${{ github.ref == 'refs/heads/Live-Buoy-Update' && (github.event.inputs.upload || 'true') || 'false' }}
+          PREVIEW: ${{ github.event.inputs.preview || 'false' }}
         shell: bash
         run: |
           set -eo pipefail
           ARGS=(--out build/tides-fes --consts tools/tides/.fes_consts.json)
-          [ "$UPLOAD" = "true" ] && ARGS+=(--upload)
+          if [ "$PREVIEW" = "true" ]; then ARGS+=(--upload --prefix tides/fes/preview)
+          elif [ "$UPLOAD" = "true" ]; then ARGS+=(--upload); fi
           python tools/tides/fes_points.py "${ARGS[@]}"
           rm -rf fes                          # the model's files never leave this job
           if [ -f consts.json.enc ]; then rm -f tools/tides/.fes_consts.json; fi   # a cache hit: the plain copy goes

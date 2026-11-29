@@ -1,5 +1,8 @@
-"""FES2022b tide predictions at the forecast points that have no tide station near (plan section 112, step 4), and
-along the coasts with no tide point near (plan section 113 C: tools/tides/coast_points.json, every 50 km since section 116).
+"""FES2022b tide predictions along the coasts with no tide point near (plan section 113 C: tools/tides/coast_points.json,
+every 50 km since section 116). The forecast points had their own model tide from section 112 until section 116 round 2
+(owner, 2026-11-28: "If there is a tide model point every 50 km they are not needed at forecast points as well ... The
+forecast point should drop the tide station, not the coastal point"): FORECAST_TIDES is off, so the job makes the coast
+points only, and the forecast points' rows leave the index (their files go at the following run: stale_keys).
 
     python -I tools/tides/fes_points.py --fes-dir FES2022B_OCEAN_EXTRAPOLATED --mask mask_fes2022B.nc \
         --out build/tides-fes [--consts consts.json] [--upload]
@@ -10,10 +13,10 @@ the owner's AVISO+ credentials and publishes PREDICTIONS only; the constants it 
 (`--consts`, never uploaded).
 
 Steps:
-  1. points: the forecast stations (station_coords.json, zones station_timezones.json) farther than STATION_KM from
-     every tide station the layer already has (NOAA tide_stations.json, TICON tide_global.json, the agencies'
-     tide_national.json), and the coast points (tools/tides/coast_points.json, built by build_coast_points.py: 25 km
-     clear of those stations; one within FORECAST_NEAR_KM of a forecast point with a model tide is left out);
+  1. points: the coast points (tools/tides/coast_points.json, built by build_coast_points.py: 25 km clear of every tide
+     station the layer already has); with FORECAST_TIDES also the forecast stations (station_coords.json, zones
+     station_timezones.json) farther than STATION_KM from every tide station (NOAA tide_stations.json, TICON
+     tide_global.json, the agencies' tide_national.json);
   2. constants (only when --consts is missing or was made for other points): per FES constituent file
      ("<name>_fes2022.nc": amplitude cm, phase deg, lat x lon, 1/30 deg, extrapolated over the coast), the complex
      value bilinearly from the 4 surrounding cells when all are ocean, else the nearest ocean cell within NEAREST_KM;
@@ -24,8 +27,9 @@ Steps:
   3. LAT per point over 18.61 years (tide_harmonic, convention 'fes');
   4. predictions: from 00:00 UTC two days back, DAYS days at 30 minutes + the highs and lows (6-min series), heights
      above LAT in cm -> out/p/<id>.json; the index out/points.json (id, name, lat, lon, zone);
-  5. --upload: R2 (env R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET) under tides/fes/v1/, the point
-     files first, the index last.
+  5. --upload: R2 (env R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET) under tides/fes/v1/ (or a
+     preview's --prefix tides/fes/preview...: the workflow's `preview` input, any branch; the test site reads it with
+     TIDES_MODEL_PREFIX), the point files first, the index last.
 """
 import argparse
 import hashlib
@@ -46,6 +50,8 @@ import tide_harmonic as H  # noqa: E402
 import build_global as BG  # noqa: E402
 
 PREFIX = "tides/fes/v1"
+PREVIEW_RE = re.compile(r"tides/fes/preview[a-z0-9-]{0,20}")   # --prefix: a preview run's own folder (section 116 round
+                                                                # 2: the test site reads it; production's stays PREFIX)
 STATION_KM = 10.0
 COAST_KM = 30.0
 NEAREST_KM = 15.0
@@ -56,8 +62,8 @@ MIN_KEPT = 0.05          # fewer points than this share with a model tide = a br
                          # (run 46037126451 kept 452 of 3958 = 11.4%; the broken run kept 2)
 MIN_KEPT_COAST = 0.50    # the coast points lie on the coast: most must get a model tide (section 113 C)
 COAST_PATH = os.path.join(HERE, "coast_points.json")
-FORECAST_NEAR_KM = 25.0  # a coast point this near a forecast point with a model tide is left out (section 116: 25 km,
-                         # as the coast points keep from the tide stations; 15 in 113 C, G82-3)
+FORECAST_TIDES = False   # section 116 round 2 (owner, 2026-11-28): the forecast points get no model tide of their own;
+                         # the coast points every 50 km carry the nearshore tide (and none is left out near a forecast point)
 COAST_NEAREST_KM = 6.0   # a coast point takes the sea's tide only from ocean this near (G80-3: not across a lagoon's
                          # barrier beach or from the sea beyond a lake's shore); no land test (G80-7: small islands)
 UPLOAD_THREADS = 8
@@ -119,8 +125,8 @@ def coast_points(path=COAST_PATH, required=True):
 
 
 def all_points(coast_path=COAST_PATH, required=True):
-    """The forecast points, then the coast points (an id both have: the forecast point's)."""
-    pts = forecast_points()
+    """The coast points; with FORECAST_TIDES the forecast points first (an id both have: the forecast point's)."""
+    pts = forecast_points() if FORECAST_TIDES else []
     seen = {p["id"] for p in pts}
     return pts + [p for p in coast_points(coast_path, required) if p["id"] not in seen]
 
@@ -292,18 +298,17 @@ def set_failures(points, kept_ids):
     return out
 
 
+def every_set_short(points, failed):
+    """Whether every set that has points is short (a broken land test: nothing is cached or published)."""
+    present = {p.get("set", "forecast") for p in points}
+    return bool(failed) and present <= set(failed)
+
+
 def check_sets(points, kept_ids):
     """check_kept for the forecast points (MIN_KEPT: most are at sea) and the coast points (MIN_KEPT_COAST)."""
     failed = set_failures(points, kept_ids)
     if failed:
         raise SystemExit("; ".join(failed.values()))
-
-
-def drop_coast_near_forecast(keep, near_km=FORECAST_NEAR_KM):
-    """A coast point within FORECAST_NEAR_KM of a forecast point that has a model tide is left out: that stretch of
-    coast has its tide point (G80-7: a forecast point without one leaves its coast points in)."""
-    grid = BG.Grid([(p["lat"], p["lon"]) for p in keep if p.get("set", "forecast") == "forecast"])
-    return [p for p in keep if p.get("set") != "coast" or not grid.near(p["lat"], p["lon"], near_km)]
 
 
 def predict_point(prep, lat0, begin, days=DAYS):
@@ -324,10 +329,14 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--consts", default=os.path.join(HERE, ".fes_consts.json"))
     ap.add_argument("--upload", action="store_true")
+    ap.add_argument("--prefix", default=PREFIX, help="the R2 folder: %s, or a preview's tides/fes/preview..." % PREFIX)
     ap.add_argument("--geonames")
     ap.add_argument("--cache-key", action="store_true", help="print key=<the constants' Actions cache key> and stop")
     args = ap.parse_args()
+    prefix = check_prefix(args.prefix)
     points = all_points()
+    if not points:                                  # G84-1: an empty coast file must not empty the index (and its files)
+        raise SystemExit("no points: nothing made, nothing published")
     ph = _points_hash(points)
     if args.cache_key:
         print("key=" + cache_key(points))
@@ -363,7 +372,7 @@ def main():
             raise SystemExit("no constants cached for these points, no --fes-dir and no partial file")
         tab = H.table()
         keep = [p for p in points if p["id"] in consts]
-        if len(set_failures(points, set(consts))) == len(SETS):        # every set short: a broken land test, nothing
+        if every_set_short(points, set_failures(points, set(consts))):  # every set short: a broken land test, nothing
             check_sets(points, set(consts))                             # cached (run 45958228397); one set short: cached
         stations = [{"consts_m": [tuple(c) for c in consts[p["id"]]["c"]]} for p in keep]
         lat0 = _lat_offsets_fes(stations, tab)
@@ -377,9 +386,9 @@ def main():
     # G80-2: each set stands on its own: a set short of its share is not published (its previous rows are carried over
     # from the index online) and the job fails at the end, after the other set is published and the constants cached
     failed = set_failures(points, set(consts))
-    if len(failed) == len(SETS):
+    if every_set_short(points, failed):
         check_sets(points, set(consts))
-    keep = drop_coast_near_forecast([p for p in keep if p.get("set", "forecast") not in failed])
+    keep = [p for p in keep if p.get("set", "forecast") not in failed]
     places = BG.load_geonames(args.geonames)
     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     begin = int((today - timedelta(days=2)).timestamp())
@@ -404,7 +413,7 @@ def main():
     print("points: %d forecast points, %d with a model tide" % (nf, kf))
     print("coast points: %d, %d with a model tide" % (len(points) - nf, len(index) - kf))
     if args.upload:
-        upload(args.out, index, carry=set(failed))
+        upload(args.out, index, carry=set(failed), prefix=prefix)
     if failed:
         raise SystemExit("not published: " + "; ".join(failed.values()))
 
@@ -437,7 +446,15 @@ def row_set(row):
     return "coast" if COAST_ID_RE.fullmatch(str(row[0])) else "forecast"
 
 
-def upload(out_dir, index, carry=(), s3=None, bucket=None):
+def check_prefix(prefix):
+    """The R2 folder a run may write: production's PREFIX or a preview's (PREVIEW_RE); anything else stops the job."""
+    p = (prefix or "").strip().strip("/")
+    if p != PREFIX and not PREVIEW_RE.fullmatch(p):
+        raise SystemExit("--prefix %r is neither %s nor tides/fes/preview..." % (prefix, PREFIX))
+    return p
+
+
+def upload(out_dir, index, carry=(), s3=None, bucket=None, prefix=PREFIX):
     """The point files (UPLOAD_THREADS at a time), then the index (rows of a set in `carry` come from the index online:
     G80-2), then the point files that neither the old nor the new index lists are deleted (G80-5: a point dropped now
     goes at the next run, after the site, the edge and open pages have moved on), DELETE_BATCH a request, errors raise."""
@@ -451,7 +468,7 @@ def upload(out_dir, index, carry=(), s3=None, bucket=None):
                                         request_checksum_calculation="when_required",
                                         response_checksum_validation="when_required"))
         bucket = os.environ["R2_BUCKET"]
-    old = old_index(s3, bucket)
+    old = old_index(s3, bucket, prefix)
     if carry:
         index = list(index) + [r for r in old if row_set(r) in carry]
         path = os.path.join(out_dir, "points.json")
@@ -463,7 +480,7 @@ def upload(out_dir, index, carry=(), s3=None, bucket=None):
     def put(row):
         local = row[0].split(":", 1)[1]
         with open(os.path.join(out_dir, "p", local + ".json"), "rb") as fh:
-            s3.put_object(Bucket=bucket, Key="%s/p/%s.json" % (PREFIX, local), Body=fh.read(),
+            s3.put_object(Bucket=bucket, Key="%s/p/%s.json" % (prefix, local), Body=fh.read(),
                           ContentType="application/json", CacheControl="public, max-age=21600")
 
     from concurrent.futures import ThreadPoolExecutor
@@ -471,11 +488,11 @@ def upload(out_dir, index, carry=(), s3=None, bucket=None):
     with ThreadPoolExecutor(UPLOAD_THREADS) as pool:                  # ~17,000 files: a few at a time (section 113 C)
         list(pool.map(put, fresh))                                    # an error raises here: the index is not sent
     with open(os.path.join(out_dir, "points.json"), "rb") as fh:          # the index last
-        s3.put_object(Bucket=bucket, Key="%s/points.json" % PREFIX, Body=fh.read(),
+        s3.put_object(Bucket=bucket, Key="%s/points.json" % prefix, Body=fh.read(),
                       ContentType="application/json", CacheControl="public, max-age=3600")
-    print("uploaded %d point files + points.json under %s/ (%d rows carried over)" % (len(fresh), PREFIX,
+    print("uploaded %d point files + points.json under %s/ (%d rows carried over)" % (len(fresh), prefix,
                                                                                      len(index) - len(fresh)))
-    gone = stale_keys(s3, bucket, index, old)
+    gone = stale_keys(s3, bucket, index, old, prefix)
     for i in range(0, len(gone), DELETE_BATCH):
         res = s3.delete_objects(Bucket=bucket, Delete={"Objects": [{"Key": k} for k in gone[i:i + DELETE_BATCH]],
                                                        "Quiet": True})
@@ -484,10 +501,10 @@ def upload(out_dir, index, carry=(), s3=None, bucket=None):
     print("removed %d point files neither index lists" % len(gone))
 
 
-def old_index(s3, bucket):
+def old_index(s3, bucket, prefix=PREFIX):
     """The rows of the index online, or [] when there is none yet."""
     try:
-        body = s3.get_object(Bucket=bucket, Key="%s/points.json" % PREFIX)["Body"].read()
+        body = s3.get_object(Bucket=bucket, Key="%s/points.json" % prefix)["Body"].read()
     except Exception as exc:                                         # noqa: BLE001
         if "NoSuchKey" in type(exc).__name__ or "NoSuchKey" in str(exc) or "404" in str(exc):
             return []
@@ -495,12 +512,12 @@ def old_index(s3, bucket):
     return json.loads(body.decode("utf-8")).get("points") or []
 
 
-def stale_keys(s3, bucket, index, old=()):
-    """The point files under PREFIX/p/ that neither the new index nor the old one lists."""
-    want = {"%s/p/%s.json" % (PREFIX, row[0].split(":", 1)[1]) for row in list(index) + list(old)}
+def stale_keys(s3, bucket, index, old=(), prefix=PREFIX):
+    """The point files under <prefix>/p/ that neither the new index nor the old one lists."""
+    want = {"%s/p/%s.json" % (prefix, row[0].split(":", 1)[1]) for row in list(index) + list(old)}
     gone, token = [], None
     while True:
-        kw = {"Bucket": bucket, "Prefix": PREFIX + "/p/"}
+        kw = {"Bucket": bucket, "Prefix": prefix + "/p/"}
         if token:
             kw["ContinuationToken"] = token
         page = s3.list_objects_v2(**kw)

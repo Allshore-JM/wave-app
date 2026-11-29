@@ -11,3 +11,5 @@ tools/tides/.fes_partial.json
 tools/tides/.ne_10m_coastline.geojson
 # OpenStreetMap land polygons for the tide tools (plan section 116; ~0.9 GB, never committed)
 tools/tides/.osm_land/
+tools/tides/.ne_10m_geography_marine_polys.geojson
+tools/tides/.ne_10m_geography_regions_polys.geojson

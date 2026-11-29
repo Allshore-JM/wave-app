@@ -5,7 +5,8 @@ locations they represent"; 1.5 km off the real shoreline).
 
 For every tide point the site lists, except the coast points (build_coast_points.py places those over the water
 itself): NOAA's stations (tide_stations.json), TICON's gauges (tide_global.json), the agencies' stations
-(tide_national.json) and the forecast points that may carry a model tide (fes_points.forecast_points: model:<id>).
+(tide_national.json); and, only while fes_points.FORECAST_TIDES is on, the forecast points that may carry a model tide
+(model:<id>; off since section 116 round 2).
 Each goes through seaward.seaward() against OpenStreetMap's land polygons; the points that move are written to the
 committed tide_display.json {id: drawn lat, lon}. The site draws those icons there (app._tide_display); every lookup,
 distance and window keeps the real position. A point more than seaward.MAX_INLAND_KM inside land (an upriver gauge, a
@@ -43,7 +44,8 @@ def tide_points():
             sid = str(r[f.index("id")])
             out.append((sid, r[f.index("name")], kind if kind != "agency" else sid.split(":", 1)[0],
                         float(r[f.index("lat")]), (float(r[f.index("lon")]) + 180.0) % 360.0 - 180.0))
-    out += [(p["id"], p["src"], "model", p["lat"], p["lon"]) for p in F.forecast_points()]
+    if F.FORECAST_TIDES:
+        out += [(p["id"], p["src"], "model", p["lat"], p["lon"]) for p in F.forecast_points()]
     return out
 
 

@@ -2869,8 +2869,11 @@ agency's chart datum, said in the window.
   waits for the first (the answer is cached before it is woken), each agency has a request budget
   (`TIDE_AGENCY_PER_MIN`, spent only after the shared build cap is held) and the far-feed time limits. Not used: SHOM, Puertos del Estado, Instituto Hidrografico, BSH, BOM / WA DoT (paid or not
   open), UKHO Discovery (caching not allowed); Korea KHOA and Taiwan CWA need free keys (later).
-- **Tide-model points** (type M, dashed ring): FES2022b (CNES / AVISO+) at the forecast stations with no tide station
-  within 10 km and land within 30 km. Licensed to the owner's AVISO+ account, so the model never reaches the site: the
+- **Tide-model points** (type M, dashed ring): FES2022b (CNES / AVISO+) at the coast points every 50 km with no tide
+  station near (below). Until plan section 116 round 2 the forecast stations with no tide station within 10 km and land
+  within 30 km had one too; the owner (2026-11-28): "If there is a tide model point every 50 km they are not needed at
+  forecast points as well ... The forecast point should drop the tide station, not the coastal point", so
+  `fes_points.FORECAST_TIDES` is off and the job makes the coast points only. Licensed to the owner's AVISO+ account, so the model never reaches the site: the
   twice-weekly job (Mon + Thu; the first run, with no cache, downloads ~3 h) `.github/workflows/tides-fes.yml` (`tools/tides/fes_points.py`) extracts the constants on the runner (kept
   in the Actions cache encrypted with AVISO_PASS: the repository is public), predicts 47 days from two days back and
   publishes predictions only, to R2 `tides/fes/v1/` (`points.json` + `p/<id>.json`, cm above LAT). FES2022b is
@@ -2878,26 +2881,37 @@ agency's chart datum, said in the window.
   login; their FTP has no TLS, so it is not used) one constituent file at a time (`fes_points.py --add-file`, then deleted: one global grid on
   disk). The grids are the EXTRAPOLATED ones (values over land too), so "ocean" and "land" come from AVISO+'s
   `mask_fes2022B.nc` (1 MB, downloaded first; only 0 = native ocean is ocean; `--mask` is required to make
-  constants), and the job stops without publishing or caching when fewer than 5% of the forecast points (50% of the coast
-  points) get a model tide
+  constants), and the job stops without publishing or caching when fewer than 50% of the coast points (5% of the
+  forecast points, while they had one) get a model tide
   (run 45958228397 read the grids without the mask and kept 2; run 46037126451 with it kept 452 of 3,958 = 11.4%).
   Coast points (plan section 113 C): `tools/tides/build_coast_points.py` walks Natural Earth's 10 m coastline (public
   domain, pinned commit + sha256, cached beside the script, not committed; "Coastline" features only) every 50 km below
   66 degrees (plan section 116; 25 km in 113 C), 25 km clear of every tide station and 35 km from each other, then moves
   each one over the water (below), into the committed `tools/tides/coast_points.json` (~5,480 points; ids
-  `model:c<lat><lon>` in 1/100 degree of the walked spot, kept between builds; position and name from the moved spot; zones by the nearest-zone rule, UTC south of 60 S) with each point's NAME, made
-  there once: "Off <GeoNames town>" for the point nearest a town within 15 km, else "<km> km <direction> of <town>"
-  (within 300 km), else its position; unique; proper place names, never surf spots (owner, 2026-11-27). The job adds
-  them to the forecast points: a coast point needs AVISO ocean within 6 km of itself (a lake, the Caspian or a lagoon
-  behind a barrier gets no tide from the sea beyond) and no land test (small islands), and one within 25 km of a forecast
-  point that got a model tide is left out (`FORECAST_NEAR_KM`; 15 km before section 116). Each set is checked on its own (forecast >= 5%, coast >= 50% kept): a short
+  `model:c<lat><lon>` in 1/100 degree of the walked spot, kept between builds; position and name from the moved spot) with
+  each point's zone and NAME, made there once by `tools/tides/coast_names.py` (section 116 round 2). The zone is the
+  civil zone of the point's own coast (its walked spot, read back from the id), else the moved point's, else the
+  nearest-civil rule; UTC south of 60 S (the 113 C file gave the point off G-Land, Java, Asia/Manila, UTC+8, so its
+  times read an hour late; the published index keeps that until a production run publishes the new file). The name, the first that applies: "Off <GeoNames town>" (15 km), "Off <island>" (a Natural Earth
+  island of at most 20,000 km2 within 10 km), "<km> km <direction> of <town>" (50 km), a named Natural Earth island group
+  or bay / gulf / strait / channel / sound / fjord / inlet / lagoon (the smaller first; not the regional groups such as
+  the Greater Sunda Islands), "<km> km <direction> of <town>" (300 km), else its position; unique (an island twice: its
+  side, "Off Siberut (NW)"; a feature twice: its far town in brackets); proper place names, never surf spots (owner,
+  2026-11-27). `build_coast_points.py --relabel` works out the names and zones again for the committed points (no
+  placing; seconds). Natural Earth's regions and marine polygons are pinned (commit + sha256) and cached beside the
+  script, never committed. The job: a coast point needs AVISO ocean within 6 km of itself (a lake, the Caspian or a
+  lagoon behind a barrier gets no tide from the sea beyond) and no land test (small islands); none is left out near a
+  forecast point any more (section 116 round 2). Each set is checked on its own (forecast >= 5%, coast >= 50% kept): a short
   set is not published (its rows online are carried over) and the job fails after publishing the other set and caching
   the constants (cached also when the job fails later: actions/cache restore + save; never when every set is short).
   The cache key is `fes_points.py --cache-key` (the points' positions + `CONST_VERSION`: bump it when the way constants
-  are made changes; names and other code keep the cache). Only Live-Buoy-Update publishes (a run from any other branch
-  is a dry run). Upload: point files 8 at a time, the index (with a `set` column) last, then the point files that
-  neither the old nor the new index lists are deleted, 250 a request, R2's errors raise. The site's `FES_COAST=0` hides
-  the coast points (default on). Rebuild the coast points after the tide snapshots change. A cache that cannot be decrypted (a changed AVISO_PASS) is rebuilt (bump the cache key `fes-consts-v1` to drop
+  are made changes; names and other code keep the cache). Only Live-Buoy-Update publishes to `tides/fes/v1` (a run
+  from any other branch is a dry run). A run with the `preview` input (any branch) publishes only to
+  `tides/fes/preview`, and a site with `TIDES_MODEL_PREFIX=tides/fes/preview` (the test site, for a look before
+  shipping; any other value is ignored) reads that folder instead. Upload: point files 8 at a time, the index (with a `set` column) last, then the point files that
+  neither the old nor the new index lists are deleted, 250 a request, R2's errors raise; an empty point list stops the
+  job (G84-1). The site's `FES_COAST=0` hides the coast points (default on; with the forecast points' model tides off
+  that is every model point). Preview runs have their own concurrency group (G84-2). Rebuild the coast points after the tide snapshots change. A cache that cannot be decrypted (a changed AVISO_PASS) is rebuilt (bump the cache key `fes-consts-v1` to drop
   it). The site reads the list at most hourly (5 min after a failed read; outside the tide lock;
   `/api/tides/stations` changes when it does) and a point's file when it opens; a model point's window works before any
   list request. Needs the secrets AVISO_USER / AVISO_PASS; until the first run there are no model points.
@@ -2911,7 +2925,7 @@ agency's chart datum, said in the window.
   sound or lagoon gauge, such as Ocean City (Isle of Wight Bay)), or with clear water only beyond its reach, is left
   where it is and reported. Coast points move up to 10 km, from as far as 10 km inland (Natural Earth's line is that far
   off in places); the walk keeps one where it can (one pass: a dropped point's next sample is tried); one left on land,
-  moved past 66 degrees, or then within 15 km of a tide station or 35 km of another kept point is dropped. Every other tide icon (NOAA, TICON, the agencies, the forecast points' model tides) moves up to 5 km:
+  moved past 66 degrees, or then within 15 km of a tide station or 35 km of another kept point is dropped. Every other tide icon (NOAA, TICON, the agencies) moves up to 5 km:
   `tools/tides/build_display_positions.py [--report r.txt]` writes the committed `tide_display.json` (only the icons that
   move: id, drawn lat/lon, metres moved; the report lists moves over 3 km and icons left on land). The site sends those
   drawn positions in `/api/tides/stations` only; lookups, distances, dedups and the windows keep the real positions and

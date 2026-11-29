@@ -17,6 +17,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools", "tides"))
 import build_coast_points as C  # noqa: E402
 import build_global as BG  # noqa: E402
+import coast_names as CN  # noqa: E402
 import fes_points as F  # noqa: E402
 import tide_global as G  # noqa: E402
 
@@ -132,6 +133,11 @@ def test_all_points_and_the_checks_per_set(tmp_path, monkeypatch):
         encoding="utf-8")
     monkeypatch.setattr(F, "forecast_points", lambda: [{"id": "model:51201", "src": "51201", "lat": 21.0, "lon": -158.0,
                                                         "tz": "Pacific/Honolulu"}])
+    # section 116 round 2 (owner): the forecast points get no model tide; the coast points carry it
+    assert F.FORECAST_TIDES is False
+    pts = F.all_points(str(path))
+    assert [(p["id"], p.get("set", "forecast")) for p in pts] == [("model:c1", "coast"), ("model:51201", "coast")]
+    monkeypatch.setattr(F, "FORECAST_TIDES", True)
     pts = F.all_points(str(path))
     assert [(p["id"], p.get("set", "forecast")) for p in pts] == [("model:51201", "forecast"), ("model:c1", "coast")]
     assert pts[1]["name"] == "Off Somewhere"
@@ -156,11 +162,16 @@ def test_point_names_are_place_names_or_positions():
     assert F.point_name({"lat": -40.0, "lon": 100.0}, places) == "Sea -40.00, 100.00"
 
 
+def _town_at(places):
+    far = C.far_grid(places)
+    return lambda la, lo, d: C.nearest_far(far, la, lo, d)
+
+
 def test_g80_1_coast_names_are_unique_place_names():
     pts = [("model:a", 57.41, -6.10), ("model:b", 57.30, -5.80), ("model:c", 57.0, -5.0), ("model:d", -15.9, -145.06),
            ("model:e", 57.415, -6.105)]
     places = [(57.4129, -6.1942, "Portree", 2500)]
-    got = C.names(pts, places)
+    got = CN.names(pts, _town_at(places), None)
     near_a, near_e = BG.km(57.4129, -6.1942, 57.41, -6.10), BG.km(57.4129, -6.1942, 57.415, -6.105)
     first, second = ("model:e", "model:a") if near_e < near_a else ("model:a", "model:e")
     assert got[first] == "Off Portree", got                    # the nearest point keeps "Off Portree"
@@ -216,13 +227,12 @@ def test_g80_3_7_a_coast_point_needs_the_sea_within_6_km_and_no_land_test(tmp_pa
     assert any("coast points: 2 of 3 with ocean within 6 km" in l for l in logs), logs
 
 
-def test_g80_7_coast_points_near_a_kept_forecast_point_go():
-    keep = [{"id": "model:51201", "lat": 21.0, "lon": -158.0},
-            {"id": "model:c1", "lat": 21.05, "lon": -158.0, "set": "coast"},               # 5.6 km: goes
-            {"id": "model:c3", "lat": 21.18, "lon": -158.0, "set": "coast"},               # 20 km: goes (25 km, G82-3)
-            {"id": "model:c2", "lat": 21.3, "lon": -158.0, "set": "coast"}]                # 33 km: stays
-    assert F.FORECAST_NEAR_KM == 25.0
-    assert [p["id"] for p in F.drop_coast_near_forecast(keep)] == ["model:51201", "model:c2"]
+def test_116r2_no_coast_point_is_dropped_near_a_forecast_point_and_one_set_short_is_every_set():
+    assert not hasattr(F, "drop_coast_near_forecast") and not hasattr(F, "FORECAST_NEAR_KM")
+    coast = [{"id": "c%d" % i, "set": "coast"} for i in range(10)]
+    assert F.every_set_short(coast, {"coast": "x"}) and not F.every_set_short(coast, {})
+    both = [{"id": "f0"}] + coast
+    assert not F.every_set_short(both, {"coast": "x"}) and F.every_set_short(both, {"coast": "x", "forecast": "y"})
 
 
 def test_g80_1_the_cache_key_follows_positions_and_the_version_not_names(monkeypatch):
@@ -264,11 +274,14 @@ def test_g80_2_one_set_short_is_cached_and_carried_over_the_other_published(tmp_
 
 
 class FakeS3:
-    def __init__(self, listed, old=None, fail=None, refuse=None):
+    def __init__(self, listed, old=None, fail=None, refuse=None, old_key=None):
         self.puts, self.deleted, self.listed, self.fail, self.old, self.refuse = [], [], listed, fail, old, refuse
+        self.old_key = old_key
         self.batches = []
 
     def get_object(self, Bucket, Key):
+        if self.old_key and Key != self.old_key:
+            raise RuntimeError("An error occurred (NoSuchKey) when calling the GetObject operation: %s" % Key)
         if self.old is None:
             raise RuntimeError("An error occurred (NoSuchKey) when calling the GetObject operation")
         import io
@@ -282,7 +295,8 @@ class FakeS3:
             self.sent_index = json.loads(Body.decode("utf-8"))
 
     def list_objects_v2(self, **kw):
-        keys, start = self.listed, int(kw.get("ContinuationToken") or 0)
+        keys = [k for k in self.listed if k.startswith(kw.get("Prefix", ""))]
+        start = int(kw.get("ContinuationToken") or 0)
         page = keys[start:start + 2]
         out = {"Contents": [{"Key": k} for k in page], "IsTruncated": start + 2 < len(keys)}
         if out["IsTruncated"]:
@@ -388,14 +402,14 @@ def test_g80_8_the_vectorised_search_at_the_grid_wrap_and_edges():
             assert abs(d - ref[0]) < 1e-9 and v == amp[ref[1], ref[2]] * np.exp(-1j * np.radians(pha[ref[1], ref[2]]))
 
 
-def test_g80_2_7_main_drops_coast_points_by_kept_forecast_points_and_hands_a_short_set_to_the_upload(tmp_path, monkeypatch):
+def test_g80_2_7_main_keeps_coast_points_by_forecast_points_and_hands_a_short_set_to_the_upload(tmp_path, monkeypatch):
     pts = [{"id": "model:51201", "src": "51201", "lat": 21.67, "lon": -158.12, "tz": "Pacific/Honolulu"},
            {"id": "model:c0000000001", "src": "coast", "lat": 21.70, "lon": -158.12, "tz": "UTC", "set": "coast", "name": "A"},
            {"id": "model:c0000000002", "src": "coast", "lat": 22.5, "lon": -158.12, "tz": "UTC", "set": "coast", "name": "B"}]
     monkeypatch.setattr(F, "all_points", lambda *a, **k: pts)
     monkeypatch.setattr(F.BG, "load_geonames", lambda path: BG.Grid([]))
     sent = []
-    monkeypatch.setattr(F, "upload", lambda out, index, carry=(): sent.append((list(index), set(carry))))
+    monkeypatch.setattr(F, "upload", lambda out, index, carry=(), prefix=F.PREFIX: sent.append((list(index), set(carry))))
     good = {"c": [["m2", 0.3, 40.0], ["k1", 0.2, 10.0]], "km": 0.0, "coast": True}
     partial = F.new_partial(pts)
     partial["done"] = ["m2"]
@@ -407,7 +421,8 @@ def test_g80_2_7_main_drops_coast_points_by_kept_forecast_points_and_hands_a_sho
                                       "--upload"])
     F.main()
     index, carry = sent[-1]
-    assert [r[0] for r in index] == ["model:51201", "model:c0000000002"], "the coast point 3 km from 51201 goes"
+    assert [r[0] for r in index] == ["model:51201", "model:c0000000001", "model:c0000000002"], \
+        "section 116 round 2: a coast point 3 km from a forecast point stays"
     assert carry == set()
     # the coast set short (both dead): published without it, handed over to be carried, then the job fails
     partial["dead"] = ["model:c0000000001", "model:c0000000002"]
@@ -417,3 +432,122 @@ def test_g80_2_7_main_drops_coast_points_by_kept_forecast_points_and_hands_a_sho
         F.main()
     index, carry = sent[-1]
     assert [r[0] for r in index] == ["model:51201"] and carry == {"coast"}
+
+
+# ------------------------------------------------------------------- section 116 round 2: zones, names, the preview
+
+def test_116r2_the_walked_spot_comes_back_from_the_id():
+    for lat, lon in ((-8.7326, 114.3686), (21.3, -157.86), (0.0, 179.99), (0.0, -179.99), (-59.9, 0.0), (65.9, -18.2)):
+        la, lo = CN.walked_spot(C.point_id(lat, lon))
+        assert abs(la - lat) <= 0.005 + 1e-9 and abs(((lo - lon + 180) % 360) - 180) <= 0.005 + 1e-9, (lat, lon, la, lo)
+
+
+def test_116r2_a_coast_point_takes_its_own_coasts_zone():
+    pid = C.point_id(-8.7326, 114.3686)                                  # G-Land's coast (Java, UTC+7)
+
+    def lookup(la, lo):
+        return {(-8.73, 114.37): "Asia/Jakarta", (-8.6, 114.6): "Asia/Makassar"}.get((round(la, 2), round(lo, 2)), "Etc/GMT-8")
+    # the moved point lies across the strait in Bali's zone: the coast's own zone wins
+    assert CN.zone(pid, -8.6, 114.6, lookup, lambda la, lo: "Asia/Manila") == "Asia/Jakarta"
+    # the coast spot at sea in the zone data: the moved point's own, else the nearest-civil rule
+    assert CN.zone(C.point_id(-9.5, 114.0), -8.6, 114.6, lookup, lambda la, lo: "Asia/Manila") == "Asia/Makassar"
+    assert CN.zone(C.point_id(-9.5, 114.0), -9.4, 114.1, lookup, lambda la, lo: "Asia/Jakarta") == "Asia/Jakarta"
+    assert CN.zone(pid, -64.0, -60.0, lookup, lambda la, lo: "x") == "UTC", "south of 60 S"
+
+
+def test_116r2_the_committed_zones_follow_the_coast_and_g_land_is_java_time():
+    doc = json.load(open(C.OUT, encoding="utf-8"))
+    rows = [dict(zip(doc["fields"], r)) for r in doc["points"]]
+    near = [r for r in rows if BG.km(-8.73, 114.37, r["lat"], r["lon"]) < 60 and r["lon"] < 114.6]
+    assert near and all(r["tz"] == "Asia/Jakarta" for r in near), near
+    etc = [r["name"] for r in rows if r["tz"].startswith("Etc/") and r["lat"] >= -60.0]
+    assert len(etc) <= 8, etc          # only uninhabited islands with no civil zone (Heard, Bouvet, Baker, Tromelin ...)
+
+
+def _feats(*items):
+    from shapely.geometry import box
+    return CN.Features([(label, kind, area, (y0 + y1) / 2, (x0 + x1) / 2, box(x0, y0, x1, y1))
+                        for label, kind, area, (x0, y0, x1, y1) in items])
+
+
+def test_116r2_names_town_island_feature_far_town_position():
+    pytest.importorskip("shapely")
+    feats = _feats(("Little Island", "island", 400.0, (10.0, 10.0, 10.2, 10.2)),
+                   ("Big Island", "island", 900.0, (30.0, 10.0, 30.2, 10.2)),
+                   ("Some Islands", "group", 50000.0, (20.0, 20.0, 22.0, 22.0)),
+                   ("Gulf of Here", "marine", 30000.0, (40.0, 0.0, 42.0, 2.0)),
+                   ("Bay of There", "marine", 3000.0, (40.5, 0.5, 41.0, 1.0)))
+    places = [(10.25, 10.1, "Islandtown", 100), (0.0, 44.5, "Fartown", 100), (60.0, 60.0, "Coldtown", 100)]
+    pts = [("model:town", 10.3, 10.1),                   # 5.6 km from Islandtown (on the island): the town first
+           ("model:isl", 10.1, 9.95),                    # 16 km off Little Island's middle, 5.5 km off its edge
+           ("model:grp", 21.0, 21.0),                    # inside Some Islands, no town: the group
+           ("model:bay", 0.75, 40.75),                   # inside both marine areas: the smaller (Bay of There)
+           ("model:gulf", 1.5, 41.5),                    # the gulf only; Fartown 335 km away: none within FAR_KM
+           ("model:big1", 10.1, 29.95), ("model:big2", 10.1, 30.25),   # two off Big Island: each gets its side
+           ("model:far", 60.0, 62.0),                    # Coldtown 111 km: far town
+           ("model:none", -40.0, -40.0)]
+    got = CN.names(pts, _town_at(places), feats)
+    assert got["model:town"] == "Off Islandtown"
+    assert got["model:isl"] == "Off Little Island"
+    assert got["model:grp"] == "Some Islands"
+    assert got["model:bay"] == "Bay of There"
+    assert got["model:gulf"] == "Gulf of Here"
+    assert got["model:big1"] == "Off Big Island (W)" and got["model:big2"] == "Off Big Island (E)"
+    assert got["model:far"] == "%d km E of Coldtown" % round(BG.km(60.0, 60.0, 60.0, 62.0))
+    assert got["model:none"] == "Coast -40.00, -40.00"
+    # a feature twice: each with its far town, else its position
+    got = CN.names([("model:g1", 21.0, 21.0), ("model:g2", 21.5, 21.5)], _town_at(places), feats)
+    assert got == {"model:g1": "Some Islands (21.00, 21.00)", "model:g2": "Some Islands (21.50, 21.50)"}
+
+
+def test_116r2_committed_names_are_unique_and_rarely_a_position():
+    doc = json.load(open(C.OUT, encoding="utf-8"))
+    names = [dict(zip(doc["fields"], r))["name"] for r in doc["points"]]
+    assert len(set(names)) == len(names)
+    assert sum(n.startswith("Coast ") for n in names) < 100, "names by position only where nothing is named"
+    assert not any(g in n for n in names for g in CN.REGIONAL_GROUPS)
+    assert "Natural Earth's islands and marine areas" in doc["source"]
+
+
+def test_116r2_preview_prefix_in_the_job_and_on_the_site(tmp_path):
+    assert F.check_prefix("tides/fes/v1") == "tides/fes/v1"
+    assert F.check_prefix("tides/fes/preview/") == "tides/fes/preview"
+    for bad in ("tides/fes/v2", "tides/fes/preview/../v1", "tides", "", "tides/fes/previewX"):
+        with pytest.raises(SystemExit):
+            F.check_prefix(bad)
+    index = [["model:c0000000001", "Off A", 1, 2, "UTC", "coast"]]
+    out = _out(tmp_path, index)
+    s3 = FakeS3(["tides/fes/preview/p/c0000000009.json", "tides/fes/preview/p/c0000000008.json",
+                 "tides/fes/v1/p/c0000000007.json"], old=[["model:c0000000008", "x", 0, 0, "UTC", "coast"]],
+                old_key="tides/fes/preview/points.json")
+    F.upload(str(out), index, s3=s3, bucket="b", prefix="tides/fes/preview")
+    assert s3.puts == ["tides/fes/preview/p/c0000000001.json", "tides/fes/preview/points.json"]
+    assert s3.deleted == ["tides/fes/preview/p/c0000000009.json"], "the preview's old index kept c8; v1 never touched"
+    assert G.model_prefix({}) == "tides/fes/v1"
+    assert G.model_prefix({"TIDES_MODEL_PREFIX": "tides/fes/preview"}) == "tides/fes/preview"
+    for bad in ("tides/fes/v2", "../x", "tides/fes/preview/../../secret", "http://x"):
+        assert G.model_prefix({"TIDES_MODEL_PREFIX": bad}) == "tides/fes/v1", bad
+    wf = open(os.path.join(ROOT, ".github", "workflows", "tides-fes.yml"), encoding="utf-8").read()
+    assert "ARGS+=(--upload --prefix tides/fes/preview)" in wf
+    assert "group: tides-fes-${{ github.event.inputs.preview == 'true' && 'preview' || 'prod' }}" in wf
+    assert "type: boolean" in wf
+    assert "UPLOAD: ${{ github.ref == 'refs/heads/Live-Buoy-Update'" in wf
+
+
+def test_g84_1_an_empty_point_list_publishes_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(F, "all_points", lambda *a, **k: [])
+    monkeypatch.setattr(F, "upload", lambda *a, **k: pytest.fail("nothing may be uploaded"))
+    monkeypatch.setattr(sys, "argv", ["fes_points.py", "--out", str(tmp_path / "out"), "--upload"])
+    with pytest.raises(SystemExit, match="no points"):
+        F.main()
+
+
+def test_g84_6_an_island_across_the_date_line_is_found():
+    pytest.importorskip("shapely")
+    feats = _feats(("Eastern Islet", "island", 50.0, (-179.99, -16.81, -179.97, -16.79)),
+                   ("Western Islet", "island", 50.0, (179.97, -16.81, 179.99, -16.79)))
+    near = feats.near(-16.8, 179.995, ("island",), 10.0)
+    assert [f[0] for d, f in near] == ["Western Islet", "Eastern Islet"]
+    assert abs(near[1][0] - 0.015 * 111.2 * math.cos(math.radians(16.8))) < 0.05
+    near = feats.near(-16.8, -179.995, ("island",), 10.0)
+    assert [f[0] for d, f in near] == ["Eastern Islet", "Western Islet"]

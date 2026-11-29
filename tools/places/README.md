@@ -129,7 +129,7 @@ pins the committed file's sha256, so a rebuild with new rules must update that p
 `build_islands.py` builds the island and island-group names from Natural Earth's
 `ne_10m_geography_regions_polys.geojson` (classes Island and Island group; the same pinned commit, the file's sha256
 pinned in the script), then (plan section 117) the sea islands and atolls of a committed Wikidata snapshot. Like the
-country names it is a committed UI asset (about 242 KB, 5,850 names; about 80 KB brotli-compressed), not a bucket
+country names it is a committed UI asset (about 242 KB, 5,839 names; about 80 KB brotli-compressed), not a bucket
 prefix.
 
 - **Name:** the English name (`NAME_EN`, else `NAME`) in its formal spelling: Hawaiian names with the ʻokina (U+02BB)
@@ -166,7 +166,9 @@ a minute that day (owner's choice). The builder then adds, after Natural Earth's
     that polygon's sea coast (its outer ring without the land borders it shares with another country), or under 20 km2
     there; a sea island the 10 m land merged into the mainland is near the coast and kept (Salsette, São Luís, Riesco,
     Ramree, Värmdö, Bribie); by name or Wikidata id the ones the 10 m land draws as their own polygons or that sit near
-    a coast (Manhattan, Montreal's islands, the Columbia's, Île d'Orléans, the Lena, Mackenzie and Danube deltas ...;
+    a coast (Manhattan, Montreal's islands, the Columbia's, Île d'Orléans, the Lena, Mackenzie and Danube deltas, and the
+    river-mouth islands: the Yangtze's Chongming, the Mekong's, the Orinoco's ...; the owner keeps saltwater lagoon and
+    estuary islands, Venice's lagoon, Île Verte, and the Caspian's;
     Wikidata's own lake / river island classes mark sea islands too, so they are not used);
   - one island under two labels: a name whose base ("Atoll", "Island" ... dropped) is already given within 15 km
     (100 km against a group: Midway Atoll beside Midway Islands), a record within 1 km of a kept one of a like area
@@ -178,6 +180,7 @@ a minute that day (owner's choice). The builder then adds, after Natural Earth's
   For an island in no land polygon between 60 S and 75 N that is not an atoll, it is checked against a polygon within
   3-6 km that is plausibly the island itself (Lemnos, whose point lies in a bay); with none it is at most 9.99 km2
   (Roca Partida, a rock given 1,126 km2). An atoll without an area counts 10 km2.
+- **Order:** the records are sorted largest first (a group by its outline), the order the map places them in.
 - **Shown from:** by area, a little sooner than Natural Earth names islands of that size (it starts nearly all under
   1,000 km2 at 6.0): 1,000 km2 and up 5.0, 100 up 5.4, 10 up 6.0, smaller 6.7; one step sooner when no other named
   island lies within 300 km (Easter Island 5.0). **Gone from:** the same 900 px rule (cap 12).

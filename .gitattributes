@@ -20,3 +20,7 @@ tools/coast/band_v5.json -text
 # The country names (plan section 114): the served bytes are pinned by sha256 in tests/places/test_build_countries.py
 static_ui/countries.json -text
 static_ui/islands.json -text
+# The vector coast sets (plan section 118): the region polygons and the extract manifests are pinned by sha256
+tools/coast/region_*.json -text
+tools/coast/mirror_osm_land_*.json -text
+alert_coast_v6.json -text

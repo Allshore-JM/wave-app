@@ -667,7 +667,7 @@ def ecmwf_notice():
 # The page's own client module (the forecast window, plan section 25): always served (not behind
 # the overlay flag, never under /overlay/), immutable at a versioned URL like the overlay assets.
 # ---------------------------------------------------------------------------------------------
-UI_ASSET_VERSION = "1.36.0"                 # bump on every change to static_ui/* (immutable URLs)
+UI_ASSET_VERSION = "1.36.1"                 # bump on every change to static_ui/* (immutable URLs)
 _UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static_ui")
 _UI_ASSETS = {"forecast.js": "application/javascript", "graticule.js": "application/javascript", "logo.png": "image/png",
               "tools.js": "application/javascript", "livelist.js": "application/javascript", "tides.js": "application/javascript",
@@ -1701,22 +1701,24 @@ def api_wind_stations():
 
 # ---------------------------------------------------------------- Wave pools (plan section 119)
 # Our own hand-curated list of surf pools and deep-water standing waves (wave_pools.py, wave_pools.json), drawn as small
-# wave icons from zoom 6 (static_ui/pools.js). The list is read once; a file that cannot be read or breaks a rule is
-# logged and an empty list is sent (the page carries on). WAVE_POOLS=0 switches the layer off (the route then answers 404).
+# wave icons from zoom 5 (static_ui/pools.js). The list is read once; a row that breaks a rule is left out and logged
+# (the rest are kept; the rules that depend on the day never apply here: G87 P1-1). A file that cannot be read at all is
+# logged and answered 503 without being kept (the page says "unavailable" and asks again a minute later: G87 P2-6).
+# WAVE_POOLS=0 switches the layer off (the route then answers 404).
 WAVE_POOLS = os.environ.get("WAVE_POOLS", "1") != "0"
 _POOLS = {"list": None}
 _POOLS_LOCK = threading.Lock()
 
 
 def _pool_list():
-    """(payload, etag) of the page's list, made once per process."""
+    """(payload, etag) of the page's list, made once per process; None when the file cannot be read (asked again)."""
     with _POOLS_LOCK:
         if _POOLS["list"] is None:
             try:
-                doc = wave_pools.client_doc(wave_pools.load())
-            except Exception as exc:                  # a broken file never takes the page down: no pools, logged
+                doc = wave_pools.client_doc(wave_pools.load(log=logger.warning))
+            except Exception as exc:                  # a broken file never takes the page down: logged, 503, read again
                 logger.error("wave pools: %s", exc)
-                doc = {"source": "", "built": None, "fields": wave_pools.CLIENT_FIELDS, "pools": []}
+                return None
             _POOLS["list"] = _json_payload_and_etag(doc)
         return _POOLS["list"]
 
@@ -1725,7 +1727,10 @@ def _pool_list():
 def api_pools():
     if not WAVE_POOLS:
         return _tide_uncached({"error": "Wave pools are switched off"}, 404)
-    payload, etag = _pool_list()
+    got = _pool_list()
+    if got is None:
+        return _tide_uncached({"error": "Wave pools are unavailable"}, 503)
+    payload, etag = got
     return _station_list_answer(payload, etag)
 
 

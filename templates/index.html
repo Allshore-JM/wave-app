@@ -561,7 +561,7 @@
     .alert-link { display: inline-block; margin-top: 2px; }
     @media (any-pointer: coarse) { .alert-link { padding: 10px 0; } }
     /* wave pools (plan section 119, static_ui/pools.js): a curl in a white disc for a surf pool, a hump for a standing
-       wave; faded with a dashed rim while it is being built; shown from zoom 6, under the tide icons */
+       wave; faded with a dashed rim while it is being built; shown from zoom 5, under the tide icons */
     .lc-pool { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%23fff' stroke='%231d2b4f' stroke-width='1.3'/%3E%3Cpath d='M2.8 14.6 C5.2 14.6 6.4 6.8 10.8 5.6 C14.1 4.8 16.7 6.7 17 9.4 C15.6 8.3 13.5 8.5 13 10.3 C12.6 11.9 13.9 13.1 15.7 12.7 C15 14 13.7 14.6 12.1 14.6 Z' fill='%231971c2'/%3E%3C/svg%3E") center / 100% 100% no-repeat; border: 0; width: 13px; height: 13px; }
     .pool-icon { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%23fff' stroke='%231d2b4f' stroke-width='1.3'/%3E%3Cpath d='M2.8 14.6 C5.2 14.6 6.4 6.8 10.8 5.6 C14.1 4.8 16.7 6.7 17 9.4 C15.6 8.3 13.5 8.5 13 10.3 C12.6 11.9 13.9 13.1 15.7 12.7 C15 14 13.7 14.6 12.1 14.6 Z' fill='%231971c2'/%3E%3C/svg%3E") center / 100% 100% no-repeat; cursor: pointer; }
     .pool-icon.pool-icon-standing { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%23fff' stroke='%231d2b4f' stroke-width='1.3'/%3E%3Cpath d='M2.8 14.4 C5.6 14.4 6.6 7.4 10 7.4 C13.4 7.4 14.4 14.4 17.2 14.4 Z' fill='%231971c2'/%3E%3Cpath d='M6.2 10.6 C7.6 9.2 8.8 8.8 10 8.8' fill='none' stroke='%23fff' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E"); }
@@ -1660,7 +1660,7 @@
     const ALERTS_ON = {{ coastal_alerts|tojson }};
     const alertLayer = L.layerGroup();
     if (ALERTS_ON && initialLayerVisibility.alerts) alertLayer.addTo(map);
-    // Wave pools (plan section 119): surf pools and standing waves from zoom 6 (static_ui/pools.js). WAVE_POOLS=0 on the
+    // Wave pools (plan section 119): surf pools and standing waves from zoom 5 (static_ui/pools.js). WAVE_POOLS=0 on the
     // server leaves the layer out of the legend.
     const POOLS_ON = {{ wave_pools|tojson }};
     const poolLayer = L.layerGroup();
@@ -3834,6 +3834,8 @@
     }
     function rebuildTideMarkers(force = false) {
       tideRebuildDue = false;
+      // the wave pools give way to the same dots (G87 P2-2): they redraw when those change (only if their set changes)
+      if (window.__allshorePools) window.__allshorePools.draw(false);
       const on = tideVisible();
       if (on && !tideListPromise && Date.now() - tideListFailedAt >= TIDE_LIST_RETRY_MS) loadTideStations();
       const all = on ? visibleCopies(tideStationsData) : [], vis = on ? thinTideCopies(all) : [];
@@ -5782,8 +5784,10 @@
     (function initPools() {
       if (!window.AllshorePools) return;
       try {
-        window.AllshorePools.create(map, {
-          layer: poolLayer, tip: textTip,
+        window.__allshorePools = window.AllshorePools.create(map, {
+          layer: poolLayer, tip: textTip, coarse: coarsePointer,
+          // a forecast point, one of My points or a live buoy matters more: an icon that would cover one waits (G87 P2-2)
+          obstacles: function (z) { return tideObstacles(z); },
           onNote: function (t) { poolsNoteText = t; paintPoolsNote(); },
           // a running map tool takes the click (the station markers' rule)
           tool: function (e) {

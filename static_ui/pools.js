@@ -1,11 +1,13 @@
 /* Wave pools on the map (plan section 119).
  *
  * Data: /api/pools (wave_pools.py): our own hand-curated list of surf pools and deep-water standing waves, open or being
- * built (with the year they open). Asked once, when the layer is on and the map is at zoom 6 or closer (a failure is
+ * built (with the year they open). Asked once, when the layer is on and the map is at zoom 5 or closer (a failure is
  * asked again a minute later).
  * Drawing: a small wave in a white disc per venue (a curl for a surf pool, a hump for a standing wave; faded, with a
- * dashed rim, while it is being built), in every world copy in view, under the tide icons. Never shown below zoom 6
- * (owner, 2026-11-29).
+ * dashed rim, while it is being built), in every world copy in view, under the tide icons and the wind flags. Never
+ * shown below zoom 5 (owner, 2026-11-29: zoom 6, then "a slightly wider zoom"). A forecast point, one of My points or
+ * a live buoy matters more: a venue whose icon would cover or crowd one at this zoom is left out until the map is close
+ * enough to part them (G87 P2-2, the tide icons' rule; opts.obstacles). A pool being built whose opening year has passed reads "being built".
  * A click or tap (or Enter / Space on the focused icon) opens a small popup: the venue's name, its machine(s), "Opening
  * <year>" while it is being built, "Members only" / "Private" where that applies, the address and a link to the venue's
  * own website (https only; opened in a new tab). Text only: every word goes in as text, never as HTML. A map tool that is
@@ -17,13 +19,14 @@
   'use strict';
 
   var URL = '/api/pools';
-  var MIN_ZOOM = 6;                 // one region in view (owner, 2026-11-29)
+  var MIN_ZOOM = 5;                 // a region in view (owner, 2026-11-29: one step wider than 6)
   var FAIL_RETRY_MS = 60000;
   var START_DELAY_MS = 1000;
   var VIEW_PAD = 0.25;              // world copies are judged on the view padded like the station markers' copies
-  var Z_OFFSET = 300;               // under the tide icons (400 / 450)
+  var Z_OFFSET = 250;               // under the tide icons (400 / 450) and the wind flags (300 / 350)
   var POP_CHROME = 64;              // the popup's own frame + the pan padding: it fits a 375-px phone
   var ICON = 18;
+  var CLEAR_PX = 8, CLEAR_PX_COARSE = 12;   // the gap kept to a dot's edge (the tide icons' TIDE_CLEAR_PX)
   var FIELDS = ['id', 'name', 'lat', 'lon', 'kind', 'tech', 'status', 'opens', 'access', 'address', 'country', 'website'];
   var LINK_RE = /^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:[\/?#][^\s<>"'\\]*)?$/;
   var MAX_TEXT = 300;
@@ -42,7 +45,7 @@
 
   // A checked answer -> [{id, name, lat, lon, kind, tech, status, opens, access, address, country, website}], or null.
   // A row that does not make sense is left out; the rest are kept.
-  function takeAnswer(j) {
+  function takeAnswer(j, year) {
     if (!j || !Array.isArray(j.fields) || !Array.isArray(j.pools)) return null;
     var at = {};
     for (var i = 0; i < FIELDS.length; i++) {
@@ -54,13 +57,14 @@
       if (!Array.isArray(row)) return;
       var p = {};
       FIELDS.forEach(function (f) { p[f] = row[at[f]]; });
-      p.lat = Number(p.lat); p.lon = Number(p.lon);
+      if (typeof p.lat !== 'number' || typeof p.lon !== 'number') return;
       if (!text(p.id) || !text(p.name) || Object.prototype.hasOwnProperty.call(seen, p.id)) return;
       if (!(p.lat >= -85 && p.lat <= 85 && p.lon >= -180 && p.lon <= 180)) return;
       if (p.kind !== 'pool' && p.kind !== 'standing') return;
       if (p.status !== 'open' && p.status !== 'building') return;
       p.tech = Array.isArray(p.tech) ? p.tech.filter(text) : [];
-      p.opens = (p.status === 'building' && Number.isInteger(p.opens)) ? p.opens : null;
+      // a year already past reads "being built" (the server keeps the row whatever the day: G87 P1-1)
+      p.opens = (p.status === 'building' && Number.isInteger(p.opens) && !(year && p.opens < year)) ? p.opens : null;
       p.access = (p.access === 'members' || p.access === 'private') ? p.access : 'public';
       p.address = text(p.address) || '';
       p.country = text(p.country) || '';
@@ -128,6 +132,8 @@
     var nowMs = opts.now || function () { return Date.now(); };
     var T = opts.timers || { set: function (f, ms) { return setTimeout(f, ms); }, clear: function (t) { clearTimeout(t); } };
     var onNote = opts.onNote || function () {};
+    var obstacles = opts.obstacles || function () { return []; };
+    var coarse = opts.coarse || function () { return false; };
     var tool = opts.tool || function () { return false; };
     var tip = opts.tip || null;
     var pools = null, started = false, fetching = false, failedAt = -Infinity, retryTimer = null;
@@ -160,13 +166,14 @@
         fetching = false;
         if (list) { pools = list; setNote(''); draw(true); return; }
         failedAt = nowMs();
-        setNote('unavailable');
-        if (!retryTimer) retryTimer = T.set(function () { retryTimer = null; sync(); }, FAIL_RETRY_MS);
+        setNote(layerOn() ? 'unavailable' : '');           // never a note for a layer that is off (G87 P2-4)
+        // the timer's own retry is never refused by the clock check (a coarse or stepped clock: G87 P2-5)
+        if (!retryTimer) retryTimer = T.set(function () { retryTimer = null; failedAt = -Infinity; sync(); }, FAIL_RETRY_MS);
       };
       var p;
       try { p = fetchFn(URL, { headers: { Accept: 'application/json' } }); } catch (e) { done(null); return; }
       p.then(function (r) { return r && r.ok ? r.json() : null; })
-        .then(function (j) { done(takeAnswer(j)); }, function () { done(null); });
+        .then(function (j) { done(takeAnswer(j, new Date(nowMs()).getUTCFullYear())); }, function () { done(null); });
     }
 
     function openPopup(p, latlng) {
@@ -179,7 +186,8 @@
 
     function marker(p, o) {
       var name = label(p), ll = [p.lat, p.lon + o];
-      var m = Lf.marker(ll, { icon: iconFor(p), title: name, alt: name, keyboard: true, zIndexOffset: Z_OFFSET });
+      var m = Lf.marker(ll, { icon: iconFor(p), title: name, alt: name, keyboard: true, zIndexOffset: Z_OFFSET,
+                              autoPanOnFocus: false });   // a focused icon never pans the map (G27 RC-3, G87 P2-3)
       if (tip && m.bindTooltip) m.bindTooltip(tip(name));
       m.on('click', function (e) {
         if (tool(e)) return;
@@ -210,11 +218,20 @@
       if (!wanted() || !pools) { if (drawn || popup) clear(); return; }
       var b = map.getBounds().pad(VIEW_PAD), west = b.getWest(), east = b.getEast(), south = b.getSouth(), north = b.getNorth();
       var offs = worldOffsets(west, east), vis = [];
+      var z = map.getZoom(), obs = obstacles(z) || [], keep = ICON / 2 + (coarse() ? CLEAR_PX_COARSE : CLEAR_PX);
       pools.forEach(function (p) {
         if (p.lat < south || p.lat > north) return;
         offs.forEach(function (o) {
           var lon = p.lon + o;
-          if (lon >= west && lon <= east) vis.push([p, o]);
+          if (lon < west || lon > east) return;
+          if (obs.length && map.project) {
+            var q = map.project([p.lat, lon], z);
+            for (var i = 0; i < obs.length; i++) {
+              var d = obs[i], gap = keep + (Number(d.h) || 0);
+              if (Math.abs(d.x - q.x) < gap && Math.abs(d.y - q.y) < gap && Math.hypot(d.x - q.x, d.y - q.y) < gap) return;
+            }
+          }
+          vis.push([p, o]);
         });
       });
       var sig = vis.map(function (v) { return v[0].id + '@' + v[1]; }).join(',');
@@ -235,7 +252,8 @@
     }
 
     map.on('moveend zoomend', function () { sync(); });
-    map.on('overlayadd overlayremove', function (e) { if (e && e.layer === layer) sync(); });
+    // any layer ticked or unticked: this one, or the dots this layer gives way to
+    map.on('overlayadd overlayremove', function () { sync(); });
     var whenReady = opts.whenReady || function (start) {
       var go = function () { T.set(start, START_DELAY_MS); };
       if (doc.readyState === 'complete') go(); else if (root.addEventListener) root.addEventListener('load', go, { once: true });
@@ -253,7 +271,7 @@
 
   root.AllshorePools = {
     create: create,
-    _internals: { URL: URL, CREDIT: CREDIT, MIN_ZOOM: MIN_ZOOM, FAIL_RETRY_MS: FAIL_RETRY_MS, Z_OFFSET: Z_OFFSET, FIELDS: FIELDS,
+    _internals: { URL: URL, CREDIT: CREDIT, MIN_ZOOM: MIN_ZOOM, CLEAR_PX: CLEAR_PX, CLEAR_PX_COARSE: CLEAR_PX_COARSE, ICON: ICON, FAIL_RETRY_MS: FAIL_RETRY_MS, Z_OFFSET: Z_OFFSET, FIELDS: FIELDS,
                   worldOffsets: worldOffsets, safeLink: safeLink, takeAnswer: takeAnswer, label: label, techText: techText,
                   statusText: statusText, placeText: placeText, iconClass: iconClass, buildPopup: buildPopup }
   };

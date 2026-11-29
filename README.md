@@ -3422,13 +3422,16 @@ the minute re-judge (a product coming into force or ending) and closes when its 
 whole zone's coast even when its text names one beach; NWS updates whenever a forecaster does (the map follows within
 about 2 minutes).
 
-## Wave pools (plan section 119, UI asset 1.36.0)
+## Wave pools (plan section 119, UI asset 1.36.1)
 
-The map shows surf pools and deep-water standing waves as small wave icons from zoom 6 (owner, 2026-11-29): a curl
+The map shows surf pools and deep-water standing waves as small wave icons from zoom 5 (owner, 2026-11-29: zoom 6, then one step wider): a curl
 in a white disc for a surf pool, a hump for a standing wave, faded with a dashed rim while it is being built. A click
 or tap opens a popup with the venue's name, its machine(s) (Wavegarden Cove, Endless Surf, Citywave ...), "Opening
 <year>", "Members only" or "Private" where that applies, the address and a link to the venue's own website (https
 only, a new tab). The layer is in the legend ("Wave pools"), on by default, its state kept for the tab like the others.
+A forecast point, one of My points or a live buoy matters more: a venue whose icon would cover one at the current zoom
+waits until the map is close enough to part them (the tide icons' rule, review G87). A pool still "being built" after
+its opening year reads "being built" without a year until the list is updated.
 
 **What is listed:** surf pools and deep-water standing waves (Citywave, UNIT, Yourwave, AWM SurfStream, FlowSurf, Surf
 Brothers) that are open, or being built with an announced opening year. Not listed: FlowRider and other thin sheet
@@ -3440,7 +3443,10 @@ Today, The Inertia) were used only as a checklist that nothing was missed, never
 (or the hall of an indoor wave, or the site of one being built): placed by eye on Esri World Imagery, or from Wikidata
 (CC0), the operator, or OpenStreetMap (`coord_src: "osm"`; the map credits "Wave pool positions in part (c)
 OpenStreetMap contributors" while the icons are drawn). `/api/pools` sends the page's fields only (no bookkeeping),
-read once per process, with an ETag; a file that breaks a rule is logged and an empty list is sent.
+read once per process, with an ETag. A row that breaks a rule is left out and logged (the rest are kept); the rules that
+depend on the day (an opening year passed, a check over a year old) never apply on the site, only in the check tool and
+the tests. A file that cannot be read at all is answered 503 and read again on the next request; the page says
+"unavailable" and asks again a minute later.
 
 **Refreshing the list** (by hand; about 15 venues open a year): read the makers' news (Wavegarden's projects page,
 Endless Surf, American Wave Machines, Kelly Slater Wave Co., Surf Loch, SwellMFG, Citywave, UNIT); add a venue that

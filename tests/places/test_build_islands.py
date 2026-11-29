@@ -16,7 +16,7 @@ import build_countries as C  # noqa: E402
 
 COMMITTED = os.path.join(ROOT, "static_ui", "islands.json")
 # The committed file's bytes: a change must be deliberate (rebuild from the pinned file, then update this pin).
-PIN_SHA256 = "09ccea0a9ad31e154e3f7c982df28222b68a5aeb9a08103f89fd834edc8d8a50"
+PIN_SHA256 = "75879ec3aff682712a2ecfd8ddc7fc8f07f978ca0fd7ccdbca4c84645460b037"
 
 
 def square(lon, lat, half):
@@ -44,7 +44,7 @@ def build(extra, countries=frozenset()):
 
 
 def by_label(rows):
-    return {r[0].replace("\n", " "): r for r in rows}
+    return {r[0].replace("/\n", "/").replace("\n", " "): r for r in rows}
 
 
 def test_names_formal_spellings_and_fixes():
@@ -251,7 +251,7 @@ def test_wikidata_against_natural_earth_and_the_land(monkeypatch):
     assert ("Bora-Bora" in rows) != ("Bora Bora" in rows), "a hyphen is a space"
     assert "Lakeisle" not in rows
     assert rows["Bogus"][3] == 54, "169 km2: from 5.4, not 5.0"
-    assert rows["Seabig"][3] == 54, "at most 100 km2: from 5.4, not 5.0"
+    assert rows["Seabig"][3] == 67, "no polygon near: at most 9.99 km2, from 6.7 (G84 A-4)"
     assert rows["Seaatoll"][3] in (47, 50), "1,500 km2: from 5.0 (or sooner when isolated)"
     assert rows["Polarbig"][3] in (47, 50)
 
@@ -319,3 +319,104 @@ def test_main_refuses_a_snapshot_or_land_not_pinned(tmp_path, monkeypatch):
     assert B.main(["--ne", str(ne), "--wd", str(wd), "--land", str(land), "--check", COMMITTED]) == 2, "the snapshot"
     monkeypatch.setattr(B, "WD_SHA256", hashlib.sha256(b"{}").hexdigest())
     assert B.main(["--ne", str(ne), "--wd", str(wd), "--land", str(land), "--check", COMMITTED]) == 2, "the land"
+
+
+
+# ---- G84 fixes (plan section 117) ----
+def test_g84_a1_only_the_largest_part_of_a_natural_earth_island_is_that_island(monkeypatch):
+    two = {"type": "MultiPolygon", "coordinates": [[square(50.0, 10.0, 0.5)], [square(52.0, 10.0, 0.2)]]}
+    ne = [feature("Bigisle", "Bigisle", geom=two)]
+    rows = wd_build([["Q1", "Innerislet", 10.1, 50.1, 2.0, 0], ["Q2", "Otherisle", 10.0, 52.0, 150.0, 0]], extra=ne,
+                    monkeypatch=monkeypatch)
+    assert "Innerislet" not in rows, "in the largest part: the same island (or an islet of it)"
+    assert "Otherisle" in rows, "in another part: another island (Hoste in Tierra del Fuego)"
+
+
+def test_g84_a2_a_sea_island_merged_into_the_mainland_is_kept_near_the_coast(monkeypatch):
+    # a 4 x 4 degree mainland; one island 5 km inside its sea coast, one in its middle (a lake island), one small one
+    # near the coast (an estuary islet)
+    land = land_of((0.0, 0.0, 2.0))
+    rows = wd_build([["Q1", "Coastisle", 0.0, 1.955, 600.0, 0], ["Q2", "Lakeisle", 0.0, 0.0, 600.0, 0],
+                     ["Q3", "Estuaryislet", 1.0, 1.96, 5.0, 0]], land=land, monkeypatch=monkeypatch)
+    assert "Coastisle" in rows and "Lakeisle" not in rows and "Estuaryislet" not in rows
+
+
+def test_g84_a2_land_borders_are_not_sea_coast():
+    # two countries side by side: their shared edge is a border, not a coast
+    fc = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]]}},
+        {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [[[2, 0], [4, 0], [4, 2], [2, 2], [2, 0]]]}}]}
+    land = B.Land(json.dumps(fc).encode())
+    near_border = land.coast_km(1.95, 1.0, 200.0)                  # 5 km from the shared edge, 105 km from the sea
+    assert 100 < near_border < 115, near_border
+    assert land.coast_km(1.0, 1.95, 200.0) < 6, "5 km from the sea coast"
+    assert land.coast_km(5.0, 1.0, 50.0) is None
+
+
+def test_g84_a3_dual_names_brackets_and_lewis_and_harris(monkeypatch):
+    rows = wd_build([["Q1", "Campbell Island / Motu Ihupuku", -52.5, 169.1, 113.0, 0],
+                     ["Q2", "Woody Island (South China Sea)", 16.8, 112.3, 2.6, 0],
+                     ["Q3", "Lewis and Harris", 58.0, -6.6, 2086.0, 0], ["Q4", "Hall (Something) Island", 1.0, 1.0, 5.0, 0]],
+                    monkeypatch=monkeypatch)
+    assert "Campbell Island/Motu Ihupuku" in rows and rows["Campbell Island/Motu Ihupuku"][0] == "Campbell Island/\nMotu Ihupuku"
+    assert "Woody Island" in rows and "Lewis and Harris" in rows
+    assert "Hall (Something) Island" not in rows, "a bracket inside the name: still left out"
+
+
+def test_g84_a4_an_island_in_no_polygon_takes_a_plausible_neighbour_or_a_small_area(monkeypatch):
+    # a 476 km2 island drawn 2 km off its point (the point in a bay), a rock given 1,126 km2 far from any polygon, and
+    # an islet given 4,458 km2 next to a mainland (a unit error)
+    land = land_of((25.25, 39.917 + 0.13, 0.1), (-8.0, 42.0, 3.0))
+    rows = wd_build([["Q1", "Baylemnos", 39.917, 25.25, 476.0, 0], ["Q2", "Rockpartida", 19.0, -112.0, 1126.0, 0],
+                     ["Q3", "Neighbour", 19.5, -112.5, 2.0, 0], ["Q4", "Unitons", 42.0, -4.95, 4458.0, 0],
+                     ["Q5", "Neighbourb", 42.5, -4.5, 2.0, 0], ["Q6", "Neighbourc", 40.5, 25.25, 2.0, 0]],
+                    land=land, monkeypatch=monkeypatch)
+    assert rows["Baylemnos"][3] == 54, "its own polygon is near: the area trusted (from 5.4)"
+    assert rows["Rockpartida"][3] == 67, "no polygon near: at most 9.99 km2 (from 6.7)"
+    assert rows["Unitons"][3] == 67, "only the mainland near: not plausibly itself"
+
+
+def test_g84_a5_a6_near_duplicates_and_shared_names(monkeypatch):
+    rows = wd_build([["Q1", "Aix Island", 46.0167, -1.1722, 1.2, 0], ["Q2", "Île-d'Aix", 46.015, -1.175, 1.19, 0],
+                     ["Q3", "Tresco", 49.95, -6.333, 3.0, 0], ["Q4", "Bryher", 49.954, -6.356, 1.3, 0],
+                     ["Q5", "Nukulaelae", -9.381, 179.852, None, 1], ["Q6", "Niuoko", -9.381, 179.852, None, 1],
+                     ["Q7", "Scalpay", 57.3, -5.98, 25.0, 0], ["Q8", "Scalpay", 57.87, -6.68, 6.5, 0],
+                     ["Q9", "Bora-Bora", -16.5, -151.74, 30.0, 0], ["Q10", "Bora Bora", -16.51, -151.75, 20.0, 0]],
+                    monkeypatch=monkeypatch)
+    assert ("Aix Island" in rows) != ("Île-d'Aix" in rows), "0.3 km, a like area: one island"
+    assert "Tresco" in rows and "Bryher" in rows, "1.7 km apart: two islands"
+    assert ("Nukulaelae" in rows) != ("Niuoko" in rows), "one point: one island"
+    assert len([k for k in rows if k == "Scalpay"]) == 1 and any(r[0] == "Scalpay" for r in rows.values())
+    assert ("Bora-Bora" in rows) != ("Bora Bora" in rows)
+
+
+def test_g84_a6_two_islands_of_one_name_74_km_apart_are_both_kept(monkeypatch):
+    src = json.dumps({"type": "FeatureCollection", "features": every_hand_name()}).encode()
+    monkeypatch.setattr(B, "WD_NAME_FIXES", {})
+    d = json.loads(B.build(src, countries=set(), wd_bytes=snapshot([["Q7", "Scalpay", 57.3, -5.98, 25.0, 0],
+                                                                      ["Q8", "Scalpay", 57.87, -6.68, 6.5, 0]])))
+    assert len([r for r in d["islands"] if r[0] == "Scalpay"]) == 2
+
+
+def test_g84_a7_reefs_spits_capes_and_hand_skips(monkeypatch):
+    rows = wd_build([["Q1", "Erica Reef", 8.1, 114.1, None, 1], ["Q2", "Sabina Shoal", 9.7, 116.5, None, 1],
+                     ["Q3", "Glover's Reef", 16.8, -87.8, 308.0, 1], ["Q4", "Tendra Spit", 46.24, 31.63, 12.9, 0],
+                     ["Q5", "Ras Somewhere", 33.9, 10.9, 18.0, 0], ["Q6", "Capo Testa", 41.24, 9.15, 12.0, 0],
+                     ["Q7", "Some Protection Area", 1.0, 1.0, 5.0, 0], ["Q49670685", "Puget Island", 46.17, -123.38, 16.0, 0],
+                     ["Q8", "Wieringen", 52.9, 4.98, 26.0, 0], ["Q9", "Meganom cape", 44.8, 35.08, 5.0, 0]],
+                    monkeypatch=monkeypatch)
+    assert "Glover's Reef" in rows, "an atoll with cays: kept by name"
+    for gone in ("Erica Reef", "Sabina Shoal", "Tendra Spit", "Ras Somewhere", "Capo Testa", "Some Protection Area",
+                 "Puget Island", "Wieringen", "Meganom Cape", "Meganom cape"):
+        assert gone not in rows, gone
+
+
+def test_g84_a9_hong_kong_island_kept_singapore_island_not(monkeypatch):
+    rows = wd_build([["Q1", "Hong Kong Island", 22.255, 114.195, 80.4, 0], ["Q2", "Singapore Island", 1.35, 103.82, 710.0, 0]],
+                    countries={"hong kong", "singapore"}, monkeypatch=monkeypatch)
+    assert "Hong Kong Island" in rows and "Singapore Island" not in rows
+
+
+def test_g84_near_areas():
+    land = land_of((0.0, 0.0, 0.1))
+    assert land.near_areas(0.0, 0.13, (3.0, 6.0)) and land.near_areas(5.0, 5.0, (3.0, 6.0)) == []

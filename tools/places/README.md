@@ -129,7 +129,7 @@ pins the committed file's sha256, so a rebuild with new rules must update that p
 `build_islands.py` builds the island and island-group names from Natural Earth's
 `ne_10m_geography_regions_polys.geojson` (classes Island and Island group; the same pinned commit, the file's sha256
 pinned in the script), then (plan section 117) the sea islands and atolls of a committed Wikidata snapshot. Like the
-country names it is a committed UI asset (about 238 KB, 5,747 names; about 75 KB brotli-compressed), not a bucket
+country names it is a committed UI asset (about 242 KB, 5,850 names; about 80 KB brotli-compressed), not a bucket
 prefix.
 
 - **Name:** the English name (`NAME_EN`, else `NAME`) in its formal spelling: Hawaiian names with the ʻokina (U+02BB)
@@ -154,19 +154,30 @@ label and a coordinate, kept when it is an atoll or its area is at least 1 km2, 
 from QLever's copy of Wikidata (University of Freiburg): Wikidata's own query service was degraded to one slow request
 a minute that day (owner's choice). The builder then adds, after Natural Earth's names:
 
-- **Which:** sea islands of 1 km2 or more and every atoll (owner). Left out: a label (or its base, "Taiwan Island")
-  repeating a country; numbered or bracketed labels, two places listed as one ("Howland and Baker Islands"), parks,
-  lagoons, banks, capes; a point inside one of Natural Earth's single islands; a name whose base ("Atoll", "Island" ...
-  dropped) is already given within 100 km (Midway Atoll beside Midway Islands, Bora-Bora beside Bora Bora); and lake or
-  river islands: inside a land polygon of the country polygons (`ne_10m_admin_0_countries.geojson`, pinned in
-  `build_countries.py`) more than 20 times their area, or named in `WD_SKIP_NAMES` (Manhattan, Montreal's islands, ...:
-  the 10 m land draws those as their own polygons; Wikidata's own lake / river island classes mark sea islands too, so
-  they are not used).
-- **Name:** Wikidata's English label: a ", qualifier" dropped, a lower-case generic word capitalised, a curly French
-  elision made plain, then `WD_NAME_FIXES` (Samoan ʻokina: Nuʻulopa, Nuʻutele).
-- **Area:** Wikidata's, but the land polygon's where Wikidata's is over 5 times it (Socorro Island 141,864 -> 169 km2),
-  at most 100 km2 for an island in no land polygon between 60 S and 75 N that is not an atoll; an atoll without an area
-  counts 10 km2.
+- **Which:** sea islands of 1 km2 or more and every atoll (owner). Left out:
+  - a label (or its base, "Taiwan Island") repeating a country, but Hong Kong Island (the island, not the territory);
+    numbered labels, a bracket inside a name, two places listed as one ("Howland and Baker Islands"; Lewis and Harris is
+    one island), parks, lagoons, banks, protected areas, capes, points, spits, and reefs and shoals (mostly submerged;
+    Glover's Reef, Lighthouse Reef, Helen Reef and French Frigate Shoals, atolls with cays, are kept);
+  - a point in the largest part of one of Natural Earth's single islands (the same island or an islet of it; a point
+    in another part is another island: Hoste and Navarino in "Tierra del Fuego", Little Nicobar, Sant'Antioco);
+  - lake and river islands: inside a land polygon of the country polygons (`ne_10m_admin_0_countries.geojson`, pinned
+    in `build_countries.py`) more than 20 times their area and farther than max(8 km, 0.75 x their size across) from
+    that polygon's sea coast (its outer ring without the land borders it shares with another country), or under 20 km2
+    there; a sea island the 10 m land merged into the mainland is near the coast and kept (Salsette, São Luís, Riesco,
+    Ramree, Värmdö, Bribie); by name or Wikidata id the ones the 10 m land draws as their own polygons or that sit near
+    a coast (Manhattan, Montreal's islands, the Columbia's, Île d'Orléans, the Lena, Mackenzie and Danube deltas ...;
+    Wikidata's own lake / river island classes mark sea islands too, so they are not used);
+  - one island under two labels: a name whose base ("Atoll", "Island" ... dropped) is already given within 15 km
+    (100 km against a group: Midway Atoll beside Midway Islands), a record within 1 km of a kept one of a like area
+    (Aix Island / Île-d'Aix), two second records by id (Illas Ons, Inagua).
+- **Name:** Wikidata's English label: a ", qualifier" and a trailing "(qualifier)" dropped, " / " made "/" (the New
+  Zealand Gazetteer's dual names: Campbell Island/Motu Ihupuku), a lower-case generic word capitalised, a curly French
+  elision made plain, then `WD_NAME_FIXES` (Samoan ʻokina: Nuʻulopa, Nuʻutele; generic words in other languages).
+- **Area:** Wikidata's, but the land polygon's where Wikidata's is over 5 times it (Socorro Island 141,864 -> 169 km2).
+  For an island in no land polygon between 60 S and 75 N that is not an atoll, it is checked against a polygon within
+  3-6 km that is plausibly the island itself (Lemnos, whose point lies in a bay); with none it is at most 9.99 km2
+  (Roca Partida, a rock given 1,126 km2). An atoll without an area counts 10 km2.
 - **Shown from:** by area, a little sooner than Natural Earth names islands of that size (it starts nearly all under
   1,000 km2 at 6.0): 1,000 km2 and up 5.0, 100 up 5.4, 10 up 6.0, smaller 6.7; one step sooner when no other named
   island lies within 300 km (Easter Island 5.0). **Gone from:** the same 900 px rule (cap 12).

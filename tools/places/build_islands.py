@@ -25,11 +25,14 @@ committed Wikidata snapshot (tools/places/islands_wikidata.json, CC0, from fetch
 adds every sea island of WD_MIN_KM2 or more and every atoll, after Natural Earth's names:
   - label: Wikidata's English label (a ", qualifier" dropped, a lower-case generic word capitalised), WD_NAME_FIXES;
     left out: WD_SKIP_RE / WD_SKIP_NAMES, a label (or its base: "Taiwan Island") repeating a country
-  - left out: a point inside one of Natural Earth's single islands (the same island or an islet of it), a lake or river
-    island (inside a land polygon of the country polygons more than LAND_RATIO times its area), a name whose base
-    ("Atoll", "Island" ... dropped) is already given within WD_DUPE_KM
-  - area: Wikidata's, but the land polygon's where Wikidata's is over AREA_TRUST times it, at most AREA_AT_SEA_MAX for
-    an island in no land polygon (60 S - 75 N, not an atoll); an atoll without an area counts WD_ATOLL_KM2
+  - left out: a point inside the largest part of one of Natural Earth's single islands (the same island or an islet of
+    it; a point in another part is another island), a lake or river island (inside a land polygon of the country
+    polygons more than LAND_RATIO times its area and not within reach of that polygon's sea coast), a name whose base
+    ("Atoll", "Island" ... dropped) is already given within WD_DUPE_KM (WD_GROUP_DUPE_KM against a group), a record
+    within WD_NEAR_KM of a kept one of a like area (the same island under another label), WD_SKIP_QIDS / WD_SKIP_DELTA
+  - area: Wikidata's, but the land polygon's where Wikidata's is over AREA_TRUST times it; for an island in no land
+    polygon (60 S - 75 N, not an atoll), checked against a polygon within AREA_NEAR_KM that is plausibly the island
+    itself, else at most AREA_AT_SEA_MAX; an atoll without an area counts WD_ATOLL_KM2
   - start10 by area (WD_TIERS), one tier sooner when no other named island lies within ISOLATED_KM; end10 as above
 Long labels are cut onto two lines by island_wrap (no break after a one- or two-letter word, a "/" is a break).
 
@@ -75,18 +78,45 @@ WD_MIN_KM2 = 1.0
 WD_TIERS = ((1000.0, 50), (100.0, 54), (10.0, 60), (0.0, 67))
 WD_ATOLL_KM2 = 10.0
 ISOLATED_KM = 300
-# a Wikidata island lying inside a land polygon (the country polygons) more than LAND_RATIO times its own area is a lake
-# or river island, or a harbour islet inside a larger island (Manhattan, Manitoulin, Ford Island): left out
+# a Wikidata island lying inside a land polygon (the country polygons) more than LAND_RATIO times its own area, and
+# farther than max(COAST_KM, COAST_K x its size across) from that polygon's sea coast (its outer ring, the borders it
+# shares with another country left out), is a lake or river island (Manitoulin, Titicaca's, Majuli): left out. Near the
+# sea coast it is a sea island the 10 m land merged into the mainland (Salsette, São Luís, Riesco, Ramree: G84 A-2), when
+# it is at least COAST_MIN_KM2 (smaller ones there are mostly river-delta and estuary islands).
 LAND_RATIO = 20.0
-WD_DUPE_KM = 100                                     # one name (its base, "Atoll" / "Island" ... dropped) within this is one
+COAST_KM, COAST_K, COAST_MIN_KM2 = 8.0, 0.75, 20.0
+# one name (its base, "Atoll" / "Island" ... dropped) within WD_DUPE_KM is one; WD_GROUP_DUPE_KM when either is a group
+# (Midway Atoll beside Midway Islands); and a record within WD_NEAR_KM of a kept one, of a like area (within NEAR_RATIO;
+# or either without one), is the same island under another label (Aix Island / Île-d'Aix: G84 A-5, A-6), so distinct
+# neighbours (Gili Meno beside Gili Trawangan) stay
+WD_DUPE_KM, WD_GROUP_DUPE_KM, WD_NEAR_KM, NEAR_RATIO = 15, 100, 1.0, 2.5
 BASE_RE = re.compile(r"\s+(Atoll|Island|Islands|Isles|Isle|Islet|Is\.|Cay|Key|Group)$", re.I)
-AREA_TRUST, AREA_AT_SEA_MAX = 5.0, 100.0
+# an island in no land polygon: Wikidata's area is checked against the polygon within AREA_NEAR_KM that is plausibly the
+# island itself (AREA_TRUST times smaller to LAND_RATIO times larger: Lemnos, whose point is in a bay); with none, it is
+# too small for the 10 m land and its area is at most AREA_AT_SEA_MAX, below the 10 km2 tier (Roca Partida, a rock given
+# 1,126 km2: G84 A-4)
+AREA_TRUST, AREA_AT_SEA_MAX, AREA_NEAR_KM = 5.0, 9.99, (3.0, 6.0)
 # numbered or bracketed labels, bare generics, two places listed as one ("Howland and Baker Islands", "Nalongo and
 # Nupani"; WD_AND_NAMES are one place), and what is not an island's name (a park, a lagoon, a submerged bank)
-WD_SKIP_RE = re.compile(r"[0-9()\[\]/]|^(Island|Islet|Atoll)$|\b(and|och|et)\b|\b(Park|Reserve|Sanctuary|Conservation|Lagoon|Banks?)$|"
-                        r"Proteção|Protected|^(Cape|Cabo|Pointe|Punta|Point|Ponta) (?!.*\bIsland$)", re.I)
-WD_AND_NAMES = frozenset(("Pearl and Hermes Atoll",))
-WD_KEEP_NAMES = frozenset(("Norway Island",))          # "<country> Island" that is not the country (an Arctic islet)
+# (a trailing bracketed qualifier is dropped first; a "/" joins a formal dual name: Campbell Island/Motu Ihupuku)
+WD_SKIP_RE = re.compile(r"[0-9()\[\]]|^(Island|Islet|Atoll)$|\b(and|och|et)\b|\b(Park|Reserve|Sanctuary|Conservation|Lagoon|Banks?|"
+                        r"Reefs?|Shoals?|Spit|Cape|Point|Area)$|Proteção|Protect|^(Cape|Cabo|Capo|Pointe|Punta|Point|Ponta|Ras|Rt|"
+                        r"Estaca|Rock of) (?!.*\bIsland$)", re.I)
+WD_AND_NAMES = frozenset(("Pearl and Hermes Atoll", "Lewis and Harris"))
+# reefs that are atolls with islands (cays) on them, kept
+WD_REEF_NAMES = frozenset(("Glover's Reef", "Lighthouse Reef", "French Frigate Shoals", "Helen Reef"))
+# "<country> Island" that is not the country: an Arctic islet; Hong Kong Island, the island, not the territory
+WD_KEEP_NAMES = frozenset(("Norway Island", "Hong Kong Island"))
+# items left out by Wikidata id (a name others share): river islands of the Columbia, the St Lawrence, the East River
+# and the Sacramento-San Joaquin delta, and a second record of an atoll (G84 A-5, A-7)
+WD_SKIP_QIDS = frozenset(("Q49670685", "Q116477889", "Q49653253", "Q1199913", "Q4976655", "Q128172", "Q31892920",
+                          # second records of one island (Illas Ons beside Ons Island, Inagua the district beside Great Inagua)
+                          "Q23994125", "Q1353668"))
+# river-delta and inland islands near the coast, an island no more (Wieringen, joined to the mainland in 1924), a salt
+# dome and a village, by name (G84 A-2 / A-7: the coast rule lets them through)
+WD_SKIP_DELTA = frozenset(("Arga-Muora-Sise", "Richards Island", "Letea Island", "Lulu Island", "Isla Calero", "Guanzhou",
+                           "Södertörn", "Wieringen", "Avery Island", "Kodiyampalayam", "Borgo San Giovanni",
+                           "Isla del Trocadero"))
 # names left out by hand: Orkney's and Shetland's "Mainland" (their groups are named), Taiwan's old name, a peninsula
 # and a headland filed as islands, two items whose area is wrong by far (an islet off Ibiza given 1.67 million km2), and
 # the lake and river islands the land test misses because the 10 m land draws them as their own polygons (owner: sea
@@ -104,6 +134,9 @@ WD_NAME_FIXES = {
     "Nu'ulopa": "Nuʻulopa", "Nu'utele": "Nuʻutele",
     # a qualifier run into the label
     "Isla San Lorenzo  Baja california Sur": "Isla San Lorenzo",
+    # a generic word in another language (G84 A-10)
+    "Kõinastu laid": "Kõinastu", "Hovgaard Ø": "Hovgaard Island", "Ostrov Perlamutrovyy": "Perlamutrovyy Island",
+    "Fasdhūtherē-Atoll": "Fasdhūtherē Atoll",
     "Oshima Ōshima": "Oshima-Ōshima",                     # (the name doubled)
     "Atoll d'Ouvéa et Beautemps-Beaupré": "Ouvéa",        # (two atolls listed as one; Ouvéa, the Loyalty Islands)
 }
@@ -159,7 +192,7 @@ PROBES = [("Hawaiian Islands", 0, 30, (65, 75)), ("Oʻahu", 1, 53, (110, 120)), 
           # the Wikidata islands (plan section 117)
           ("Rarotonga", 1, 60, None), ("Easter Island", 1, 50, None), ("Majuro Atoll", 1, 60, None), ("Funafuti", 1, 67, None),
           ("Vavaʻu", 1, 60, None), ("Kure Atoll", 1, 67, None), ("Laysan", 1, 67, None), ("Wake Island", 1, 60, None),
-          ("Lord Howe Island", 1, 60, None), ("Rangiroa", 1, 50, None), ("Kosrae", 1, 54, None), ("Isle of Skye", 1, 50, None),
+          ("Lord Howe Island", 1, 54, None), ("Rangiroa", 1, 50, None), ("Kosrae", 1, 54, None), ("Isle of Skye", 1, 50, None),
           ("Salas y Gómez Island", 1, 47, None), ("Stewart Island/Rakiura", 1, 54, None)]
 ABSENT = ("Polynesia", "Melanesia", "West Indies", "British Isles", "Japan", "Cuba", "Fiji", "Cape Verde", "Labrador",
           "Oahu", "Hawaii", "Chuk-to",
@@ -273,41 +306,104 @@ def end10_of(area, lat, start10):
 
 
 class Land:
-    """Point-in-land tests against the country polygons: the area (km2) of the smallest polygon holding a point. Edges
-    are filed by 0.25-degree latitude band, so a test reads only the edges of its band."""
+    """Point-in-land tests against the country polygons: the area (km2) of the smallest polygon holding a point, and a
+    point's distance to that polygon's sea coast (its outer ring without the edges it shares with another polygon: the
+    land borders). Edges are filed by 0.25-degree latitude band, so a test reads only the edges near it."""
     BAND = 0.25
 
     def __init__(self, geojson_bytes):
         self.parts = []
+        rings = []
         for f in json.loads(geojson_bytes.decode("utf-8"))["features"]:
             g = f["geometry"]
             polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
             for p in polys:
-                xs = [pt[0] for pt in p[0]]
-                ys = [pt[1] for pt in p[0]]
-                bands = {}
-                for ring in p:
-                    for i in range(len(ring) - 1):
-                        (x1, y1), (x2, y2) = ring[i][:2], ring[i + 1][:2]
-                        if y1 == y2:
-                            continue
-                        for b in range(int(math.floor(min(y1, y2) / self.BAND)), int(math.floor(max(y1, y2) / self.BAND)) + 1):
+                rings.append(p)
+        seen = {}                                            # an edge (rounded, unordered) -> how many rings have it
+        for p in rings:
+            for i in range(len(p[0]) - 1):
+                k = self._key(p[0][i], p[0][i + 1])
+                seen[k] = seen.get(k, 0) + 1
+        for p in rings:
+            xs = [pt[0] for pt in p[0]]
+            ys = [pt[1] for pt in p[0]]
+            bands, coast = {}, {}
+            for r, ring in enumerate(p):
+                for i in range(len(ring) - 1):
+                    (x1, y1), (x2, y2) = ring[i][:2], ring[i + 1][:2]
+                    lo, hi = int(math.floor(min(y1, y2) / self.BAND)), int(math.floor(max(y1, y2) / self.BAND))
+                    if y1 != y2:
+                        for b in range(lo, hi + 1):
                             bands.setdefault(b, []).append((x1, y1, x2, y2))
-                area = geometry_area_km2({"type": "Polygon", "coordinates": p})
-                self.parts.append((min(xs), min(ys), max(xs), max(ys), area, bands))
+                    if r == 0 and seen[self._key(ring[i], ring[i + 1])] == 1:          # the outer ring, not a border
+                        for b in range(lo, hi + 1):
+                            coast.setdefault(b, []).append((x1, y1, x2, y2))
+            area = geometry_area_km2({"type": "Polygon", "coordinates": p})
+            self.parts.append((min(xs), min(ys), max(xs), max(ys), area, bands, coast))
+        self.index = {}                                      # (floor lat, floor lon) -> the parts whose box covers it
+        for k, part in enumerate(self.parts):
+            for i in range(int(math.floor(part[1])), int(math.floor(part[3])) + 1):
+                for j in range(int(math.floor(part[0])), int(math.floor(part[2])) + 1):
+                    self.index.setdefault((i, j), []).append(k)
 
-    def area_at(self, lon, lat):
+    @staticmethod
+    def _key(a, b):
+        a, b = (round(a[0], 6), round(a[1], 6)), (round(b[0], 6), round(b[1], 6))
+        return (a, b) if a <= b else (b, a)
+
+    def _holding(self, lon, lat):
         best = None
-        for x0, y0, x1, y1, area, bands in self.parts:
+        for k in self.index.get((int(math.floor(lat)), int(math.floor(lon))), ()):
+            part = self.parts[k]
+            x0, y0, x1, y1, area, bands, coast = part
             if not (x0 <= lon <= x1 and y0 <= lat <= y1):
                 continue
             inside = False
             for ax, ay, bx, by in bands.get(int(math.floor(lat / self.BAND)), ()):
                 if (ay > lat) != (by > lat) and lon < ax + (lat - ay) * (bx - ax) / (by - ay):
                     inside = not inside
-            if inside and (best is None or area < best):
-                best = area
+            if inside and (best is None or area < best[4]):
+                best = part
         return best
+
+    def area_at(self, lon, lat):
+        part = self._holding(lon, lat)
+        return None if part is None else part[4]
+
+    def coast_km(self, lon, lat, limit_km):
+        """The distance (km) from (lon, lat) to the sea coast of the polygon holding it, at most limit_km (limit_km when
+        none is that near; None outside the land)."""
+        part = self._holding(lon, lat)
+        if part is None:
+            return None
+        kx = 111.32 * math.cos(math.radians(lat))
+        best = limit_km
+        span = int(math.ceil(limit_km / 111.0 / self.BAND))
+        b0 = int(math.floor(lat / self.BAND))
+        done = set()
+        for b in range(b0 - span, b0 + span + 1):
+            for e in part[6].get(b, ()):
+                if e in done:
+                    continue
+                done.add(e)
+                ax, ay = (e[0] - lon) * kx, (e[1] - lat) * 110.57
+                bx, by = (e[2] - lon) * kx, (e[3] - lat) * 110.57
+                dx, dy = bx - ax, by - ay
+                t = 0.0 if dx == 0 and dy == 0 else max(0.0, min(1.0, -(ax * dx + ay * dy) / (dx * dx + dy * dy)))
+                best = min(best, math.hypot(ax + t * dx, ay + t * dy))
+        return best
+
+    def near_areas(self, lon, lat, radii_km):
+        """The areas of the polygons found at radii_km around (lon, lat), eight directions each."""
+        out = set()
+        kx = 111.32 * max(0.05, math.cos(math.radians(lat)))
+        for r in radii_km:
+            for k in range(8):
+                a = math.radians(45 * k)
+                found = self.area_at(lon + r * math.cos(a) / kx, lat + r * math.sin(a) / 110.57)
+                if found is not None:
+                    out.add(found)
+        return sorted(out)
 
 
 def fold(label):
@@ -358,25 +454,37 @@ def wikidata_rows(wd, land, ne_rows, ne_isles, countries):
     WD_DUPE_KM (Natural Earth's first, then the larger)."""
     if not wd or wd.get("format") != WD_FORMAT:
         raise ValueError("not a %s snapshot" % WD_FORMAT)
-    named = {}                                       # base name -> [(lat, lon)]
+    named = {}                                       # base name -> [(lat, lon, group)]
+    kept_pts = {}                                    # a grid of every kept point (Natural Earth's and these)
+    areas = {}                                       # a kept point -> its area (None: not known)
     for r in ne_rows:
-        named.setdefault(base_name(r[2]), []).append((r[3], r[4]))
+        named.setdefault(base_name(r[2]), []).append((r[3], r[4], kind_of(r[2]) == 0))
+        _grid_add(kept_pts, r[3], r[4])
+        areas[(r[3], r[4])] = -r[1]
+    # only the largest part of a Natural Earth island is that island: a point in another part is another island
+    # (Hoste and Navarino in "Tierra del Fuego", Little Nicobar, Sant'Antioco: G84 A-1)
     isle_boxes = []
     for g in ne_isles:
         polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
-        xs = [pt[0] for p in polys for pt in p[0]]
-        ys = [pt[1] for p in polys for pt in p[0]]
-        isle_boxes.append((min(xs), min(ys), max(xs), max(ys), g))
+        big = max(polys, key=lambda p: geometry_area_km2({"type": "Polygon", "coordinates": p}))
+        xs = [pt[0] for pt in big[0]]
+        ys = [pt[1] for pt in big[0]]
+        isle_boxes.append((min(xs), min(ys), max(xs), max(ys), {"type": "Polygon", "coordinates": big}))
     used, cands = set(), []
     for qid, label, lat, lon, area, atoll in wd["items"]:
+        if qid in WD_SKIP_QIDS or label.strip() in WD_SKIP_DELTA:
+            continue
         label = ELISION_RE.sub(r"\1'", label.strip())
         label = label.split(",")[0].strip()                    # "San Marcos, Baja California Sur" -> "San Marcos"
+        label = re.sub(r"\s*\([^()]*\)$", "", label)             # "Woody Island (South China Sea)" -> "Woody Island"
+        label = re.sub(r"\s*/\s*", "/", label)                  # "Campbell Island / Motu Ihupuku" (the NZ Gazetteer form)
         label = GENERIC_RE.sub(lambda m: m.group(1).capitalize(), label)   # "Ongael island" -> "Ongael Island"
         label = label[:1].upper() + label[1:]
         if label in WD_NAME_FIXES:
             used.add(label)
             label = WD_NAME_FIXES[label]
-        if ((WD_SKIP_RE.search(label) and label not in WD_AND_NAMES) or label in WD_SKIP_NAMES or fold(label) in countries
+        if ((WD_SKIP_RE.search(label) and label not in WD_AND_NAMES and label not in WD_REEF_NAMES) or label in WD_SKIP_NAMES
+                or fold(label) in countries
                 or (base_name(label) in countries and label not in WD_KEEP_NAMES)):   # "Taiwan Island", "Singapore Island"
             continue
         if not atoll and (area is None or area < WD_MIN_KM2):
@@ -392,19 +500,29 @@ def wikidata_rows(wd, land, ne_rows, ne_isles, countries):
         if land is not None:
             held = land.area_at(lon, lat)
             # Wikidata's area checked against the land: more than AREA_TRUST times the polygon the island lies in is a
-            # wrong figure (Socorro 141,864 km2 in a 169 km2 polygon) -> the polygon's; an island in no polygon is too small
-            # for the 10 m land (an atoll's area counts its lagoon; the polar islands' outlines are incomplete) -> at most
-            # AREA_AT_SEA_MAX km2
+            # wrong figure (Socorro 141,864 km2 in a 169 km2 polygon) -> the polygon's; for an island in no polygon,
+            # against the polygon near it that is plausibly itself, else at most AREA_AT_SEA_MAX (an atoll's area counts
+            # its lagoon, the polar islands' outlines are incomplete: both kept as given)
             if held is not None and area is not None and area > AREA_TRUST * held:
                 area = held
             elif held is None and area is not None and not atoll and -60 < lat < 75:
-                area = min(area, AREA_AT_SEA_MAX)
-            if held is not None and held > LAND_RATIO * max(area or WD_ATOLL_KM2, WD_MIN_KM2):
-                continue
-        b = base_name(label)
-        if any(_km(lat, lon, la, lo) < WD_DUPE_KM for la, lo in named.get(b, ())):
+                own = [a for a in land.near_areas(lon, lat, AREA_NEAR_KM) if area / AREA_TRUST <= a <= LAND_RATIO * area]
+                if not own:
+                    area = min(area, AREA_AT_SEA_MAX)
+            size = max(area or WD_ATOLL_KM2, WD_MIN_KM2)
+            if held is not None and held > LAND_RATIO * size:
+                reach = max(COAST_KM, COAST_K * math.sqrt(size))
+                if size < COAST_MIN_KM2 or land.coast_km(lon, lat, reach + 1.0) > reach:
+                    continue
+        if any(a is None or area is None or max(a, area) <= NEAR_RATIO * min(a, area)
+               for a in (areas.get(p) for p in _near_points(kept_pts, lat, lon, WD_NEAR_KM))):
             continue
-        named.setdefault(b, []).append((lat, lon))
+        b, group = base_name(label), kind_of(label) == 0
+        if any(_km(lat, lon, la, lo) < (WD_GROUP_DUPE_KM if (group or g) else WD_DUPE_KM) for la, lo, g in named.get(b, ())):
+            continue
+        named.setdefault(b, []).append((lat, lon, group))
+        _grid_add(kept_pts, lat, lon)
+        areas[(lat, lon)] = area
         out.append([label, lat, lon, area, atoll])
     # isolation: no other named island (Natural Earth's or these) within ISOLATED_KM
     grid = {}
@@ -420,8 +538,22 @@ def wikidata_rows(wd, land, ne_rows, ne_isles, countries):
     return rows
 
 
-def _near_except(points, lat, lon, km, cell=5.0):
-    """Whether another of points (a {(i, j): [(lat, lon), ...]} grid of `cell` degrees) lies within km of (lat, lon)."""
+def _near_points(points, lat, lon, km, cell=5.0):
+    """The points of the grid within km of (lat, lon) (itself included)."""
+    out = []
+    i0, j0 = int(math.floor(lat / cell)), int(math.floor(lon / cell))
+    span = int(round(360 / cell))
+    for i in range(i0 - 1, i0 + 2):
+        for j in range(j0 - 1, j0 + 2):
+            for la, lo in points.get((i, ((j + span // 2) % span) - span // 2), ()):
+                if _km(lat, lon, la, lo) <= km:
+                    out.append((la, lo))
+    return out
+
+
+def _near_except(points, lat, lon, km, cell=5.0, exclude_self=True):
+    """Whether another of points (a {(i, j): [(lat, lon), ...]} grid of `cell` degrees) lies within km of (lat, lon); with
+    exclude_self False, a point at (lat, lon) itself counts too."""
     i0, j0 = int(math.floor(lat / cell)), int(math.floor(lon / cell))
     dl = int(math.ceil(km / 111.0 / cell)) + 1
     dj = int(math.ceil(km / (111.0 * max(0.05, math.cos(math.radians(min(85.0, abs(lat) + dl * cell))))) / cell)) + 1
@@ -429,7 +561,7 @@ def _near_except(points, lat, lon, km, cell=5.0):
     for i in range(i0 - dl, i0 + dl + 1):
         for j in range(j0 - dj, j0 + dj + 1):
             for la, lo in points.get((i, ((j + span // 2) % span) - span // 2), ()):
-                if (la, lo) != (lat, lon) and _km(lat, lon, la, lo) <= km:
+                if (not exclude_self or (la, lo) != (lat, lon)) and _km(lat, lon, la, lo) <= km:
                     return True
     return False
 

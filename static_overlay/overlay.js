@@ -786,7 +786,7 @@
   var LAND_ALL = new Uint8Array(0);                        // sentinel: the tile is entirely land
   var LAND_READOUT = 128;                                  // composed alpha below this = "over land" for the readout
   var MAX_LAT = 85.0511287798;                             // Web-Mercator limit; the Antarctic ring closes through the pole
-  var COAST_SETS_OK = { v2: true, v3: true, v4: true, v5: true };    // the bathymetry-shoreline coast sets (plan sections 103-105); anything else = v1
+  var COAST_SETS_OK = { v2: true, v3: true, v4: true, v5: true, v6: true, v7: true, v8: true, v9: true };    // the bathymetry-shoreline coast sets (plan sections 103-105) and the vector ones (section 118: v6 = + the island of Ireland; v7-v9 for the later European releases, v1 until uploaded: G71); anything else = v1
   var MAX_COAST_BYTES = 8 * 1024 * 1024;                  // one coast file is <= 1.4 MB (v1; v2's largest, 20_-160, 0.32 MB); nothing bigger is decoded
   var MAX_INDEX_BYTES = 1024 * 1024;                      // index.json is 29 KB; every 5-degree cell listed would be ~60 KB
   var MAX_CELLS_PER_TILE = 16;                            // a tile touches <= 4 cells at tier-1 zooms; more = tier 0 for that tile
@@ -1178,6 +1178,38 @@
   var LAKEOUT_TIER0 = 'lakeoutlines-i.bin', LAKEOUT_PREFIX = 'static/coast/lakeoutlines-v1', LAKE_OUTLINE_MIN_ZOOM = 4;
   // file: the set's tier-0 overview (the land set's world-i.bin; the Great Lakes set's lakes-i.bin): fetched beside
   // index.json, which must name the same file (a set is never mixed with another set's overview).
+  // A coast set's own credits (plan section 118): index.credits = [{text, url, boxes: [[w, s, e, n], ...], min_zoom}], e.g.
+  // "© OpenStreetMap" over the regions whose coastline is OpenStreetMap's (ODbL; the OpenStreetMap Foundation asks to be
+  // credited only where its data is used). -> the entries whose box meets the map's view at a zoom that draws the tier-1
+  // cells (Leaflet's tile zoom = the rounded map zoom >= min_zoom); world copies count. A malformed entry is skipped.
+  function coastCredits(index, map) {
+    var cr = index && Array.isArray(index.credits) ? index.credits : null, out = [];
+    if (!cr || !map || !map.getBounds || !map.getZoom) return out;
+    var z = Math.round(map.getZoom()), b = map.getBounds(), w = b.getWest(), e = b.getEast(), s = b.getSouth(), n = b.getNorth();
+    var all = e - w >= 360, sh = Math.floor((w + 180) / 360) * 360;   // the view's west edge moved into [-180, 180): any world copy (G85 P3-9)
+    w -= sh; e -= sh;
+    for (var i = 0; i < cr.length && out.length < 4; i++) {
+      var c = cr[i];
+      if (!c || typeof c.text !== 'string' || !c.text || c.text.length > 24 || typeof c.url !== 'string' || !/^https:\/\/[^\s"<>]+$/.test(c.url) || !Array.isArray(c.boxes)) continue;
+      if (!(z >= (typeof c.min_zoom === 'number' && isFinite(c.min_zoom) ? c.min_zoom : 0))) continue;
+      var hit = false;
+      for (var j = 0; j < c.boxes.length && !hit; j++) {
+        var bx = c.boxes[j];
+        if (!Array.isArray(bx) || bx.length !== 4 || !bx.every(function (v) { return typeof v === 'number' && isFinite(v); })) continue;
+        for (var k = 0; k <= 1 && !hit; k++) hit = (all || (bx[0] + 360 * k < e && bx[2] + 360 * k > w)) && bx[1] < n && bx[3] > s;
+      }
+      if (hit) out.push(c);
+    }
+    return out;
+  }
+  // ' · <a>text</a>' per credit (text escaped; the url passed coastCredits' https check).
+  function coastCreditLinks(list) {
+    var t = '';
+    for (var i = 0; i < list.length; i++) {
+      t += ' · <a href="' + list[i].url + '" target="_blank" rel="noopener license">' + list[i].text.replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }) + '</a>';
+    }
+    return t;
+  }
   function coastStore(url, file, fallbackUrl) { return COAST_STORES[url] || (COAST_STORES[url] = new CoastStore(url, file, fallbackUrl)); }
   // fallbackUrl (G71 P2-1): a coast set that is not published (its index.json answers 404) gives way to this one, once,
   // so a COAST_SET switched on before its upload draws v1 instead of an unclipped overlay
@@ -9781,9 +9813,11 @@
     var text = this.mode === 'obs' ? (this.field === 'radar' ? radarCredit(this._radarSources()) : this.field === 'bathy' ? bathyCredit(this._bathySources().map(bathyShort)) : OBS_DEFS[hasObs(this.field) ? this.field : 'sst'].attribution) : this._def().attribution;
     if (this.mode !== 'obs' && (this.field === 'precip' || this.field === 'ptot')) text = text.replace('10-m wind', 'hourly precipitation');   // plan section 102
     if (this.mode !== 'obs' && this.layer && this.layer.hasLake() && this.layer._lakeMask && this._lakeOnScreen()) text += LAKE_ATTRIBUTION;   // a lake frame drawn, the lakes' coverage, and the lakes in the view (plan section 50; G33 B-5)
+    // the Bathymetry layer masks GEBCO with the coast set: its own credits (OpenStreetMap over Ireland: section 118) follow
+    if (this.mode === 'obs' && this.field === 'bathy' && this.bathyLayer && this.bathyLayer._coast) text += coastCreditLinks(coastCredits(this.bathyLayer._coast.index, this.map));
     if (!(this.layer && this.layer._masked() && this.coast)) return text;
     var url = String(this.coast.url + '/LICENSE.txt').replace(/["<>]/g, encodeURIComponent);
-    return text + ' · <a href="' + url + '" target="_blank" rel="noopener license">GSHHG</a>';
+    return text + ' · <a href="' + url + '" target="_blank" rel="noopener license">GSHHG</a>' + (this.coast.status === 'ok' ? coastCreditLinks(coastCredits(this.coast.index, this.map)) : '');
   };
   // Lake water of the drawn lake frame on screen: its grid meets the view itself (no margin) and a tile in view has lake
   // coverage in its visible part; the credit names what is on screen (G33 B-5; the grid's box alone holds most of
@@ -9812,11 +9846,17 @@
     this._attributed = false;
     var c = this.map.getContainer(); c.classList.remove('ov-on'); c.style.removeProperty('--ov-attr-max');
   };
+  // The coast set's credits follow the view (plan section 118): the corner is redone when the set has credits (no work for
+  // v1-v5) and the corner is shown; _attribute itself changes nothing when the text is the same.
+  Overlay.prototype._syncCoastCredit = function () {
+    var ix = this.coast && this.coast.status === 'ok' ? this.coast.index : null;
+    if (this._attributed && ix && Array.isArray(ix.credits) && ix.credits.length) this._attribute();
+  };
   Overlay.prototype._on = function (ev, fn) { this.map.on(ev, fn); this._listeners.push([ev, fn]); };
   Overlay.prototype._bindMap = function () {
     var self = this;
-    this._on('zoomend', function () { self._radarView(); self._checkRes(); self._syncLakeGate(); self._syncLakeOutlines(); self._syncRegions(); });
-    this._on('moveend', function () { self._gesture = 0; self._syncLakeGate(); self._radarView(); self._bathyViewSoon(); self._syncRegions(); });
+    this._on('zoomend', function () { self._radarView(); self._checkRes(); self._syncLakeGate(); self._syncLakeOutlines(); self._syncRegions(); self._syncCoastCredit(); });
+    this._on('moveend', function () { self._gesture = 0; self._syncLakeGate(); self._radarView(); self._bathyViewSoon(); self._syncRegions(); self._syncCoastCredit(); });
     this._on('viewreset', function () { self._syncLakeGate(); });
     this._on('movestart', function () { self._gesture = nowMs(); });
     this._on('zoomstart', function () { self._gesture = nowMs(); });
@@ -11316,6 +11356,7 @@
       PAINT_FALLBACK_MS: PAINT_FALLBACK_MS, BUSY_STUCK_MS: BUSY_STUCK_MS, TRAIL_SPAN_MS: TRAIL_SPAN_MS, TRAIL_POINTS: TRAIL_POINTS, TRAIL_EVERY_MS: TRAIL_EVERY_MS,
       worldXY: worldXY, decodeCoast: decodeCoast, tileBox: tileBox, coastCellsForTile: coastCellsForTile, withinCell: withinCell, landPathsForTile: landPathsForTile,
       rasteriseScanline: rasteriseScanline, rasterise: rasterise, maskState: maskState, composeTile: composeTile, CoastStore: CoastStore, coastStore: coastStore,
+      coastCredits: coastCredits, coastCreditLinks: coastCreditLinks, COAST_SETS_OK: COAST_SETS_OK,
       LAND_ALL: LAND_ALL, CLIP_FIELDS: CLIP_FIELDS, OUTLINE_FIELDS: OUTLINE_FIELDS, WIND_LOOK: WIND_LOOK, FIXED_OPACITY: FIXED_OPACITY, BASE_FADE_MS: BASE_FADE_MS, RELIEF_RETRY_MS: RELIEF_RETRY_MS, coastEdges: coastEdges, applyEdges: applyEdges, fillBlank: fillBlank, LAND_READOUT: LAND_READOUT, MAX_CHUNK_BYTES: MAX_CHUNK_BYTES, MAX_COAST_INFLIGHT: MAX_COAST_INFLIGHT,
       validCoastIndex: validCoastIndex,
       SstStore: SstStore, sstStore: sstStore, validSstManifest: validSstManifest, validSstPointer: validSstPointer, sstTierFor: sstTierFor, SST_FDEF: SST_FDEF,

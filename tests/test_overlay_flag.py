@@ -249,7 +249,7 @@ def test_overlay_js_syntax_and_contract_strings():
                    "PRES_FIELD", "pcache", "_wantPres", "_kindReady", "_startKind", "_syncIsobars", "setIsobars", "unit: 'hPa'", "unit: 'dam'", "setHeights", "CORE_FLOOR", "'jhgt'",                  # section 46 step 4
                    "particleOpacityOf", "setParticleOpacity", "_paneOpacity", "opts.particles",                                            # section 46 step 5
                    "prominenceMap", "ISO_HL_PROM_CODES", "'terrain_half.png'", "ISO_TERRAIN_M", "setTerrain", "_hpaText", "self._contourReadout(latlng.lat, latlng.lng)", "this._hpaText(lat, lng)", "destination-out", "_presWait", "ISO_CLAMP_PATCH_MAX",
-                   "LAKEOUT_TIER0", "'lakeoutlines-i.bin'", "'static/coast/lakeoutlines-v1'", "setLakeOutlineCoast", "_lakeOutFor", "_syncLakeOutlines", "dropQueue", "self._syncLakeOutlines(); self._syncRegions(); });",
+                   "LAKEOUT_TIER0", "'lakeoutlines-i.bin'", "'static/coast/lakeoutlines-v1'", "setLakeOutlineCoast", "_lakeOutFor", "_syncLakeOutlines", "dropQueue", "self._syncLakeOutlines(); self._syncRegions(); self._syncCoastCredit(); });", "coastCredits", "coastCreditLinks", "_syncCoastCredit",   # section 118: a coast set's own credits
                    "GridStore", "'altgrid/v1'", "setSatGrid", "_syncGrid", "10.48670/moi-00180", "'Gridded map'",
                    "'rrfs/v1/frames'", "'rrfs-frames-v1'", "validateRegionalManifest", "_ensureRegional", "_syncRegions", "coverNear", "sameRun",
                    "_leaveModelFor", "_modelChoices", "regionFlowField", "'outside '"):                                            # section 99 D2: RRFS                     # section 82: the gridded map
@@ -584,24 +584,24 @@ def test_sst_overlay_env_and_the_page(monkeypatch):
 
 
 def test_coast_set_flag_and_the_page(monkeypatch):
-    """COAST_SET (sections 103-104): v2/v3, the page sets window.__allshoreCoastSet = '<set>' just before the overlay
+    """COAST_SET (sections 103-105, 118): v2/v3/v6, the page sets window.__allshoreCoastSet = '<set>' just before the overlay
     block (the module whitelists v2-v4, anything else = v1); the page differs from the default only by that script;
     v1, the page is the default (the golden test above). The gated block itself is untouched."""
     assert A.ALERT_COAST_FILE == ("alert_coast.json" if A.COAST_SET == "v1" else "alert_coast_%s.json" % A.COAST_SET)
     _on(monkeypatch)
     monkeypatch.setattr(A, "COAST_SET", "v1")
     off = G.run_scenarios(A)
-    for cs in ("v2", "v3"):
+    for cs in ("v2", "v3", "v6"):
         monkeypatch.setattr(A, "COAST_SET", cs)
         on = G.run_scenarios(A)
         tag = ("<script>window.__allshoreCoastSet = '%s';   // the overlay's coast set (COAST_SET, plan sections "
-               "103-104)</script>" % cs)
+               "103-105, 118)</script>" % cs)
         for name in GOLDEN:
             assert on[name]["body"].count(tag) == 1, name
             assert on[name]["body"].replace(tag, "") == off[name]["body"], name
             assert "__allshoreCoastSet" not in off[name]["body"], name
     src = open(os.path.join(STATIC, "overlay.js"), encoding="utf-8").read()
-    assert "var COAST_SETS_OK = { v2: true, v3: true, v4: true, v5: true };" in src
+    assert "var COAST_SETS_OK = { v2: true, v3: true, v4: true, v5: true, v6: true, v7: true, v8: true, v9: true };" in src
     assert "COAST_SETS_OK[coastSet] === true ? coastStore(this.root + '/static/coast/' + coastSet, null, this.root + '/static/coast/v1')" in src
 
 
@@ -619,6 +619,8 @@ def test_coast_set_reads_the_environment():
     assert f({"COAST_SET": " v2 "}) == "v2"                                  # surrounding blanks are stripped
     assert f({"COAST_SET": "v4"}) == ("v4" if os.path.exists(os.path.join(ROOT_DIR, "alert_coast_v4.json")) else "v1")
     assert f({"COAST_SET": "v5"}) == ("v5" if os.path.exists(os.path.join(ROOT_DIR, "alert_coast_v5.json")) else "v1")
+    assert f({"COAST_SET": "v6"}) == ("v6" if os.path.exists(os.path.join(ROOT_DIR, "alert_coast_v6.json")) else "v1")   # section 118
+    assert not os.path.exists(os.path.join(ROOT_DIR, "alert_coast_v9.json")) and f({"COAST_SET": "v9"}) == "v1"   # whitelisted, no file yet
 
 
 def test_nearshore_flag_reaches_the_page_and_is_off_by_default(monkeypatch):

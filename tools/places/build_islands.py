@@ -36,7 +36,8 @@ adds every sea island of WD_MIN_KM2 or more and every atoll, after Natural Earth
   - start10 by area (WD_TIERS), one tier sooner when no other named island lies within ISOLATED_KM; end10 as above
 Long labels are cut onto two lines by island_wrap (no break after a one- or two-letter word, a "/" is a break).
 
-Records are sorted by start10, then area (largest first), then label.
+Records are sorted by area (largest first; a group by its outline's), then label: the order the map places them in, so a
+large island's name is never crowded out by an islet's (G84 B-2, owner: "largest first, islets yield").
 
 Usage:
   python tools/places/build_islands.py --ne ne_10m_geography_regions_polys.geojson --land ne_10m_admin_0_countries.geojson \
@@ -111,7 +112,13 @@ WD_KEEP_NAMES = frozenset(("Norway Island", "Hong Kong Island"))
 # and the Sacramento-San Joaquin delta, and a second record of an atoll (G84 A-5, A-7)
 WD_SKIP_QIDS = frozenset(("Q49670685", "Q116477889", "Q49653253", "Q1199913", "Q4976655", "Q128172", "Q31892920",
                           # second records of one island (Illas Ons beside Ons Island, Inagua the district beside Great Inagua)
-                          "Q23994125", "Q1353668"))
+                          "Q23994125", "Q1353668",
+                          # river-mouth and river islands (owner, G84: saltwater lagoon and estuary islands only): the
+                          # Yangtze's Chongming, Changxing and Hengsha, the Mekong's Cù Lao Linh, the Orinoco's Isla
+                          # Mariusa, the East River's Rikers, the St Lawrence's Grosse Isle, Lake Maracaibo's Providencia
+                          "Q378223", "Q287380", "Q1834296", "Q32176547", "Q31923973", "Q120119", "Q3117068", "Q5922162",
+                          # a Donegal headland filed as an island ("Oileán Ruaidh", 37 km2)
+                          "Q7081481"))
 # river-delta and inland islands near the coast, an island no more (Wieringen, joined to the mainland in 1924), a salt
 # dome and a village, by name (G84 A-2 / A-7: the coast rule lets them through)
 WD_SKIP_DELTA = frozenset(("Arga-Muora-Sise", "Richards Island", "Letea Island", "Lulu Island", "Isla Calero", "Guanzhou",
@@ -122,6 +129,8 @@ WD_SKIP_DELTA = frozenset(("Arga-Muora-Sise", "Richards Island", "Letea Island",
 # the lake and river islands the land test misses because the 10 m land draws them as their own polygons (owner: sea
 # islands only; Wikidata's own lake / river island classes were checked and mark sea islands too, so they are not used)
 WD_SKIP_NAMES = frozenset(("Mainland", "Formosa", "North Jutlandic Island", "Kaliakra", "Illa des Bosc", "Islets of Porto Santo",
+                           # Åland's main island (the country name names it, as "Mauritius" in ALIAS_DUPES)
+                           "Fasta Åland",
                            # river and lake islands
                            "Manhattan", "Randalls Island", "Île Jésus", "Île Perrot", "Île Bizard", "Île des Soeurs",
                            "Île Notre-Dame", "Île Dowker", "Ilha Grande do Gurupá", "Santay Island", "Changzhou Island",
@@ -137,6 +146,11 @@ WD_NAME_FIXES = {
     # a generic word in another language (G84 A-10)
     "Kõinastu laid": "Kõinastu", "Hovgaard Ø": "Hovgaard Island", "Ostrov Perlamutrovyy": "Perlamutrovyy Island",
     "Fasdhūtherē-Atoll": "Fasdhūtherē Atoll",
+    # the English or formal form (G84 B-5)
+    "Ýdra": "Hydra", "Scyros": "Skyros", "Icaria": "Ikaria", "Atolls d'Entrecasteaux": "D'Entrecasteaux Reefs",
+    "Lido di Venezia": "Lido", "Addu Atholh": "Addu Atoll", "Jyddö ön": "Jyddö", "Danoe": "Danö", "Askoe": "Askö",
+    "Kurahashi jima": "Kurahashijima", "Mohon Pulau Island": "Mohon Island", "Saint Andrew": "San Andrés",
+    "Ile Marc": "Île Marc",
     "Oshima Ōshima": "Oshima-Ōshima",                     # (the name doubled)
     "Atoll d'Ouvéa et Beautemps-Beaupré": "Ouvéa",        # (two atolls listed as one; Ouvéa, the Loyalty Islands)
 }
@@ -647,7 +661,7 @@ def build(src_bytes, countries=None, wd_bytes=None, land=None):
     for start10, neg_area, label, lat, lon in (r[:5] for r in kept):
         out_rows.append((start10, neg_area, island_wrap(label), round(lat, 3), round(lon, 3),
                          end10_of(-neg_area, lat, start10), kind_of(label)))
-    out_rows.sort(key=lambda r: (r[0], r[1], r[2]))
+    out_rows.sort(key=lambda r: (r[1], r[2], r[0]))                # the largest first (G84 B-2)
     source = {"natural_earth": {"commit": NE_COMMIT, "file": NE_FILE, "sha256": hashlib.sha256(src_bytes).hexdigest()}}
     license_ = "Natural Earth: public domain"
     if wd_bytes is not None:
@@ -682,7 +696,6 @@ def check(data, real=True, countries=None):
         return ["islands is not a list"]
     if d.get("count") != len(rows):
         problems.append("count %r != %d records" % (d.get("count"), len(rows)))
-    prev = None
     for k, r in enumerate(rows):
         if not (isinstance(r, list) and len(r) == 6):
             problems.append("record %d: not 6 values" % k)
@@ -705,10 +718,7 @@ def check(data, real=True, countries=None):
             problems.append("record %d (%s): zooms %r..%r out of rule" % (k, label, s10, e10))
         if type(kind) is not int or kind not in (0, 1):
             problems.append("record %d (%s): kind %r" % (k, label, kind))
-        if prev is not None and isinstance(s10, int) and s10 < prev:
-            problems.append("record %d (%s): not sorted by start" % (k, label))
-        if isinstance(s10, int):
-            prev = s10
+
     if real:
         src = (d.get("source") or {}).get("natural_earth") or {}
         if src.get("commit") != NE_COMMIT or src.get("sha256") != NE_SHA256:

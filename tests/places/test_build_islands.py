@@ -16,7 +16,7 @@ import build_countries as C  # noqa: E402
 
 COMMITTED = os.path.join(ROOT, "static_ui", "islands.json")
 # The committed file's bytes: a change must be deliberate (rebuild from the pinned file, then update this pin).
-PIN_SHA256 = "75879ec3aff682712a2ecfd8ddc7fc8f07f978ca0fd7ccdbca4c84645460b037"
+PIN_SHA256 = "15af4fc4fcc1da90da693333fa680bc0e43eb95470f1fb3af48ca373d0c991e7"
 
 
 def square(lon, lat, half):
@@ -420,3 +420,25 @@ def test_g84_a9_hong_kong_island_kept_singapore_island_not(monkeypatch):
 def test_g84_near_areas():
     land = land_of((0.0, 0.0, 0.1))
     assert land.near_areas(0.0, 0.13, (3.0, 6.0)) and land.near_areas(5.0, 5.0, (3.0, 6.0)) == []
+
+
+
+def test_g84_b2_records_largest_first(monkeypatch):
+    monkeypatch.setattr(B, "WD_NAME_FIXES", {})
+    rows = json.loads(B.build(json.dumps({"type": "FeatureCollection", "features": every_hand_name()}).encode(), countries=set(),
+                              wd_bytes=snapshot([["Q1", "Smallone", 10.0, 10.0, 2.0, 0], ["Q2", "Bigone", 20.0, 20.0, 900.0, 0],
+                                                 ["Q3", "Midone", 30.0, 30.0, 50.0, 0]])))["islands"]
+    order = [r[0] for r in rows if r[0] in ("Smallone", "Bigone", "Midone")]
+    assert order == ["Bigone", "Midone", "Smallone"]
+
+
+def test_g84_b_committed_file_order_and_skips():
+    rows = json.loads(open(COMMITTED, "rb").read())["islands"]
+    at = {r[0].replace("/\n", "/").replace("\n", " "): k for k, r in enumerate(rows)}
+    assert at["Hawaiʻi"] < at["Oʻahu"] < at["Lānaʻi"] < at["Kahoʻolawe"], "the larger first"
+    assert at["Timor"] < at["Bali"] and at["Kyūshū"] < at["Shikoku"]
+    for gone in ("Chongming Island", "Changxing Island", "Hengsha Dao", "Cù Lao Linh", "Isla Mariusa", "Rikers Island",
+                 "Grosse Isle", "Oileán Ruaidh", "Fasta Åland", "Ýdra", "Scyros", "Addu Atholh"):
+        assert gone not in at, gone
+    for kept in ("Hydra", "Skyros", "Ikaria", "Addu Atoll", "Lido", "Murano", "Île Verte", "Kulaly", "Ogurja Ada"):
+        assert kept in at, kept

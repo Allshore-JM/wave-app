@@ -769,3 +769,16 @@ def test_set_only_sheltered_shores_leave_earlier_sets_alone():
     assert v5[:len(A.SHELTERED)] == A.SHELTERED and len(v5) == len(A.SHELTERED) + 3
     lo, la = np.array([-76.259, -75.855, -75.829]), np.array([35.344, 35.586, 37.938])   # Swan Quarter, Stumpy Pt, Deal Is
     assert A.sheltered(lo, la, v5).all() and not A.sheltered(lo, la).any()
+
+
+@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "alert_coast_v6.json")), reason="alert_coast_v6.json not built")
+def test_committed_v6_file_equals_v5_where_no_zone_changed():
+    """alert_coast_v6.json (COAST_SET=v6, plan section 118): v6 = v5 + the island of Ireland, where no NWS zone lies, so
+    every zone's lines and the rules are v5's; its own check passes; it records v6's pinned coast."""
+    with open(os.path.join(ROOT, "alert_coast_v6.json"), encoding="utf-8") as f:
+        v6 = json.load(f)
+    with open(os.path.join(ROOT, "alert_coast_v5.json"), encoding="utf-8") as f:
+        v5 = json.load(f)
+    assert A.check(v6) == []
+    assert v6["zones"] == v5["zones"] and v6["rules"] == v5["rules"] == A.rules_for("v6")
+    assert "v6" in v6["coast"] and "v5" not in v6["coast"]

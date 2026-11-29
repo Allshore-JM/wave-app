@@ -26,9 +26,12 @@ def main(argv=None):
     ap.add_argument("--stale", type=int, default=None, help="list venues checked more than this many days ago")
     args = ap.parse_args(argv)
     doc = json.load(open(args.file, encoding="utf-8"))
-    bad = W.problems(doc)
-    rows = sorted((dict(zip(W.FIELDS, r)) for r in doc.get("rows", []) if isinstance(r, list) and len(r) == len(W.FIELDS)),
-                  key=lambda r: (r["country"], r["name"]))
+    bad = W.problems(doc, max_age_days=args.stale)
+    for b in bad:                                    # the problems first: a broken file never stops the report (G87 P2-7)
+        print("PROBLEM:", b)
+    good = [r for r in (doc.get("rows", []) if isinstance(doc, dict) and isinstance(doc.get("rows"), list) else [])
+            if not W.row_problems(r)]
+    rows = sorted((dict(zip(W.FIELDS, r)) for r in good), key=lambda r: (r["country"], r["name"]))
     for r in rows:
         status = r["status"] + (" %s" % r["opens"] if r["opens"] else "")
         access = "" if r["access"] == "public" else " (%s)" % r["access"]
@@ -41,8 +44,8 @@ def main(argv=None):
         today = datetime.date.today()
         old = [r for r in rows if (today - datetime.date.fromisoformat(r["verified"])).days > args.stale]
         print("%d checked more than %d days ago: %s" % (len(old), args.stale, ", ".join(r["name"] for r in old) or "none"))
-    for b in bad:
-        print("PROBLEM:", b)
+    if bad:
+        print("%d problem(s) above; rows with a problem are not in the table" % len(bad))
     return 1 if bad else 0
 
 

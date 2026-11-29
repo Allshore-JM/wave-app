@@ -1,7 +1,7 @@
 'use strict';
 // static_ui/pools.js (plan section 119): the answer checked row by row, the popup as text only (the machine, "Opening
 // <year>", members only / private, the address, an https website link only), the icon classes, world copies, and
-// create(): nothing asked before the page is ready, below zoom 6 or with the layer off; asked once; a failure noted and
+// create(): nothing asked before the page is ready, below zoom 5 or with the layer off; asked once; a failure noted and
 // asked again a minute later; markers redrawn only when the view's set changes; a click opens the popup unless a map tool
 // is running; Enter on a focused icon opens it.   node --test tests/ui/pools.test.js
 const test = require('node:test');
@@ -125,7 +125,8 @@ function fakeMap(layer) {
     },
     on(types, f) { types.split(' ').forEach((t) => (ev[t] = ev[t] || []).push(f)); },
     fire(t, e) { (ev[t] || []).forEach((f) => f(e)); },
-    getSize() { return { x: 1280, y: 800 }; }, closePopup() { this.closed++; }
+    getSize() { return { x: 1280, y: 800 }; }, closePopup() { this.closed++; },
+    project(ll, z) { const k = Math.pow(2, z); return { x: ll[1] * k, y: -ll[0] * k }; }   // a plain grid: enough here
   };
   m.attributionControl.m = m;
   return m;
@@ -136,20 +137,22 @@ function rig() {
   const calls = [], notes = [];
   let start = null;
   const st = { L, layer, map, clk, calls, notes, toolOn: false, reply: () => Promise.resolve({ ok: true, json: async () => DOC }),
-               start: () => start() };
+               start: () => start(), obs: [], coarse: false };
   st.P = P.create(map, {
     L, document: fakeDoc(), layer, now: () => clk.t, timers: clk, tip: (t) => ({ tip: t }), onNote: (t) => notes.push(t),
-    fetch: (u, o) => { calls.push(u); return st.reply(); }, tool: () => st.toolOn, whenReady: (s) => { start = s; }
+    fetch: (u, o) => { calls.push(u); return st.reply(); }, tool: () => st.toolOn, whenReady: (s) => { start = s; },
+    obstacles: (z) => st.obs.map((o) => ({ x: o.lon * Math.pow(2, z), y: -o.lat * Math.pow(2, z), h: o.h })),
+    coarse: () => st.coarse
   });
   return st;
 }
 
-test('nothing is asked before the page is ready, below zoom 6 or with the layer off; then once', async () => {
+test('nothing is asked before the page is ready, below zoom 5 or with the layer off; then once', async () => {
   const r = rig();
   r.map.fire('moveend');
   assert.equal(r.calls.length, 0, 'before the start');
-  r.map.zoom = 5.9; r.start(); await settle();
-  assert.equal(r.calls.length, 0, 'below zoom 6');
+  r.map.zoom = 4.9; r.start(); await settle();
+  assert.equal(r.calls.length, 0, 'below zoom 5');
   r.map.layers.clear(); r.map.zoom = 6; r.map.fire('zoomend'); await settle();
   assert.equal(r.calls.length, 0, 'the layer off');
   r.map.layers.add(r.layer); r.map.fire('overlayadd', { layer: r.layer }); await settle();
@@ -165,8 +168,8 @@ test('nothing is asked before the page is ready, below zoom 6 or with the layer 
   assert.equal(r.layer.clears, 1, 'the same set in view: nothing redrawn');
   assert.deepEqual(r.map.attr, ['+' + I.CREDIT], 'the OpenStreetMap credit once, while icons are drawn');
   assert.ok(I.CREDIT.includes('openstreetmap.org/copyright') && I.CREDIT.includes('rel="noopener"'));
-  r.map.zoom = 5; r.map.fire('zoomend');
-  assert.equal(r.layer.items.length, 0, 'below zoom 6: gone');
+  r.map.zoom = 4; r.map.fire('zoomend');
+  assert.equal(r.layer.items.length, 0, 'below zoom 5: gone');
   assert.deepEqual(r.map.attr, ['+' + I.CREDIT, '-' + I.CREDIT], 'and its credit with them');
 });
 
@@ -218,4 +221,79 @@ test('a click opens the popup unless a map tool runs; Enter opens it too; the la
   r.map.layers.clear(); r.map.fire('overlayremove', { layer: r.layer });
   assert.equal(r.layer.items.length, 0);
   assert.ok(r.map.closed >= 1 && r.P.state().popupId === null, 'the popup closed with the layer');
+});
+
+test('G87 P2-2: an icon that would cover a forecast dot waits until the map parts them; a touch screen keeps more room', async () => {
+  const r = rig();
+  r.start(); await settle();
+  assert.equal(r.layer.items.length, 1);
+  // Pool A at (-37.7, 144.9); at zoom 9 one degree is 512 px here: a dot 0.03 deg (15.4 px) away is within 9 + 8 + 5
+  r.obs = [{ lat: -37.7, lon: 144.93, h: 5 }];
+  r.P.draw(false);
+  assert.equal(r.layer.items.length, 0, 'the dot matters more');
+  r.obs = [{ lat: -37.7, lon: 144.945, h: 5 }];                 // 23 px: clear of a mouse's 22 px
+  r.P.draw(false);
+  assert.equal(r.layer.items.length, 1);
+  r.coarse = true; r.P.draw(false);
+  assert.equal(r.layer.items.length, 0, 'a finger needs 26 px');
+  r.map.zoom = 10; r.map.fire('zoomend');
+  assert.equal(r.layer.items.length, 1, 'closer in they part');
+  r.obs = []; r.coarse = false; r.map.zoom = 9;
+  r.map.fire('overlayremove', { layer: {} });                     // another layer ticked or unticked: drawn again
+  assert.equal(r.layer.items.length, 1);
+});
+
+test('G87 P2-3/4/5: no pan on focus, no note for a layer that is off, a timer retry never refused by the clock', async () => {
+  const r = rig();
+  r.start(); await settle();
+  const m = r.layer.items[0];
+  assert.equal(m.options.autoPanOnFocus, false);
+  assert.equal(m.options.zIndexOffset, 250, 'under the wind flags (300) and the tide icons (400)');
+  let release;
+  const r2 = rig();
+  r2.reply = () => new Promise((res) => { release = res; });
+  r2.start(); await settle();
+  assert.deepEqual(r2.notes, ['loading…']);
+  r2.map.layers.clear(); r2.map.fire('overlayremove', { layer: r2.layer });
+  release({ ok: false, json: async () => ({}) }); await settle();
+  assert.equal(r2.notes[r2.notes.length - 1], '', 'no "unavailable" for a layer that is off');
+  // the retry: the clock has not moved on (a coarse or stepped clock) and the fetch still goes
+  const r3 = rig();
+  r3.reply = () => Promise.resolve({ ok: false, json: async () => ({}) });
+  r3.start(); await settle();
+  r3.reply = () => Promise.resolve({ ok: true, json: async () => DOC });
+  r3.clk.timers.shift().f(); await settle();
+  assert.equal(r3.calls.length, 2, 'asked again');
+  assert.equal(r3.layer.items.length, 1);
+});
+
+test('the popup closes when its venue leaves the view; Space opens it too', async () => {
+  const r = rig();
+  r.start(); await settle();
+  const m = r.layer.items[0];
+  let n = 0;
+  for (const key of [' ', 'Spacebar']) {
+    r.map.opened = null;
+    m.el.h.keydown({ key, preventDefault() { n++; } });
+    assert.ok(r.map.opened, key);
+  }
+  assert.equal(n, 2);
+  const closed = r.map.closed;
+  r.map.west = 0; r.map.east = 10; r.map.fire('moveend');
+  assert.equal(r.layer.items.length, 0);
+  assert.equal(r.map.closed, closed + 1, 'closed with its venue');
+  assert.equal(r.P.state().popupId, null);
+});
+
+test('the answer: a year already past reads "being built"; a position that is not a number is left out', () => {
+  const j = JSON.parse(JSON.stringify(DOC));
+  j.pools.push(row({ id: 'pool:s', name: 'Str', lat: '-37.7' }), row({ id: 'pool:n', name: 'Nul', lat: null }));
+  const got = I.takeAnswer(j, 2028);
+  assert.deepEqual(got.map((p) => p.id), ['pool:a', 'pool:b', 'pool:c', 'pool:far']);
+  const c = got.find((p) => p.id === 'pool:c');
+  assert.equal(c.opens, null);
+  assert.equal(I.label(c), 'Wave pool Pool C (being built)');
+  assert.equal(I.statusText(c), 'Being built');
+  assert.equal(I.takeAnswer(DOC, 2027).find((p) => p.id === 'pool:c').opens, 2027, 'this year still reads its year');
+  assert.equal(I.worldOffsets(-2000, 2000).length, 4, 'at most four world copies');
 });

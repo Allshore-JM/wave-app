@@ -407,7 +407,7 @@ def build(set_name, base_dir, src_dir, out_dir, regions_override=None, log=log, 
         fh.write(licence_text(base_dir, st) if not regions_override else "test\n")
     log("%s: %d cells changed %s; tier 1 %d cells, %d vertices, %d bytes, sha %s (%.0f s)" % (
         set_name, len(changed), changed, len(listing), index["tier1"]["vertices"], index["tier1"]["bytes"],
-        index["tier1"]["sha256"][:12], time.time() - t0))
+        index["tier1"]["sha256"], time.time() - t0))           # the full hash: the pin comes from the runner's log
     return index
 
 

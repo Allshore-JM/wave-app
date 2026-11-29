@@ -3003,8 +3003,9 @@ The file is asked only below zoom 7 and only with the places bucket; a failed do
 times a minute apart (never after a 404), and by any later zoom after the 60-s cooldown.
 
 Island names (plan section 115, UI 1.34) come from `static_ui/islands.json` (`/ui/islands.json?v=<UI version>`, built by
-`tools/places/build_islands.py` from Natural Earth's geography regions, classes Island and Island group; 409 names): the
-formal English name (Hawaiian ʻokina and kahakō: Oʻahu, Lānaʻi, Hawaiʻi), without the names that repeat a country and
+`tools/places/build_islands.py` from Natural Earth's geography regions, classes Island and Island group, then, plan
+section 117 (UI 1.35), every sea island of 1 km2 or more and every atoll from a committed Wikidata snapshot; 5,747 names,
+238 KB, about 75 KB compressed): the formal English name (Hawaiian ʻokina and kahakō: Oʻahu, Lānaʻi, Hawaiʻi), without the names that repeat a country and
 the ocean-wide regions, Kahoʻolawe added by hand. Each shows from Natural Earth's label zoom until the island (or the
 group's hull) is about 900 px across, at least 1.5 zooms, never after 12, fading over its last half zoom; white italic,
 groups in letter-spaced capitals, 12 px. An island name sits centred on its island's label point and is never moved

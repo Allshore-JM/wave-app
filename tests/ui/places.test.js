@@ -1498,10 +1498,17 @@ const HAWAII_BOX = [-165, 18, -154, 25];             // (the group's label sits 
 const islandFetch = (extra) => fakeFetch({ ...TIER0, 'countries.json': { json: COUNTRIES }, 'islands.json': { json: ISLANDS }, ...(extra || {}) });
 const iopts = (map, f, st) => ({ base: BASE, countriesUrl: CURL, islandsUrl: IURL, L: fakeL(map), document: oahuDoc(), storage: st || storage({ 'allshore.borders.v1': '0' }), fetch: f, whenReady: (go) => go() });
 
-test('section 115: the islands file decodes (409 names, groups and islands, Hawaiian spellings); damaged files are refused', () => {
-  assert.equal(IS.n, 409);
+test('section 115 / 117: the islands file decodes (5,747 names from Natural Earth and Wikidata, groups and islands, Hawaiian spellings) within the limits; damaged files are refused', () => {
+  assert.equal(IS.n, 5747);
   const at = (label) => IS.label.indexOf(label);
   for (const n of ['Oʻahu', 'Maui', 'Kauaʻi', 'Molokaʻi', 'Lānaʻi', 'Niʻihau', 'Kahoʻolawe', 'Hawaiʻi']) assert.ok(at(n) >= 0, n);
+  for (const n of ['Rarotonga', 'Easter Island', 'Majuro Atoll', 'Funafuti', 'Vavaʻu', 'Laysan', 'Kure Atoll', 'Wake Island']) assert.ok(at(n) >= 0, n + ' (section 117)');
+  const bytes = fs.statSync(path.join(__dirname, '..', '..', 'static_ui', 'islands.json')).size;
+  assert.ok(IS.n <= I.MAX_ISLANDS && IS.n * 1.3 < I.MAX_ISLANDS, 'room to grow under MAX_ISLANDS');
+  assert.ok(bytes < I.MAX_ISLAND_BYTES && bytes * 3 < I.MAX_ISLAND_BYTES, 'room to grow under MAX_ISLAND_BYTES: ' + bytes);
+  const many = JSON.parse(JSON.stringify(ISLANDS)); while (many.islands.length <= I.MAX_ISLANDS) many.islands.push(many.islands[0]);
+  many.count = many.islands.length;
+  assert.throws(() => I.decodeIslands(many), /islands-v1/, 'over MAX_ISLANDS: refused');
   assert.equal(IS.kind[at('Oʻahu')], 1); assert.equal(IS.start[at('Oʻahu')], 53); assert.equal(IS.kind[at('Hawaiian Islands')], 0);
   assert.ok(!IS.label.some((l) => /‘/.test(l)), 'the ʻokina, never a quote mark');
   assert.ok(!IS.label.includes('Japan') && !IS.label.includes('Polynesia'), 'no country repeats, no ocean-wide regions');

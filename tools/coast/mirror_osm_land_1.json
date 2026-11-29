@@ -1,6 +1,6 @@
 {
+ "mirrored": "coast-build run 817 (46223698178) on feat/coast-v6 @ f3a7f431, 2026-11-29",
  "prefix": "static/coast-src/osm-land-1",
- "provisional": "LAPTOP extract (step 2): replaced by the runner's mirror run before any upload",
  "regions": {
   "ie": {
    "bytes": 5013143,
@@ -10,7 +10,7 @@
    "osm_zip_sha256": "1d2f8cee4f7f6b1d9064c8999f242a75be7c1a754e99f73403fcfb2bd89669d3",
    "polygons": 3257,
    "region_sha256": "d738bf1997dd0d42b66a126594e0e880caed4e4627ada00caf7f60c81d2c35d7",
-   "sha256": "3048f033f4e1f3fda0a102a82b5ca2a2cd28b2bd68dd99604f310a3eb389de74",
+   "sha256": "16497bcd672ddc829d94aa99f3c5a92202c3bbfbb86e44628d121f115b7320b9",
    "vertices": 427217
   }
  },

@@ -78,6 +78,11 @@
   // islet) after them; and a view shows at most one island name per ISLAND_PX2 square px (at least ISLAND_MAX_MIN):
   // about 30 on a laptop, 8 on a phone
   var ISLAND_MAJOR_START10 = 54, ISLAND_PX2 = 55000, ISLAND_MAX_MIN = 8;
+  // A state capital within ON_ISLAND_K of an island's size across (900 px at the zoom its name goes; the islands whose
+  // name stays to ISLAND_END_CAP10 are too small to tell) from that island's label point is on it, and does not keep that
+  // island's name away: the island is named at the wider zooms, the capital closer in (Bali over Denpasar, Crete over
+  // Iraklio, Timor over Kupang). A national capital always keeps its place (G81). G84 round 3.
+  var ON_ISLAND_K = 0.6, M_PER_PX_Z0 = 156543.03;
   var NAME_PX = COUNTRY_PX.concat(ISLAND_PX);
   var TIER0_MAX_ZOOM = 7;                            // tile zoom up to which the world files serve (tier 1 from 8)
   var LINES_MAGIC = 'LNS1', LINES_HEADER = 40, PLACES_MAGIC = 'PLC1', PLACES_HEADER = 36;
@@ -622,7 +627,7 @@
       if (!a || is.lat[k] < s || is.lat[k] > n) continue;
       var lon = is.lon[k], kind = is.kind[k];
       for (var copy = Math.ceil((w - lon) / 360); lon + copy * 360 <= e; copy++) {
-        out.push({ lat: is.lat[k], lon: lon + copy * 360, name: kind === 0 ? is.label[k].toUpperCase() : is.label[k], size: COUNTRY_PX.length + kind, kind: kind, alpha: a, start: is.start[k], island: true });
+        out.push({ lat: is.lat[k], lon: lon + copy * 360, name: kind === 0 ? is.label[k].toUpperCase() : is.label[k], size: COUNTRY_PX.length + kind, kind: kind, alpha: a, start: is.start[k], end: is.end[k], island: true });
       }
     }
     return out;
@@ -931,6 +936,19 @@
     // Whether a city is a capital the island names keep clear of: a national capital, or (since plan section 117's many
     // small islands) a state or provincial capital (rank up to CAPITAL_RANK_MAX) of CAPITAL_POP_MIN people or more
     // (Hobart under Bruny Island, Denpasar).
+    // Whether a state capital (not a national one) lies on one of `big` (island candidates whose size is known).
+    function onBigIsland(cd, big) {
+      if (cd.flags & FLAG_CAPITAL) return false;
+      for (var k = 0; k < big.length; k++) {
+        var b = big[k], across = 900 * M_PER_PX_Z0 * Math.cos(b.lat * Math.PI / 180) / Math.pow(2, b.end / 10) / 1000;
+        if (kmBetween(cd.lat, cd.lon, b.lat, b.lon) <= ON_ISLAND_K * across) return true;
+      }
+      return false;
+    }
+    function kmBetween(la1, lo1, la2, lo2) {
+      var r = Math.PI / 180, x = (lo2 - lo1) * r * Math.cos((la1 + la2) / 2 * r), y = (la2 - la1) * r;
+      return 6371 * Math.sqrt(x * x + y * y);
+    }
     function guarded(cd) {
       return !cd.country && !cd.island && (!!(cd.flags & FLAG_CAPITAL) || (cd.rank <= CAPITAL_RANK_MAX && cd.pop >= CAPITAL_POP_MIN));
     }
@@ -990,7 +1008,8 @@
       var blocked = blockedRects(), max = size.x < NARROW_PX ? LABEL_MAX_NARROW : LABEL_MAX, marks = null;
       if (isl.length) {                                   // the capitals drawn without the island names (G84 A-8)
         var bare = items.filter(function (it) { return !it.cand.island; });
-        marks = markRects().concat(capitalRects(thin(bare, blocked, max, size, font.h, null), font.h));
+        var big = isl.filter(function (c) { return c.kind === 1 && c.end < ISLAND_END_CAP10; });   // single islands (a group's size is its outline's)
+        marks = markRects().concat(capitalRects(thin(bare, blocked, max, size, font.h, null).filter(function (it) { return !onBigIsland(it.cand, big); }), font.h));
       }
       var kept = thin(items, blocked, max, size, font.h, marks, Math.max(ISLAND_MAX_MIN, Math.round(size.x * size.y / ISLAND_PX2))), used = 0;
       for (i = 0; i < kept.length; i++) {
@@ -1109,7 +1128,7 @@
                   cellName: cellName, cellsForBox: cellsForBox, cellsForTile: cellsForTile, PlacesStore: PlacesStore, kindsAt: kindsAt, lineShown: lineShown, tilePaths: tilePaths, clipSegment: clipSegment, CLIP_PX: CLIP_PX,
                   drawTile: drawTile, placeShown: placeShown, candidatesFor: candidatesFor, thin: thin, readOn: readOn, writeOn: writeOn,
                   CITY_MIN_ZOOM10: CITY_MIN_ZOOM10, BIG_CITY_ZOOM10: BIG_CITY_ZOOM10, COUNTRY_START_CAP10: COUNTRY_START_CAP10, COUNTRY_FADE10: COUNTRY_FADE10, COUNTRY_MIN_SPAN10: COUNTRY_MIN_SPAN10, COUNTRY_END_CAP10: COUNTRY_END_CAP10, COUNTRY_PX: COUNTRY_PX, COUNTRY_LS_EM: COUNTRY_LS_EM, COUNTRY_LH: COUNTRY_LH,
-                  MAX_COUNTRY_BYTES: MAX_COUNTRY_BYTES, MAX_ISLAND_BYTES: MAX_ISLAND_BYTES, MAX_ISLANDS: MAX_ISLANDS, ISLAND_MAJOR_START10: ISLAND_MAJOR_START10, ISLAND_PX2: ISLAND_PX2, ISLAND_MAX_MIN: ISLAND_MAX_MIN, ISLAND_PX: ISLAND_PX, ISLAND_LS_EM: ISLAND_LS_EM, ISLAND_END_CAP10: ISLAND_END_CAP10, NAME_PX: NAME_PX,
+                  MAX_COUNTRY_BYTES: MAX_COUNTRY_BYTES, MAX_ISLAND_BYTES: MAX_ISLAND_BYTES, MAX_ISLANDS: MAX_ISLANDS, ISLAND_MAJOR_START10: ISLAND_MAJOR_START10, ISLAND_PX2: ISLAND_PX2, ISLAND_MAX_MIN: ISLAND_MAX_MIN, ON_ISLAND_K: ON_ISLAND_K, ISLAND_PX: ISLAND_PX, ISLAND_LS_EM: ISLAND_LS_EM, ISLAND_END_CAP10: ISLAND_END_CAP10, NAME_PX: NAME_PX,
                   decodeIslands: decodeIslands, islandAlpha: islandAlpha, islandCandidates: islandCandidates, MARKER_SELECTOR: MARKER_SELECTOR, MARKER_MAX_PX: MARKER_MAX_PX, DOT_PX: DOT_PX, nameAlpha: nameAlpha, nameFonts: nameFonts, nameClass: nameClass, decodeCountries: decodeCountries, countryAlpha: countryAlpha, countryCandidates: countryCandidates, countryFonts: countryFonts }
   };
 })(typeof window !== 'undefined' ? window : this);

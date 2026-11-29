@@ -3019,7 +3019,9 @@ crowded out by an islet; an islet (an island named after zoom 5.4: under about 1
 the towns, and a view shows at most one island name per 55,000 square px (about 30 on a laptop, 8 on a phone; owner,
 G84: "largest first, islets yield"). An island name keeps clear of every national, state and provincial capital's name too, so the capitals show as
 before (G81; state and provincial capitals of 50,000 people or more since section 117's many small islands: Hobart
-beside Bruny Island; only the capitals actually drawn, so a capital left out leaves no gap: G84); the
+beside Bruny Island; only the capitals actually drawn, so a capital left out leaves no gap; a state capital on a large
+island does not keep that island's own name away, which is named at the wider zooms: Bali over Denpasar, Crete over
+Iraklio: G84); the
 names are laid out again whenever a marker comes or goes (the page rebuilds its markers just after a move;
 G81). Island names do not count toward the cap on labels per view, so a city loses only a place an island name
 actually covers. The file loads under the same rules as the country file, asked below zoom 12.

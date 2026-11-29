@@ -258,3 +258,16 @@ def test_the_refresh_gate_passes_a_clean_data_refresh_and_stops_everything_else(
     small = base[:42]                                                # 42 venues, 3 closed (within the cap): 39 left
     ok, lines = G_.check(_doc(*small), _doc(*small[3:]), ["wave_pools.json"], TODAY)
     assert not ok and any("39 venues left" in l for l in lines), lines
+
+
+def test_the_placement_tool_turns_a_pixel_back_into_its_position():
+    pytest.importorskip("PIL")
+    pytest.importorskip("requests")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("snap", os.path.join(os.path.dirname(W.PATH), "tools", "pools", "snap.py"))
+    S = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(S)
+    for lat, lon, z in ((51.5441, -2.6048, 16), (-37.6879, 144.8674, 17), (21.33, -158.03, 15)):
+        x, y = S.world_px(lat, lon, z)
+        la, lo = S.latlon(x, y, z)
+        assert abs(la - lat) < 1e-9 and abs(lo - lon) < 1e-9

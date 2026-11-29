@@ -3451,8 +3451,22 @@ the tests. A file that cannot be read at all is answered 503 and read again on t
 **Refreshing the list** (by hand; about 15 venues open a year): read the makers' news (Wavegarden's projects page,
 Endless Surf, American Wave Machines, Kelly Slater Wave Co., Surf Loch, SwellMFG, Citywave, UNIT); add a venue that
 opened or started building, flip a venue that opened from `building` to `open` (`opens` -> null), drop one that
-closed, set `verified`; then `python tools/pools/check_pools.py --stale 180` and the tests (`tests/test_wave_pools.py`
-checks every rule and that every row was checked within a year). A refresh is a normal production change.
+closed, set `verified`; place a new venue with `tools/pools/snap.py` (Esri World Imagery around a point with a labelled
+grid; `--px` turns a pixel into lat, lon); then `python tools/pools/check_pools.py --stale 180` and the tests
+(`tests/test_wave_pools.py` checks every rule and that every row was checked within a year).
+
+**The scheduled refresh** (owner 2026-11-29): a Claude cloud routine, "Wave pools refresh", runs on the 1st of January,
+March, May, July, September and November at 06:00 Honolulu (16:00 UTC), with Opus 5.5 and no connectors. It does the
+steps above for every venue and publishes straight to production (the owner's exception to the go-ahead rule, for this
+file only) when `python tools/pools/refresh_guard.py <production commit it started from>` passes:
+- only `wave_pools.json` changed;
+- every rule passes;
+- each added or changed row was checked in the last 14 days;
+- at most max(3, 10%) venues removed and at least 40 left;
+- no renamed id and no move over 2 km.
+
+It tags `prod-pre-pools-<date>` first and fast-forwards only. A failed gate pushes a `claude/pools-refresh-<date>`
+branch and reports instead. Manage it at claude.ai/code/routines.
 
 **Switch:** `WAVE_POOLS=0` leaves the layer out of the page and `/api/pools` answers 404.
 

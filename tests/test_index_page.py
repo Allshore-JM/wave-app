@@ -357,10 +357,10 @@ def test_legend_button_in_the_top_right_row(client):
     fn = body[body.index("    function syncLegendNote() {"):]
     fn = fn[:fn.index("\n    }\n") + 6]
     for needle in ("const live = map.hasLayer(liveBuoyLayer) ? liveNoteText : '';",   # only while its layer is on (G37 F3)
-                   "[['Live buoys', live], ['Tide stations', tideNoteText], ['Wind stations', windNoteText], ['Coastal hazards', alertsNoteText]]",
+                   "[['Live buoys', live], ['Tide stations', tideNoteText], ['Wind stations', windNoteText], ['Coastal hazards', alertsNoteText], ['Wave pools', poolsNoteText]]",
                    "btn.setAttribute('data-tip', tip); btn.setAttribute('aria-label', tip);", "if (dot) dot.hidden = !notes.length;"):
         assert needle in fn, needle
-    assert body.count("      syncLegendNote();\n      const el = document.querySelector('.leaflet-control-layers [data-") == 4   # tide, wind, coastal hazards, live
+    assert body.count("      syncLegendNote();\n      const el = document.querySelector('.leaflet-control-layers [data-") == 5   # tide, wind, coastal hazards, wave pools, live
     assert "map.on('overlayadd overlayremove', function (e) { if (e.layer === liveBuoyLayer) syncLegendNote(); });" in body
     # both panels lift the corner over the windows and fit the map while open (G37 F6)
     assert "const panels = legend ? [panel, legend] : [panel];" in body
@@ -608,7 +608,7 @@ def test_tide_stations_on_the_page(client):
         "const sig = (on ? '1' : '0') + '|' + (activeTideId || '') + '|' + renderSignature(vis) + '|' + nudgeSignature(nudges);",
         "const want = on && !tideStationsData.length ? tideListNote : '';", "tides: saved.tides !== false", "tides: map.hasLayer(tideLayer)",
         "'<span class=\"lc-dot lc-tide\"></span>Tide stations<span class=\"lc-note\" data-tide-note aria-hidden=\"true\"></span>': tideLayer",
-        "layersControl._update = function () { const r = lcUpdate.apply(this, arguments); paintTideNote(); paintWindNote(); paintAlertsNote(); paintLiveNote(); return r; };",
+        "layersControl._update = function () { const r = lcUpdate.apply(this, arguments); paintPoolsNote(); paintTideNote(); paintWindNote(); paintAlertsNote(); paintLiveNote(); return r; };",
         "map.on('overlayadd overlayremove', function (e) { if (e.layer === tideLayer) rebuildTideMarkers(true); });",
         # plan section 113 A (G78-7): the tide icons step off the dots, so every change of the dots asks for a tide rebuild
         "map.on('overlayadd overlayremove', function (e) { if (e.layer === forecastLayer || e.layer === pointLayer || e.layer === liveBuoyLayer) requestTideRebuild(); });",
@@ -1432,7 +1432,7 @@ def test_coastal_alerts_on_the_page(client, monkeypatch):
     for needle in (
         "const ALERTS_ON = true;", "const alertLayer = L.layerGroup();",
         "if (ALERTS_ON && initialLayerVisibility.alerts) alertLayer.addTo(map);",
-        "alerts: saved.alerts !== false", "wind: true, alerts: true };",
+        "alerts: saved.alerts !== false", "wind: true, alerts: true, pools: true };",
         "alerts: ALERTS_ON ? map.hasLayer(alertLayer) : initialLayerVisibility.alerts",
         "'<span class=\"lc-dot lc-alert\"></span>Coastal hazards<span class=\"lc-note\" data-alerts-note aria-hidden=\"true\"></span>': alertLayer",
         "['Coastal hazards', alertsNoteText]", "paintAlertsNote(); paintLiveNote(); return r;",

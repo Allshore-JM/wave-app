@@ -3422,6 +3422,34 @@ the minute re-judge (a product coming into force or ending) and closes when its 
 whole zone's coast even when its text names one beach; NWS updates whenever a forecaster does (the map follows within
 about 2 minutes).
 
+## Wave pools (plan section 119, UI asset 1.36.0)
+
+The map shows surf pools and deep-water standing waves as small wave icons from zoom 6 (owner, 2026-11-29): a curl
+in a white disc for a surf pool, a hump for a standing wave, faded with a dashed rim while it is being built. A click
+or tap opens a popup with the venue's name, its machine(s) (Wavegarden Cove, Endless Surf, Citywave ...), "Opening
+<year>", "Members only" or "Private" where that applies, the address and a link to the venue's own website (https
+only, a new tab). The layer is in the legend ("Wave pools"), on by default, its state kept for the tab like the others.
+
+**What is listed:** surf pools and deep-water standing waves (Citywave, UNIT, Yourwave, AWM SurfStream, FlowSurf, Surf
+Brothers) that are open, or being built with an announced opening year. Not listed: FlowRider and other thin sheet
+waves, water-park swimming wave pools, river waves, closed venues, test facilities and projects that are only planned.
+
+**The data** (`wave_pools.json`, `wave_pools.py`): our own hand-curated list, facts only, each from the venue's or
+the maker's own pages (`src_url`) and checked on `verified`. Trade directories (WavePoolMag, Surf Park Central, Surfer
+Today, The Inertia) were used only as a checklist that nothing was missed, never copied. Positions sit on the pool
+(or the hall of an indoor wave, or the site of one being built): placed by eye on Esri World Imagery, or from Wikidata
+(CC0), the operator, or OpenStreetMap (`coord_src: "osm"`; the map credits "Wave pool positions in part (c)
+OpenStreetMap contributors" while the icons are drawn). `/api/pools` sends the page's fields only (no bookkeeping),
+read once per process, with an ETag; a file that breaks a rule is logged and an empty list is sent.
+
+**Refreshing the list** (by hand; about 15 venues open a year): read the makers' news (Wavegarden's projects page,
+Endless Surf, American Wave Machines, Kelly Slater Wave Co., Surf Loch, SwellMFG, Citywave, UNIT); add a venue that
+opened or started building, flip a venue that opened from `building` to `open` (`opens` -> null), drop one that
+closed, set `verified`; then `python tools/pools/check_pools.py --stale 180` and the tests (`tests/test_wave_pools.py`
+checks every rule and that every row was checked within a year). A refresh is a normal production change.
+
+**Switch:** `WAVE_POOLS=0` leaves the layer out of the page and `/api/pools` answers 404.
+
 ## Feeds that need a key (plan section 69)
 
 Four agencies gave the site a key (registered in plan section 68); each feed is built only when its key is in the

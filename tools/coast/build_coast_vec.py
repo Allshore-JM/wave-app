@@ -185,16 +185,22 @@ def load_extract(name, src_dir):
 
 # ---------------------------------------------------------------- geometry
 
+# The Web-Mercator transforms use Python's math (the C library), not numpy's tan / arcsinh / sinh / arctan: numpy picks
+# its SIMD loops by the CPU it runs on (AVX-512 machines take other code), so two GitHub runners gave two different
+# tier-1 hashes for the same inputs (dry runs #821 / #823, plan section 118). The pin must not depend on the runner's CPU.
+_Y_OF_LAT = lambda lat: (1.0 - math.asinh(math.tan(math.radians(min(85.0511, max(-85.0511, lat))))) / math.pi) / 2.0 * WPX  # noqa: E731
+_LAT_OF_Y = lambda y: math.degrees(math.atan(math.sinh(math.pi * (1.0 - 2.0 * y / WPX))))                                    # noqa: E731
+
+
 def to_px(g):
     def f(c):
-        lat = np.clip(c[:, 1], -85.0511, 85.0511)
-        return np.column_stack([(c[:, 0] + 180) / 360 * WPX, (1 - np.arcsinh(np.tan(np.radians(lat))) / np.pi) / 2 * WPX])
+        return np.column_stack([(c[:, 0] + 180) / 360 * WPX, np.fromiter(map(_Y_OF_LAT, c[:, 1].tolist()), np.float64, len(c))])
     return shapely.transform(g, f)
 
 
 def to_ll(g):
     def f(c):
-        return np.column_stack([c[:, 0] / WPX * 360 - 180, np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * c[:, 1] / WPX))))])
+        return np.column_stack([c[:, 0] / WPX * 360 - 180, np.fromiter(map(_LAT_OF_Y, c[:, 1].tolist()), np.float64, len(c))])
     return shapely.transform(g, f)
 
 

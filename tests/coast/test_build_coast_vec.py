@@ -343,3 +343,21 @@ def test_mirror_uploads_the_three_files_and_never_overwrites(tmp_path):
     for bad in ("static/coast/v6", "static/coast-src/osm-land-1/../../coast/v6", "static/coast-src/osm-land-1/", "static/coast-src/x"):
         with pytest.raises(ValueError, match="mirror prefix"):
             P.mirror(_extract_dir(tmp_path), bad, s3=FakeS3(), bucket="b")
+
+
+def test_the_mercator_transforms_use_the_c_library_not_numpys_simd():
+    """Dry runs #821 / #823 gave two pins for one input: numpy's tan / arcsinh / sinh / arctan loops depend on the
+    runner's CPU. The transforms must equal Python's math exactly (bit for bit)."""
+    import math
+    lats = [51.123456789, 54.47, -33.9, 0.0, 85.06, -85.2, 12.5e-7]
+    g = shapely.LineString([(-8.0 + i * 0.1, la) for i, la in enumerate(lats)])
+    px = np.asarray(V.to_px(g).coords)
+    for (x, y), la in zip(px, lats):
+        lac = min(85.0511, max(-85.0511, la))
+        assert y == (1.0 - math.asinh(math.tan(math.radians(lac))) / math.pi) / 2.0 * V.WPX
+    back = np.asarray(V.to_ll(V.to_px(g)).coords)
+    for (lo, la), (lo0, la0) in zip(back, g.coords):
+        assert abs(lo - lo0) < 1e-9 and abs(la - min(85.0511, max(-85.0511, la0))) < 1e-9
+    src = open(V.__file__, encoding="utf-8").read()
+    body = src[src.index("def to_px"):src.index("def simplify_ll")]
+    assert "np.tan" not in body and "np.arcsinh" not in body and "np.sinh" not in body and "np.arctan" not in body

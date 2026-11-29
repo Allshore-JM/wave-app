@@ -129,7 +129,7 @@ jobs:
             CMD=(python tools/coast/build_coast.py --set "$SET" --zip gshhg-bin-2.3.7.zip --out "build/coast/$SET-v1")
           fi
           /usr/bin/time -v -o time.txt "${CMD[@]}" | tee build.log || rc=$?
-          { echo '```'; cat build.log; grep -E "Maximum resident|Elapsed" time.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '```'; cat build.log; grep -E "Maximum resident|Elapsed" time.txt; grep -m1 "model name" /proc/cpuinfo; python -c "import numpy._core._multiarray_umath as m; print('numpy SIMD', sorted(k for k, v in m.__cpu_features__.items() if v and k.startswith('AVX512'))[:6])" || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"   # the runner's CPU (section 118: numpy picks SIMD code by CPU)
           exit "$rc"
       - name: Keep the coast-v2/v3/v4/v5/v6 build (the bytes an upload publishes, for the local checks; plan sections 103-105, 118)
         if: ${{ success() && (github.event.inputs.set == 'coast-v2' || github.event.inputs.set == 'coast-v3' || github.event.inputs.set == 'coast-v4' || github.event.inputs.set == 'coast-v5' || github.event.inputs.set == 'coast-v6') }}   # only a build that passed --check (G70 P3-2)

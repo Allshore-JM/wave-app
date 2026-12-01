@@ -4037,20 +4037,6 @@ class Wis2BoxBuoyProvider(BuoyProvider):
         return self.detail(local_id)["latest"]
 
 
-class KmaBuoyProvider(Wis2BoxBuoyProvider):
-    """Korea Meteorological Administration moored buoys (33 in the Yellow, East and South seas): height, peak and
-    mean period, the dominant waves' direction, the highest wave, sea temperature."""
-    source = "KMA"
-    source_name = "Korea Meteorological Administration (WMO WIS2)"
-    source_url = "https://wis2box.kma.go.kr/"
-    license_label = "WMO core data (free and unrestricted)"
-    attribution_text = ("Source: Korea Meteorological Administration, moored buoys, through the WMO Information "
-                        "System (WIS2) as core data.")
-    BASE = ("https://wis2box.kma.go.kr/oapi/collections/"
-            "urn:wmo:md:kr-kma:core.surface-based-observations.moored-buoys-and-moorings/items")
-    LABEL = "KMA buoy"
-
-
 # --- plan section 110: New Zealand councils' Hilltop servers, Environment Canterbury, the Pacific Community (SPC) via
 # --- WMO WIS2's global cache, Puerto Arica (Chile) --------------------------------------------------------------------
 
@@ -4580,12 +4566,13 @@ class PuertoAricaProvider(BuoyProvider):
         return self.detail(local_id)["latest"]
 
 
-# --- BUFR (edition 4, uncompressed) for the WMO moored-buoy wave template 301150 + 308015 ------------------------------
-# The SPC's buoys reach WIS2 as BUFR messages of exactly this template. The site carries no BUFR library (eccodes is a
-# C library), so this reads that template only: descriptors from WMO's own BUFR4 tables (github.com/wmo-im/BUFR4,
-# Table B classes 01-31 and Table D 301xxx / 308015, read 2026-11-26; published Table B entries never change). Any
-# other template, edition, compression or an operator descriptor is refused. The decoder is checked against eccodes
-# on real SPC messages (tests/test_buoys_pacific.py).
+# --- BUFR (edition 4, uncompressed) for two WMO moored-buoy templates: 301150 + 308015 (waves) and 301150 + 315008 ----
+# The SPC's buoys reach WIS2 as BUFR messages of the first template, Korea's KMA buoys of the second (plan section 120).
+# The site carries no BUFR library (eccodes is a C library), so this reads those two templates only: descriptors from
+# WMO's own BUFR4 tables (github.com/wmo-im/BUFR4, Table B classes 01-31 and Table D 301xxx / 308015, read 2026-11-26;
+# Table D 315008 and the 302xxx / 306xxx sequences under it, read 2026-12-01; published Table B entries never change).
+# Any other template, edition, compression or an operator descriptor is refused. The decoder is checked against eccodes
+# on real SPC and KMA messages (tests/test_buoys_pacific.py, tests/test_buoys_kma_cache.py).
 _BUFR_B = {   # FXXYYY -> (scale, reference, width in bits, is text)
     1125: (0, 0, 4, False), 1126: (0, 0, 16, False), 1127: (0, 0, 16, False), 1128: (0, 0, 128, True),
     1003: (0, 0, 3, False), 1020: (0, 0, 4, False), 1005: (0, 0, 17, False), 1011: (0, 0, 72, True),
@@ -4599,6 +4586,17 @@ _BUFR_B = {   # FXXYYY -> (scale, reference, width in bits, is text)
     22087: (0, 0, 9, False), 22088: (2, 0, 7, False), 22089: (2, 0, 7, False), 22094: (0, 0, 7, False),
     22102: (0, 0, 14, False), 22104: (0, 0, 14, False), 22106: (0, 0, 14, False), 22108: (0, 0, 7, False),
     22186: (0, 0, 9, False), 22187: (0, 0, 9, False), 25043: (4, 0, 15, False), 31001: (0, 0, 8, False),
+    # 315008 (moored buoys: identification, surface marine meteorology, waves, spectra, profiles, currents)
+    1015: (0, 0, 160, True), 1087: (0, 0, 23, False), 2005: (2, 0, 7, False), 2031: (0, 0, 5, False),
+    2032: (0, 0, 2, False), 2033: (0, 0, 3, False), 2149: (0, 0, 6, False), 4024: (0, -2048, 12, False),
+    4025: (0, -2048, 12, False), 7033: (1, 0, 12, False), 7062: (1, 0, 17, False), 7063: (2, 0, 20, False),
+    8021: (0, 0, 5, False), 10004: (-1, 0, 14, False), 10051: (-1, 0, 14, False), 11001: (0, 0, 9, False),
+    11002: (1, 0, 12, False), 11041: (1, 0, 12, False), 12101: (2, 0, 16, False), 12103: (2, 0, 16, False),
+    13003: (0, 0, 7, False), 13011: (1, -1, 14, False), 14002: (-3, -65536, 17, False),
+    14004: (-3, -65536, 17, False), 14016: (-4, -16384, 15, False), 14028: (-2, 0, 20, False),
+    14029: (-2, 0, 20, False), 14030: (-2, 0, 20, False), 20001: (-1, 0, 13, False), 22004: (0, 0, 9, False),
+    22031: (2, 0, 13, False), 22043: (2, 0, 15, False), 22049: (2, 0, 15, False), 22062: (2, 0, 14, False),
+    22069: (3, 0, 22, False), 22082: (2, 0, 20, False), 31000: (0, 0, 1, False),
 }
 _BUFR_D = {
     301150: (1125, 1126, 1127, 1128),
@@ -4607,8 +4605,22 @@ _BUFR_D = {
              22094, 25043, 22078, 105002, 2046, 22070, 22071, 22073, 22074, 127000, 31001, 2046, 8090, 22102, 8090,
              22084, 120000, 31001, 22080, 22108, 22086, 22087, 22088, 22089, 105000, 31001, 8090, 22104, 8090,
              22186, 22187, 105000, 31001, 8090, 22106, 8090, 22186, 22187),
+    315008: (301126, 306038, 101000, 31000, 302091, 101000, 31000, 302082, 101000, 31000, 306039, 101000, 31000,
+             306040, 102000, 31000, 2005, 306041, 102000, 31000, 2005, 306004, 101000, 31000, 306005),
+    301126: (1087, 1015, 2149, 301011, 301012, 301021),
+    306038: (10004, 10051, 7033, 12101, 12103, 13003, 7033, 8021, 4025, 11001, 11002, 8021, 4025, 11041, 4025, 7033,
+             2005, 7063, 22049),
+    302091: (20001, 4024, 13011),
+    302082: (4025, 14002, 14004, 14016, 14028, 14029, 14030),
+    306039: (22078, 22070, 22073, 22074, 22071, 22076, 22077),
+    306040: (22078, 22082, 106000, 31001, 22080, 22069, 22086, 22087, 22088, 22089),
+    306041: (2032, 102000, 31001, 7062, 22043),
+    306004: (2032, 2033, 103000, 31001, 7062, 22043, 22062),
+    306005: (2031, 103000, 31001, 7062, 22004, 22031),
 }
 BUFR_WAVE_TEMPLATE = (301150, 308015)
+BUFR_MOORED_TEMPLATE = (301150, 315008)
+_BUFR_REPLICATION_FACTORS = (31000, 31001)       # short (1 bit) and 8-bit delayed replication
 BUFR_LOWEST_BAND_S = 25.0          # a peak period this long is the lowest spectral band (SPC's buoys: 25.6 s)
 _BUFR_MAX_ITEMS = 20000
 
@@ -4664,12 +4676,12 @@ def _bufr_run(seq, bits, out, depth=0):
         elif f == 1:
             x, y = (d // 1000) % 100, d % 1000
             if y == 0:                               # delayed: the next descriptor is the factor
-                if i + 1 >= len(seq) or seq[i + 1] != 31001:
-                    raise ValueError("BUFR delayed replication without 031001")
-                n = _bufr_element(31001, bits)
+                if i + 1 >= len(seq) or seq[i + 1] not in _BUFR_REPLICATION_FACTORS:
+                    raise ValueError("BUFR delayed replication without 031000 / 031001")
+                n = _bufr_element(seq[i + 1], bits)
                 if n is None:
                     raise ValueError("BUFR missing replication factor")
-                out.append((31001, n))
+                out.append((seq[i + 1], n))
                 body, i = seq[i + 2:i + 2 + x], i + 2 + x
             else:
                 n, body, i = y, seq[i + 1:i + 1 + x], i + 1 + x
@@ -4684,6 +4696,17 @@ def _bufr_run(seq, bits, out, depth=0):
 def decode_bufr_wave(msg):
     """One BUFR edition-4 message of template 301150 + 308015 -> [ [(descriptor, value) ...] per subset ].
     Raises ValueError for anything else."""
+    return _decode_bufr(msg, BUFR_WAVE_TEMPLATE)
+
+
+def decode_bufr_moored(msg):
+    """One BUFR edition-4 message of template 301150 + 315008 (KMA's moored buoys) -> [ [(descriptor, value) ...]
+    per subset ]. Raises ValueError for anything else."""
+    return _decode_bufr(msg, BUFR_MOORED_TEMPLATE)
+
+
+def _decode_bufr(msg, template):
+    """One BUFR edition-4 message of exactly `template` -> [ [(descriptor, value) ...] per subset ]."""
     if not isinstance(msg, (bytes, bytearray)) or len(msg) < 40 or msg[:4] != b"BUFR" or msg[-4:] != b"7777":
         raise ValueError("not a BUFR message")
     if int.from_bytes(msg[4:7], "big") != len(msg) or msg[7] != 4:
@@ -4707,8 +4730,8 @@ def decode_bufr_wave(msg):
     if has2:
         p += section(p, 4)
     l3 = section(p, 9)
-    if l3 > 7 + 2 * len(BUFR_WAVE_TEMPLATE) + 1:
-        raise ValueError("BUFR section 3 longer than the wave template's")
+    if l3 > 7 + 2 * len(template) + 1:
+        raise ValueError("BUFR section 3 longer than the template's")
     nsub = int.from_bytes(msg[p + 4:p + 6], "big")
     flags = msg[p + 6]
     if flags & 0x40:
@@ -4719,8 +4742,8 @@ def decode_bufr_wave(msg):
     for q in range(p + 7, p + l3 - 1, 2):
         b = int.from_bytes(msg[q:q + 2], "big")
         descs.append((b >> 14) * 100000 + ((b >> 8) & 63) * 1000 + (b & 255))
-    if tuple(descs) != BUFR_WAVE_TEMPLATE:
-        raise ValueError("BUFR template %s is not the wave template" % (descs[:4],))
+    if tuple(descs) != template:
+        raise ValueError("BUFR template %s is not %s" % (descs[:4], list(template)))
     p += l3
     l4 = section(p, 5)
     if p + l4 + 4 != n:
@@ -4729,7 +4752,7 @@ def decode_bufr_wave(msg):
     subsets = []
     for _ in range(nsub):
         vals = []
-        _bufr_run(list(BUFR_WAVE_TEMPLATE), bits, vals)
+        _bufr_run(list(template), bits, vals)
         subsets.append(vals)
     if bits.end - bits.pos > 15:                     # only padding may remain (SPC's messages: 1 bit)
         raise ValueError("BUFR data section longer than the template")
@@ -4778,12 +4801,127 @@ def bufr_wave_reading(vals, now):
     return (wsi, round(lat, 5), round(lon, 5), o) if o else None
 
 
+def bufr_moored_reading(vals, now):
+    """One decoded 315008 subset -> (WIGOS id, lat, lon, reading) or None: the same reading the wis2box node's
+    GeoJSON gives for that report (parse_wis2_features), so a buoy reads the same by either route. The waves come from
+    the 306039 set (height, highest wave, mean period, peak period, dominant direction FROM); sea temperature from
+    022049, in kelvin."""
+    def first(code):
+        return next((v for d, v in vals if d == code and v is not None), None)
+    series, issuer, issue, local = first(1125), first(1126), first(1127), first(1128)
+    if None in (series, issuer, issue) or not local:
+        return None
+    wsi = "%d-%d-%d-%s" % (series, issuer, issue, local)
+    try:
+        t = datetime(int(first(4001)), int(first(4002)), int(first(4003)), int(first(4004)), int(first(4005)),
+                     tzinfo=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except (TypeError, ValueError):
+        return None
+    lat, lon = first(5001), first(6001)
+    if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    k = next((i for i, (d, _) in enumerate(vals) if d == 22070), None)
+    if k is None or [d for d, _ in vals[k:k + 5]] != [22070, 22073, 22074, 22071, 22076] or vals[k][1] is None:
+        return None
+    hs, hmax, tm, tp, d = (v for _, v in vals[k:k + 5])
+
+    def r2(v):
+        return None if v is None else round(v, 2)
+    sst = first(22049)
+    o = {"time_utc": t, "hs_m": r2(hs), "tp_s": _peak_ok(r2(tp), r2(tm)), "mean_period_s": r2(tm),
+         "dir_deg": r2(d), "dir_kind": "from", "hmax_m": r2(hmax), "sst_c": r2(sst - 273.15) if sst is not None else None}
+    o = _sane_reading(o, now)
+    return (wsi, round(lat, 5), round(lon, 5), o) if o else None
+
+
+# --- the WMO WIS2 global cache (NOAA / Met Office public S3 bucket) ---------------------------------------------------
+_WIS2_CACHE_KEY_RE = re.compile(r"WIGOS_(\d+-\d+-\d+-[0-9A-Za-z]+)_(\d{8}T\d{6})\.bufr4$")
+
+
+class _Wis2CacheFiles:
+    """Reading one centre's BUFR files from the WIS2 global cache's public S3 bucket: the bucket is listed under
+    PREFIX, and only the files of the last HOURS hours not read before are fetched (the newest first, at most MAX_NEW
+    a refresh; ~200 bytes each, kept ~40 h there). Needs self.http, self.source and self._read ({} at start)."""
+    BUCKET = "https://wis2globalcache.s3.amazonaws.com/"
+    PREFIX = ""
+    LIST_CAP = 2 * 1024 * 1024
+    FILE_CAP = 64 * 1024
+    MAX_PAGES = 10
+    MAX_NEW = 150
+    HOURS = 26
+    CACHE_TIMEOUT = 30
+    HEADERS = {"User-Agent": "allshoresurf.com live buoys (https://allshoresurf.com)"}
+
+    def _list_keys(self):
+        keys, token = [], None
+        ns = "{http://s3.amazonaws.com/doc/2006-03-01/}"
+        for _ in range(self.MAX_PAGES):
+            url = self.BUCKET + "?list-type=2&max-keys=1000&prefix=" + requests.utils.quote(self.PREFIX, safe="/")
+            if token:
+                url += "&continuation-token=" + requests.utils.quote(token, safe="")
+            r = _size_capped_get(self.http, url, self.CACHE_TIMEOUT, self.LIST_CAP, headers=self.HEADERS)
+            root = _xml_root(r.content, "the WIS2 cache listing")
+            keys += [k.text for k in root.iter(ns + "Key") if k.text]
+            if (root.findtext(ns + "IsTruncated") or "").strip().lower() != "true":
+                return keys
+            token = root.findtext(ns + "NextContinuationToken")
+            if not token:
+                return keys
+        _log.warning("%s: the cache listing has more than %d pages; the rest are not read", self.source,
+                     self.MAX_PAGES)
+        return keys
+
+    def _cache_readings(self, now, read):
+        """{WIGOS id: (lat, lon, rows oldest first)} from the cached files; `read(bytes)` -> [(wsi, lat, lon, reading)]
+        (raises on a file it cannot read: that file is not asked again). A failed listing raises (keep-last), and so
+        does a refresh whose every new file failed when nothing was read before."""
+        cutoff = datetime.fromtimestamp(now - self.HOURS * 3600, timezone.utc).strftime("%Y%m%dT%H%M%S")
+        want = []
+        for k in self._list_keys():
+            m = _WIS2_CACHE_KEY_RE.search(k)
+            if m and m.group(2) >= cutoff:
+                want.append((m.group(2), k))
+        want.sort(reverse=True)
+        keep = {k for _, k in want}
+        self._read = {k: v for k, v in self._read.items() if k in keep}
+        new = [k for _, k in want if k not in self._read][:self.MAX_NEW]
+        errors = 0
+        for k in new:
+            try:
+                r = _size_capped_get(self.http, self.BUCKET + requests.utils.quote(k, safe="/"), self.CACHE_TIMEOUT,
+                                     self.FILE_CAP, headers=self.HEADERS)
+            except (RuntimeError, requests.RequestException, OSError) as exc:
+                errors += 1
+                _log.warning("%s: %s not read (%s)", self.source, k.rsplit("/", 1)[-1], exc)
+                continue                             # asked again next refresh
+            try:
+                self._read[k] = read(r.content) or None
+            except Exception as exc:                 # a malformed file is skipped, never the refresh (G75 P2-1)
+                _log.warning("%s: %s not decoded (%s: %s)", self.source, k.rsplit("/", 1)[-1], type(exc).__name__,
+                             exc)
+                self._read[k] = None
+        if new and errors >= len(new) and not any(self._read.values()):
+            raise RuntimeError("every %s file failed (%d)" % (self.source, errors))
+        by = {}
+        for got in self._read.values():
+            for v in got or ():
+                by.setdefault(v[0], []).append(v)
+        out = {}
+        for wsi, items in by.items():
+            items.sort(key=lambda x: x[3]["time_utc"])
+            rows = []
+            for it in items:                         # one reading a time (a file republished under two names)
+                if not rows or rows[-1]["time_utc"] != it[3]["time_utc"]:
+                    rows.append(it[3])
+            out[wsi] = (items[-1][1], items[-1][2], rows)
+        return out
+
+
 # Names for SPC buoys whose WIGOS id is not in WMO OSCAR (5202533 is not, 2026-11-26); others show "SPC buoy <id>".
 SPC_NAMES = {"0-22000-0-5202533": "Honiara (Solomon Islands)"}
-_SPC_KEY_RE = re.compile(r"WIGOS_(\d+-\d+-\d+-[0-9A-Za-z]+)_(\d{8}T\d{6})\.bufr4$")
 
 
-class SpcWis2Provider(BuoyProvider):
+class SpcWis2Provider(_Wis2CacheFiles, BuoyProvider):
     """The Pacific Community's (SPC) wave buoys, published on WMO WIS2 as core data (free and unrestricted) and read
     from the NOAA / Met Office global cache's public S3 bucket: the bucket is listed, and only the files not read
     before are fetched (144 bytes each, kept ~40 h there). Every buoy SPC adds to WIS2 appears by itself. SPC's own
@@ -4797,82 +4935,22 @@ class SpcWis2Provider(BuoyProvider):
     stale_after_sec = 4 * 3600                       # 30-min readings published hourly, 45-75 min behind
     capabilities = _caps(bulk=True, recent_history=True, directional=True)
     list_ttl_sec = 900
-    timeout = 30
-    BUCKET = "https://wis2globalcache.s3.amazonaws.com/"
     PREFIX = "data/int-spc/data/core/ocean/surface-based-observations/wave-buoys/"
-    LIST_CAP = 2 * 1024 * 1024
-    FILE_CAP = 64 * 1024
-    MAX_PAGES = 10
-    MAX_NEW = 150                                    # files fetched in one refresh (the newest first)
-    HOURS = 26
-    HEADERS = {"User-Agent": "allshoresurf.com live buoys (https://allshoresurf.com)"}
 
     def __init__(self, http=None):
         super().__init__(http)
-        self._read = {}           # key -> (wsi, lat, lon, reading) or None (unreadable: not asked again)
+        self._read = {}           # key -> [(wsi, lat, lon, reading)] or None (unreadable: not asked again)
         self._obs = {}
-
-    def _list_keys(self):
-        keys, token = [], None
-        ns = "{http://s3.amazonaws.com/doc/2006-03-01/}"
-        for _ in range(self.MAX_PAGES):
-            url = self.BUCKET + "?list-type=2&max-keys=1000&prefix=" + requests.utils.quote(self.PREFIX, safe="/")
-            if token:
-                url += "&continuation-token=" + requests.utils.quote(token, safe="")
-            r = _size_capped_get(self.http, url, self.timeout, self.LIST_CAP, headers=self.HEADERS)
-            root = _xml_root(r.content, "the WIS2 cache listing")
-            keys += [k.text for k in root.iter(ns + "Key") if k.text]
-            if (root.findtext(ns + "IsTruncated") or "").strip().lower() != "true":
-                return keys
-            token = root.findtext(ns + "NextContinuationToken")
-            if not token:
-                return keys
-        _log.warning("SPC: the cache listing has more than %d pages; the rest are not read", self.MAX_PAGES)
-        return keys
 
     def _fetch_stations(self):
         now = time.time()
-        cutoff = datetime.fromtimestamp(now - self.HOURS * 3600, timezone.utc).strftime("%Y%m%dT%H%M%S")
-        want = []
-        for k in self._list_keys():                  # a failed listing raises: keep-last
-            m = _SPC_KEY_RE.search(k)
-            if m and m.group(2) >= cutoff:
-                want.append((m.group(2), k))
-        want.sort(reverse=True)
-        keep = {k for _, k in want}
-        self._read = {k: v for k, v in self._read.items() if k in keep}
-        new = [k for _, k in want if k not in self._read][:self.MAX_NEW]
-        errors = 0
-        for k in new:
-            try:
-                r = _size_capped_get(self.http, self.BUCKET + requests.utils.quote(k, safe="/"), self.timeout,
-                                     self.FILE_CAP, headers=self.HEADERS)
-            except (RuntimeError, requests.RequestException, OSError) as exc:
-                errors += 1
-                _log.warning("SPC: %s not read (%s)", k.rsplit("/", 1)[-1], exc)
-                continue                             # asked again next refresh
-            try:
-                got = [g for g in (bufr_wave_reading(v, now) for v in decode_bufr_wave(r.content)) if g]
-                self._read[k] = got or None
-            except Exception as exc:                 # a malformed file is skipped, never the refresh (G75 P2-1)
-                _log.warning("SPC: %s not decoded (%s: %s)", k.rsplit("/", 1)[-1], type(exc).__name__, exc)
-                self._read[k] = None
-        if new and errors >= len(new) and not any(self._read.values()):
-            raise RuntimeError("every SPC file failed (%d)" % errors)
-        by = {}
-        for got in self._read.values():
-            for v in got or ():
-                by.setdefault(v[0], []).append(v)
+        found = self._cache_readings(
+            now, lambda msg: [g for g in (bufr_wave_reading(v, now) for v in decode_bufr_wave(msg)) if g])
         out, obs = [], {}
-        for wsi, items in sorted(by.items()):
-            items.sort(key=lambda x: x[3]["time_utc"])
-            rows = []
-            for it in items:                         # one reading a time (a file republished under two names)
-                if not rows or rows[-1]["time_utc"] != it[3]["time_utc"]:
-                    rows.append(it[3])
+        for wsi, (lat, lon, rows) in sorted(found.items()):
             obs[wsi] = rows
             out.append({"local_id": wsi, "name": SPC_NAMES.get(wsi, "SPC buoy %s" % wsi.rsplit("-", 1)[-1]),
-                        "lat": items[-1][1], "lon": items[-1][2], "latest_time": rows[-1]["time_utc"]})
+                        "lat": lat, "lon": lon, "latest_time": rows[-1]["time_utc"]})
         self._obs = obs
         return out
 
@@ -4884,3 +4962,72 @@ class SpcWis2Provider(BuoyProvider):
 
     def latest(self, local_id):
         return self.detail(local_id)["latest"]
+
+
+class KmaBuoyProvider(_Wis2CacheFiles, Wis2BoxBuoyProvider):
+    """Korea Meteorological Administration moored buoys (33 in the Yellow, East and South seas): height, peak and
+    mean period, the dominant waves' direction, the highest wave, sea temperature.
+
+    Two routes to the same reports (plan section 120): KMA's own wis2box node first; when it cannot be read (from
+    2026-12-01 the node timed out from the production server alone, while the test site and other networks read it),
+    the same buoys' BUFR files from the WMO WIS2 global cache, where KMA publishes them as core data. The node is
+    then left alone for NODE_RETRY_SEC (a dead node costs its connect timeouts on every try) and asked again after.
+    Both routes give the same ids, names and readings."""
+    source = "KMA"
+    source_name = "Korea Meteorological Administration (WMO WIS2)"
+    source_url = "https://wis2box.kma.go.kr/"
+    license_label = "WMO core data (free and unrestricted)"
+    attribution_text = ("Source: Korea Meteorological Administration, moored buoys, through the WMO Information "
+                        "System (WIS2) as core data.")
+    BASE = ("https://wis2box.kma.go.kr/oapi/collections/"
+            "urn:wmo:md:kr-kma:core.surface-based-observations.moored-buoys-and-moorings/items")
+    LABEL = "KMA buoy"
+    timeout = (10, 40)                         # the node: 10 s to connect (it answers in under 1 s when it is up)
+    PREFIX = "data/kr-kma/data/core/ocean/surface-based-observations/moored-buoys-and-moorings/"
+    MAX_NEW = 300                              # ~34 buoys x 26 hourly files: the newest of every buoy in the 1st refresh
+    NODE_RETRY_SEC = 2 * 3600
+
+    def __init__(self, http=None):
+        super().__init__(http)
+        self._read = {}           # cache key -> [(wsi, lat, lon, reading)] or None (unreadable: not asked again)
+        self._route = None        # "node" or "cache": where the list in hand came from
+        self._node_retry_ts = 0.0
+        self._node_error = None
+
+    def _fetch_stations(self):
+        now = time.time()
+        if now >= self._node_retry_ts:
+            try:
+                out = super()._fetch_stations()
+            except (RuntimeError, ValueError, requests.RequestException, OSError) as exc:
+                self._node_retry_ts = now + self.NODE_RETRY_SEC
+                self._node_error = "%s: %s" % (type(exc).__name__, exc)
+                _log.warning("KMA: the node could not be read (%s); reading the WIS2 global cache, node again in %d s",
+                             self._node_error[:200], self.NODE_RETRY_SEC)
+            else:
+                self._route, self._node_error = "node", None
+                return out
+        try:
+            found = self._cache_readings(
+                now, lambda msg: [g for g in (bufr_moored_reading(v, now) for v in decode_bufr_moored(msg)) if g])
+            if not found:
+                raise RuntimeError("the WIS2 cache holds no KMA wave height")
+        except Exception as exc:
+            raise RuntimeError("KMA node: %s; WIS2 cache: %s: %s" % (self._node_error or "not asked (retry later)",
+                                                                       type(exc).__name__, exc)) from None
+        out, obs = [], {}
+        for wsi, (lat, lon, rows) in sorted(found.items()):
+            obs[wsi] = rows
+            out.append({"local_id": wsi, "name": "%s %s" % (self.LABEL, wsi.rsplit("-", 1)[-1]), "lat": lat,
+                        "lon": lon, "latest_time": rows[-1]["time_utc"]})
+        self._obs = obs
+        self._route = "cache"
+        return out
+
+    def status(self, now=None):
+        now = time.time() if now is None else now
+        d = super().status(now)
+        d["route"] = self._route
+        d["node_error"] = self._node_error
+        d["node_retry_in_s"] = round(self._node_retry_ts - now, 1) if self._node_retry_ts > now else None
+        return d

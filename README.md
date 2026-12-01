@@ -2606,6 +2606,14 @@ section 71). This adds what is open:
   report time. A feature in another unit than expected (heights m, periods s, directions deg, temperatures K or
   Celsius) is left out, so a node that changes units shows no height rather than 25 cm as 25 m. A secondary variable
   failing (an HTTP error or a timeout) is logged; the heights still publish. WMO core data (free and unrestricted). The page links `kma:0-410-0-22101` to NOAA's forecast point 22101.
+  **Backup route (plan section 120):** when the node cannot be read (from 2026-12-01 it timed out from the production
+  server alone; the test site and other networks read it), the same buoys come from the WMO WIS2 global cache's public
+  S3 bucket (`wis2globalcache.s3.amazonaws.com`, prefix `data/kr-kma/data/core/ocean/surface-based-observations/
+  moored-buoys-and-moorings/`), where KMA publishes each hourly report as a BUFR file (template 301150 + 315008, read by
+  `decode_bufr_moored` without eccodes and checked against eccodes). Same ids, names and readings as the node (the
+  tests compare both routes row by row). The node is then left alone for 2 h and asked again; up to 300 new files a
+  refresh (the newest first), so the latest reading of every buoy comes in the first refresh and the 26-h windows fill
+  within three. `/healthz` shows the provider's `route` (`node` / `cache`), `node_error` and `node_retry_in_s`.
 - Dedup priority: KMA 57, SiMCosta 56 (above Copernicus's relays of the same buoys, 30).
 - The Antilles box also holds Copernicus's copies of NDBC's 41040, 41044 and 42060 (`GL_TS_MO_41040` ...), 3-13 km from
   NDBC's positions: a Copernicus id that is a plain 5-digit buoy number counts as that number in the dedup, so the copy

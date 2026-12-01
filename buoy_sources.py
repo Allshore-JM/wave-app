@@ -4510,11 +4510,12 @@ class PuertoAricaProvider(BuoyProvider):
     page."""
     source = "EPA"
     source_name = "Empresa Portuaria Arica (Chile)"
-    source_url = "https://puertoarica.cl/condicion-maritima"
-    license_label = "Empresa Portuaria Arica (credit required)"
-    attribution_text = ("Source: Empresa Portuaria Arica, buoy SIMAR-EPA-01 "
-                        "(https://puertoarica.cl/condicion-maritima). Moored about 1 km off the port, partly "
-                        "sheltered; no wave period is published.")
+    source_url = "https://puertoarica.cl"
+    license_label = "Empresa Portuaria Arica (used with permission)"
+    # reuse confirmed by the port 2026-12-01 (Jorge Bernal): credit "Fuente: Empresa Portuaria Arica" with a link to
+    # the port's institutional site, in their own words (plan section 110)
+    attribution_text = ("Fuente: Empresa Portuaria Arica (https://puertoarica.cl). Buoy SIMAR-EPA-01, moored about "
+                        "1 km off the port, partly sheltered; no wave period is published.")
     stale_after_sec = 3 * 3600
     capabilities = _caps(bulk=True, recent_history=True, directional=True)
     list_ttl_sec = 1200

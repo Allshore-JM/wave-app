@@ -2659,7 +2659,9 @@ permission first (requested 2026-11-26), so nothing reads them yet.
 - **Puerto Arica** (`PuertoAricaProvider`, `EPA`): Empresa Portuaria Arica's buoy SIMAR-EPA-01, about 1 km off the port,
   from the JSON behind the port's "Condicion Maritima" page (`simar_api.php?action=wave-height|wave-direction|status`,
   24 h). H1/3 and mean direction FROM with spread every 20 min; no period is published. Times are UTC without a zone.
-  The marker uses the buoy's own GPS while it stays within 2 km of its mooring.
+  The marker uses the buoy's own GPS while it stays within 2 km of its mooring. The port confirmed the reuse on
+  2026-12-01; the window credits it in the port's own words, "Fuente: Empresa Portuaria Arica", linking to
+  puertoarica.cl.
 - Dedup priority: HILLTOP, ECAN, EPA 54 (they meet no other feed's buoys); SPC 44, below CDIP / NDBC / NDBCW, so a
   US-flag Pacific buoy SPC might relay never replaces the richer marker.
 - XML answers (Hilltop, the S3 listing) are parsed with the standard library after refusing any DOCTYPE / ENTITY and

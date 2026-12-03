@@ -7202,6 +7202,10 @@ def _build_buoy_providers():
             _BUOY_PROVIDERS.append(buoy_sources.CcoProvider(os.environ["CCO_API_KEY"].strip(), http=HTTP))
         if os.environ.get("CWA_API_KEY", "").strip():
             _BUOY_PROVIDERS.append(buoy_sources.CwaBuoyProvider(os.environ["CWA_API_KEY"].strip(), http=HTTP))
+        # plan section 121: South Island Waves (University of Canterbury), the Sofar token UC gave the site
+        if os.environ.get("SIW_SOFAR_TOKEN", "").strip():
+            _BUOY_PROVIDERS.append(buoy_sources.SouthIslandWavesProvider(os.environ["SIW_SOFAR_TOKEN"].strip(),
+                                                                         http=HTTP))
         _break_providers(_BUOY_PROVIDERS)
     return _BUOY_PROVIDERS
 

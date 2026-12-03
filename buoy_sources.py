@@ -1557,6 +1557,8 @@ def _station_priority(st):
         return 55
     if src in ("HILLTOP", "ECAN", "EPA"):  # NZ councils, Environment Canterbury, Puerto Arica: each agency's own buoy
         return 54                      # with 24 h (plan section 110); they meet no other feed's buoys
+    if src == "SIW":                   # South Island Waves through Sofar (plan section 121): its Tasman Bay buoy is also
+        return 53                      # on Tasman's Hilltop server, the council's own feed, whose marker stays
     if src == "AODN":                  # bulk only
         return 50
     if src == "GLOS":                  # Great Lakes, 10-min with direction + history (plan section 63); below
@@ -5031,3 +5033,200 @@ class KmaBuoyProvider(_Wis2CacheFiles, Wis2BoxBuoyProvider):
         d["node_error"] = self._node_error
         d["node_retry_in_s"] = round(self._node_retry_ts - now, 1) if self._node_retry_ts > now else None
         return d
+
+
+# ---------------------------------------------------------------- South Island Waves (plan section 121)
+
+SIW_SPLIT_HZ = 0.13                     # Sofar's two partitions meet at 0.127 Hz: below is swell, above wind sea
+
+# The buoys' proper place names (the device names in Sofar's account carry ids and years); a buoy UC adds later is
+# named from its device name with those taken out (`_siw_clean_name`).
+SIW_NAMES = {
+    "SPOT-31023C": "Tasman Bay (Tūātea)",
+    "SPOT-31020C": "Pegasus Bay (Canterbury)",
+    "SPOT-32773C": "Timaru (Canterbury)",
+    "SPOT-31340C": "Timaru (Canterbury)",
+    "SPOT-31055C": "Kaikōura (Canterbury)",
+    "SPOT-31632C": "Rangitata (Canterbury)",
+}
+
+
+def _siw_clean_name(name, spotter_id):
+    """'Kaikoura (SPOT-31055C)' -> 'Kaikoura'; 'Timaru_2025_SPOT-32773C' -> 'Timaru'; the id when nothing is left."""
+    s = str(name or "")
+    s = re.sub(r"SPOT-[0-9A-Za-z]+", " ", s)
+    s = re.sub(r"\b(?:19|20)\d\d\b|\b\d{4,}[A-Za-z]?\b", " ", s.replace("_", " "))
+    s = re.sub(r"\s+", " ", re.sub(r"\(\s*\)", " ", s))
+    s = re.sub(r"\(\s+", "(", re.sub(r"\s+\)", ")", s)).strip(" -_,")
+    if re.fullmatch(r"\([^()]*\)", s):
+        s = s[1:-1].strip()
+    return s or str(spotter_id)
+
+
+def _siw_time(t):
+    """'2026-12-03T00:10:00.000Z' -> '2026-12-03T00:10:00Z', or None."""
+    if not isinstance(t, str):
+        return None
+    try:
+        d = datetime.strptime(t.strip()[:19], "%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        return None
+    if not t.strip().endswith("Z"):
+        return None                                     # Sofar stamps UTC with a Z; anything else is not read
+    return d.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_sofar_waves(doc, now):
+    """One Sofar `wave-data` answer ({data: {waves, partitionData, surfaceTemp}}) -> (readings oldest first,
+    (lat, lon) of the newest reading or None). A reading: height, PEAK period (kept only where `_peak_ok`), mean
+    period, peak direction FROM with its spread, sea temperature, and the two partitions as swell / wind sea."""
+    data = doc.get("data") if isinstance(doc, dict) else None
+    if not isinstance(data, dict) or not isinstance(data.get("waves"), list):
+        raise ValueError("the Sofar answer has no wave list")
+
+    def by_time(key):
+        out = {}
+        for e in data.get(key) or []:
+            t = _siw_time(e.get("timestamp")) if isinstance(e, dict) else None
+            if t:
+                out[t] = e
+        return out
+    parts_by_t, sst_by_t = by_time("partitionData"), by_time("surfaceTemp")
+    rows, pos = {}, None
+    for e in data["waves"]:
+        if not isinstance(e, dict):
+            continue
+        t = _siw_time(e.get("timestamp"))
+        hs = _jnum(e.get("significantWaveHeight"))
+        if not t or hs is None:
+            continue
+        tm = _jnum(e.get("meanPeriod"))
+        o = {"time_utc": t, "hs_m": round(hs, 2), "tp_s": _peak_ok(_jnum(e.get("peakPeriod")), tm),
+             "mean_period_s": tm, "dir_deg": _jnum(e.get("peakDirection")), "dir_kind": "from",
+             "dir_spread_deg": _jnum(e.get("peakDirectionalSpread"))}
+        for k in ("tp_s", "mean_period_s"):
+            if o[k] is not None:
+                o[k] = round(o[k], 2)
+        for k in ("dir_deg", "dir_spread_deg"):
+            if o[k] is not None:
+                o[k] = round(o[k], 1)
+        s = sst_by_t.get(t)
+        if s is not None and _jnum(s.get("degrees")) is not None:
+            o["sst_c"] = round(_jnum(s.get("degrees")), 2)
+        parts = []
+        for q in (parts_by_t.get(t) or {}).get("partitions") or []:
+            if not isinstance(q, dict) or _jnum(q.get("significantWaveHeight")) is None:
+                continue
+            top = _jnum(q.get("endFrequency"))
+            if top is None:
+                continue
+            per, d, spr = _jnum(q.get("meanPeriod")), _jnum(q.get("meanDirection")), _jnum(q.get("meanDirectionalSpread"))
+            parts.append({"label": "Swell" if top <= SIW_SPLIT_HZ else "Wind sea",
+                          "hs_m": round(_jnum(q["significantWaveHeight"]), 2),
+                          "period_s": None if per is None else round(per, 2),
+                          "dir_deg": None if d is None else round(d, 1),
+                          "spread_deg": None if spr is None else round(spr, 1)})
+        if parts:
+            o["partitions"] = parts
+        o = _sane_reading(o, now)
+        if o:
+            rows[t] = o
+            lat, lon = _jnum(e.get("latitude")), _jnum(e.get("longitude"))
+            if lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180:
+                pos = (t, round(lat, 5), round(lon, 5)) if pos is None or t >= pos[0] else pos
+    ordered = [rows[t] for t in sorted(rows)]
+    return ordered, ((pos[1], pos[2]) if pos else None)
+
+
+class SouthIslandWavesProvider(BuoyProvider):
+    """South Island Waves (University of Canterbury with Environment Canterbury): the Sofar Spotter buoys round the
+    South Island. The data is read from Sofar's API with the token UC gave the site (2026-12-02), sent only in the
+    `token` header (never in a URL, a log or the repo); the provider is built only when SIW_SOFAR_TOKEN is set. Every
+    30 min: the account's device list, then each device's last 26 h; a device with no reading in that window (a buoy
+    out of the water) is not shown, and appears by itself when it reports again."""
+    source = "SIW"
+    source_name = "South Island Waves (NZ)"
+    source_url = "https://southislandwaves.co.nz"
+    license_label = "University of Canterbury / Environment Canterbury (used with permission)"
+    attribution_text = ("Source: South Island Waves (University of Canterbury and Environment Canterbury), "
+                        "https://southislandwaves.co.nz")
+    stale_after_sec = 6 * 3600
+    capabilities = _caps(bulk=True, recent_history=True, directional=True)
+    list_ttl_sec = 1800
+    timeout = 40
+    MAX = 2 * 1024 * 1024
+    API = "https://api.sofarocean.com/api/"
+    WINDOW_H = 26
+
+    def __init__(self, token, http=None):
+        super().__init__(http)
+        self._token = token
+        self._obs = {}
+        self._raw = {}
+
+    def __repr__(self):                                 # never the token
+        return "<SouthIslandWavesProvider>"
+
+    def _headers(self):
+        return {"token": self._token, "Accept": "application/json",
+                "User-Agent": "allshoresurf.com live buoys (https://allshoresurf.com)"}
+
+    def _get(self, path):
+        r = _capped_fetch(self.http, self.API + path, self.timeout, self.MAX, max_s=LIST_MAX_S,
+                          headers=self._headers())
+        if r.status_code in (401, 403):
+            raise AccessDenied("HTTP %s from Sofar's API (%s)" % (r.status_code, path.split("?")[0]))
+        if r.status_code != 200:
+            raise RuntimeError("HTTP %s from Sofar's API (%s)" % (r.status_code, path.split("?")[0]))
+        try:
+            return json.loads(r.content.decode("utf-8"))
+        except ValueError:
+            raise RuntimeError("Sofar's API answered something other than JSON (%s)" % path.split("?")[0]) from None
+
+    def _fetch_stations(self):
+        now = time.time()
+        doc = self._get("devices")
+        devices = ((doc.get("data") or {}).get("devices") if isinstance(doc, dict) else None)
+        if not isinstance(devices, list):
+            raise RuntimeError("Sofar's device list has no devices")
+        start = datetime.fromtimestamp(now - self.WINDOW_H * 3600, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        out, obs, raw, errors, asked = [], {}, {}, [], 0
+        for dv in devices:
+            sid = str(dv.get("spotterId") or "") if isinstance(dv, dict) else ""
+            if not re.fullmatch(r"SPOT-[0-9A-Za-z]{4,12}", sid):
+                continue
+            asked += 1
+            try:
+                rows, pos = parse_sofar_waves(self._get(
+                    "wave-data?spotterId=%s&startDate=%s&includeWaves=true&includeSurfaceTempData=true"
+                    "&includePartitionData=true&includeWindData=false&limit=500" % (sid, start)), now)
+            except AccessDenied:
+                raise
+            except (RuntimeError, ValueError, requests.RequestException) as exc:
+                errors.append("%s: %s" % (sid, exc))
+                if sid in self._raw:                     # one buoy's failure keeps its held entry and readings
+                    obs[sid] = self._obs.get(sid) or []
+                    raw[sid] = self._raw[sid]
+                    out.append(self._raw[sid])
+                continue
+            if not rows or pos is None:
+                continue                                 # no reading in the window: out of the water
+            obs[sid] = rows
+            raw[sid] = {"local_id": sid, "name": SIW_NAMES.get(sid) or _siw_clean_name(dv.get("name"), sid),
+                        "lat": pos[0], "lon": pos[1], "latest_time": rows[-1]["time_utc"]}
+            out.append(raw[sid])
+        if errors:
+            _log.warning("SIW: %d of %d buoys not read (%s)", len(errors), asked, "; ".join(errors)[:400])
+            if len(errors) == asked:
+                raise RuntimeError("no South Island Waves buoy could be read")
+        self._obs, self._raw = obs, raw
+        return out
+
+    def detail(self, local_id):
+        if not self._obs:
+            self.list_stations()
+        rows = self._obs.get(local_id) or []
+        return {"latest": rows[-1] if rows else None, "recent": _recent_window(rows) if rows else []}
+
+    def latest(self, local_id):
+        return self.detail(local_id)["latest"]

@@ -2670,8 +2670,23 @@ permission first (requested 2026-11-26), so nothing reads them yet.
   The marker uses the buoy's own GPS while it stays within 2 km of its mooring. The port confirmed the reuse on
   2026-12-01; the window credits it in the port's own words, "Fuente: Empresa Portuaria Arica", linking to
   puertoarica.cl.
-- Dedup priority: HILLTOP, ECAN, EPA 54 (they meet no other feed's buoys); SPC 44, below CDIP / NDBC / NDBCW, so a
-  US-flag Pacific buoy SPC might relay never replaces the richer marker.
+- **South Island Waves** (`SouthIslandWavesProvider`, `SIW`; plan section 121): the University of Canterbury's Sofar
+  Spotter buoys round the South Island, run with Environment Canterbury. UC gave the site a Sofar API token on
+  2026-12-02; it is read from `SIW_SOFAR_TOKEN` (both Render services) and sent only in Sofar's `token` header, never
+  in a URL, a log or the repo, and without it the feed is absent. Every 30 min: the account's device list
+  (`/api/devices`), then each device's last 26 h (`/api/wave-data`, waves + partitions + sea temperature; no wind).
+  Read: height, PEAK period (where `_peak_ok`), mean period, peak direction FROM with spread, sea temperature, and
+  Sofar's two partitions split at 0.127 Hz as Swell / Wind sea (Timaru sends them; Tasman Bay does not). A device with
+  no reading in 26 h is not shown and comes back by itself (on 2026-12-03 Timaru and Tasman Bay reported; Pegasus Bay
+  last 2026-11-30, Kaikoura, Rangitata and the 2025 Timaru buoy out of the water). Names are the buoys' places
+  (`SIW_NAMES`; a new device is named from its Sofar name with ids and years taken out). One buoy failing keeps its
+  held entry; a 401/403 is `AccessDenied`. The window credits "South Island Waves (University of Canterbury and
+  Environment Canterbury)", UC first as UC asked. The Otago buoys (Dunedin City Council) and Bluff (South Port) are in
+  other Sofar accounts: permission asked of their owners. The capture tool `tests/capture_siw_fixtures.py` needs the
+  token in the environment and refuses to write an answer holding it.
+- Dedup priority: HILLTOP, ECAN, EPA 54; SIW 53, so Tasman Bay's buoy (in UC's account and on Tasman's Hilltop server,
+  0.17 km apart) shows once, as the council's own marker; SPC 44, below CDIP / NDBC / NDBCW, so a US-flag Pacific buoy
+  SPC might relay never replaces the richer marker.
 - XML answers (Hilltop, the S3 listing) are parsed with the standard library after refusing any DOCTYPE / ENTITY and
   any body that is not ASCII-compatible (UTF-16 / UTF-32, where those words would not show as text).
 - An adversarial review (G75, record `docs/reviews/buoys-pacific-G75-adversarial.md`) found 0 P0, 3 P1, 5 P2, 6 P3:
@@ -3489,6 +3504,7 @@ environment (on both Render services), and without it the feed is simply absent:
 |---|---|---|
 | `CCO_API_KEY` | UK Channel Coastal Observatory (coastalmonitoring.org) | live buoys `cco:<sensor>` |
 | `CWA_API_KEY` | Taiwan Central Weather Administration (opendata.cwa.gov.tw) | live buoys `cwa:<station>` and wind stations `cwa:<station>` |
+| `SIW_SOFAR_TOKEN` | South Island Waves (University of Canterbury), its buoys' Sofar account (plan section 121) | live buoys `siw:<spotterId>` |
 | `KNMI_API_KEY` | KNMI Data Platform (the Netherlands) | wind stations `knmi:<station>` |
 | `FROST_CLIENT_ID` | MET Norway Frost | wind stations `frost:<SN id>` |
 

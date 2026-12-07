@@ -348,7 +348,15 @@ def test_swob_quality_boundary():
 
 # ---------------------------------------------------------------------------------------------- the snapshot rules
 
-def test_snapshot_one_flag_per_canadian_airfield_and_ndbc_twins():
+@pytest.fixture
+def wind_tools(monkeypatch):
+    """tools/wind first on the path and nothing held under its modules' names: tools/tides has a fetch_stations.py too."""
+    monkeypatch.syspath_prepend(os.path.join(ROOT, "tools", "wind"))
+    for name in ("fetch_stations", "more_stations"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+
+
+def test_snapshot_one_flag_per_canadian_airfield_and_ndbc_twins(wind_tools):
     import fetch_stations as FS
     with open(os.path.join(ROOT, "wind_stations.json"), encoding="utf-8") as f:
         rows = json.load(f)["stations"]
@@ -364,7 +372,7 @@ def test_snapshot_one_flag_per_canadian_airfield_and_ndbc_twins():
             assert not any(p + r[0][4:] in ndbc for p in "KPT"), r[0]
 
 
-def test_snapshot_fixed_zones():
+def test_snapshot_fixed_zones(wind_tools):
     import more_stations as MS
     with open(os.path.join(ROOT, "wind_stations.json"), encoding="utf-8") as f:
         rows = json.load(f)["stations"]

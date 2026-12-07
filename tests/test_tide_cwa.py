@@ -7,8 +7,8 @@ trimmed to three places: Donggang township (10013030, one tide on its third day)
 harbour (I03800); and a REST-shaped answer for I03800 (records.TideForecasts)."""
 import json
 import math
-import sys
 import os
+import types
 from datetime import datetime, timezone
 
 import pytest
@@ -217,8 +217,10 @@ def test_g79_1_a_place_keeps_its_earlier_highs_and_lows_so_the_window_starts_fil
     # day 1: CWA's month from Taipei's midnight 2026-11-28 (16:00 UTC on the 27th); day 2: from the 29th's midnight
     one = _place("I99999", "2026-11-28T03:00:00+08:00", 120)
     two = _place("I99999", "2026-11-29T02:30:00+08:00", 120)
+    clock = [utc(2026, 11, 27, 17, 0)]                               # what is held is trimmed by the server's clock
+    monkeypatch.setattr(cwa, "time", types.SimpleNamespace(time=lambda: clock[0]))
     cwa.fetch(st, utc(2026, 11, 26), utc(2026, 12, 30), FakeGet({"LocationId=I99999": _rest(one)}))
-    now = utc(2026, 11, 28, 17, 0)                                   # after CWA's rebuild for the 29th
+    now = clock[0] = utc(2026, 11, 28, 17, 0)                        # after CWA's rebuild for the 29th
     begin = T.begin_of(now)                                          # 00:00 UTC the 27th
     lo, hi = begin - 2 * T.LEAD_S, begin + T.SPAN_S + 2 * T.LEAD_S
     got = cwa.fetch(st, lo, hi, FakeGet({"LocationId=I99999": _rest(two)}))
@@ -286,8 +288,9 @@ def test_g79_9_one_place_per_spot():
     assert kept == {"cwa:t1", "cwa:n1"}
 
 
-def test_g79_4_5_names_by_county_and_never_a_surf_word():
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "tides"))
+def test_g79_4_5_names_by_county_and_never_a_surf_word(monkeypatch):
+    # for this test only: tools/wind has a fetch_stations.py too, and the wind tests import theirs by that name
+    monkeypatch.syspath_prepend(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "tides"))
     import build_national as BN
     st = [{"name": "桃園市新屋區", "lat": 25.0, "lon": 121.05, "local": {"code": "68000040"}},
           {"name": "基隆市中正區", "lat": 25.15, "lon": 121.77, "local": {"code": "10017010"}},

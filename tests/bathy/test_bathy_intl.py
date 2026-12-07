@@ -365,10 +365,10 @@ def test_a_sheet_outside_every_region_stops_the_build():
 @pytest.mark.parametrize("key, manifest", [("emodnet-dtm24", "mirror_emodnet.json"),
                                            ("litto3d-naq", "mirror_litto3d_naq.json"),
                                            ("litto3d-fin", "mirror_litto3d_fin.json"),
-                                           ("infomar", "mirror_infomar.json")])
+                                           ("infomar", "mirror_infomar.json"), ("pt-lidar11", "mirror_pt_lidar.json")])
 def test_every_committed_european_archive_lies_inside_a_region_that_reads_it(key, manifest):
     """G82 F1: with Ireland split at 53.3 N the 2010 survey CV10_01 (52.89-53.90 N) fitted neither Irish box and both
-    builds stopped at the start. Every archive of the four European manifests must fit one region's box + reach."""
+    builds stopped at the start. Every archive of the European manifests must fit one region's box + reach."""
     m = F.manifest(manifest)
     assert S.SOURCES[key]["mirror"] == manifest
     B.sheets_in_regions(key, [(f.get("name") or f["sha256"][:16], tuple(f["bbox"])) for f in m["files"]])

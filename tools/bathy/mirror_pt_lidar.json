@@ -1,0 +1,50 @@
+{
+ "set": "pt-lidar-2011",
+ "credit": "Instituto Hidrografico and Direcao-Geral do Territorio: coastal lidar of mainland Portugal 2011, gridded for EMODnet Bathymetry.",
+ "licence": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+ "derived": "EMODnet's text grids (1/128 arc-minute, depths below chart zero) written as heights in GeoTIFF; level ground at the strip's outer end (the laser's limit), pieces not joined to land and the west side of Peniche left out. Other values unchanged.",
+ "files": [
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/high_resolution/590_HR_Lidar_Centro.emo.zip",
+   "bytes": 6686415,
+   "sha256": "74c914239ccb6234a8b8065da47eae276369eb1c1b39783ebaaefa37d4ef845c",
+   "member": "Centro.tif",
+   "bbox": [
+    -9.5181,
+    38.4995,
+    -8.8162,
+    40.4323
+   ],
+   "name": "Centro",
+   "year": "2011"
+  },
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/high_resolution/590_HR_Lidar_Sul.emo.zip",
+   "bytes": 5590185,
+   "sha256": "f267fa99d585982c1a448d057b0af572af3cc440ed37f80adb7df8eb135582cd",
+   "member": "Sul.tif",
+   "bbox": [
+    -9.2297,
+    36.9875,
+    -8.7698,
+    38.5191
+   ],
+   "name": "Sul",
+   "year": "2011"
+  },
+  {
+   "url": "https://downloads.emodnet-bathymetry.eu/high_resolution/590_HR_Lidar_Algarve.emo.zip",
+   "bytes": 5985568,
+   "sha256": "524f208a21ba18246e46164c2c8d6d16e928123d1c61a48b591a8ef4a512ed26",
+   "member": "Algarve.tif",
+   "bbox": [
+    -8.8712,
+    36.9558,
+    -7.384,
+    37.5829
+   ],
+   "name": "Algarve",
+   "year": "2011"
+  }
+ ]
+}

@@ -11,6 +11,8 @@ part the builder needs is written as one compressed GeoTIFF (DEFLATE, floating-p
   infomar   the survey's GeoTIFF (heights above LAT), pixels deeper than `deep_m` below LAT dropped and the grid cut to
             what is left; a grid in another CRS is warped to the list's CRS (bilinear, its own resolution).
   emodnet   the tile's mean-sea-level ESRI ASCII grid (EPSG:4326), cut to each of the list's boxes it meets.
+  ptlidar   Portugal's 2011 coastal lidar as EMODnet's text grid (.emo, depths below chart zero, positive down), written
+            as heights, cut to the list's box, without its false seabed (pt_keep) and the list's `drop` boxes.
 
 Each zip goes to static/bathy-src/<set>/<sha16>.zip (never overwritten: the hash names the content) and the part's
 manifest rows to static/bathy-src/<set>/parts/<i>-of-<n>.json; `merge` joins the parts into the committed
@@ -47,7 +49,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bathy_mirror as M   # noqa: E402
 
-KINDS = ("litto3d", "infomar", "emodnet")
+KINDS = ("litto3d", "infomar", "emodnet", "ptlidar")
 MAX_ARCHIVE = 6 * 1024 ** 3        # the largest publisher archive fetched (Litto3D NAQ's biggest pack: 2.66 GB)
 CHUNK = 1 << 22
 ASC_RE = re.compile(r"/MNT1m/[^/]+\.asc$", re.I)
@@ -117,6 +119,10 @@ def load_list(path):
         b = p.get("boxes")
         if not isinstance(b, list) or not b or any(len(x) != 4 for x in b):
             raise ValueError("an emodnet list needs boxes [[west, south, east, north], ...]")
+    if p["kind"] == "ptlidar":
+        b, d = p.get("boxes"), p.get("drop", [])
+        if not isinstance(b, list) or len(b) != 1 or not isinstance(d, list) or any(len(x) != 4 for x in b + d):
+            raise ValueError("a ptlidar list needs one box, and drop as a list of boxes [west, south, east, north]")
     return p
 
 
@@ -545,7 +551,80 @@ def sane_survey(tif, stem):
     return tif
 
 
-PREP = {"litto3d": prep_litto3d, "infomar": prep_infomar, "emodnet": prep_emodnet}
+# ------------------------------------------------------------------------------------------------ ptlidar
+
+PT_CELL = 1 / 7680        # degrees: 1/128 arc-minute (14.5 m north-south, about 11 m east-west)
+PT_FLOOR_M = 6.0          # a false floor is looked for deeper than this below chart zero
+PT_FLAT = 0.010           # ... where the seabed, smoothed over 7 cells, slopes less than this
+PT_FLAT_CELLS = 400       # ... over at least this many joined cells (about 6 ha)
+
+
+def pt_keep(h, nodata, lat):
+    """bool: the cells of Portugal's lidar strip to keep. Where the laser no longer reached the bottom the grid goes on
+    at one depth to the end of the strip (16 m off Cabo da Roca, 19 m off Cabo de Sao Vicente, beside 25 m of water):
+    level ground deeper than PT_FLOOR_M that reaches the strip's end is left out, then every piece not joined to dry
+    land (a detached strip off Lagoa de Albufeira read 5 m in 12 m of water). A true level bottom lost this way costs
+    nothing: the ~115 m grid beneath shows it as well."""
+    from scipy import ndimage as ni
+    eight = np.ones((3, 3))
+    ok = h != nodata
+    n = ni.uniform_filter(ok.astype(np.float32), 7)
+    m = ni.uniform_filter(np.where(ok, h, 0).astype(np.float32), 7) / np.maximum(n, 1e-6)
+    m = np.pad(np.where(ok & (n >= 0.3), m, np.nan), 3, constant_values=np.nan)
+    dy = PT_CELL * 111200.0
+
+    def slope(ax, d):
+        mid = m[3:-3, 3:-3]
+        fwd = (m[6:, 3:-3] if ax == 0 else m[3:-3, 6:]) - mid
+        back = mid - (m[:-6, 3:-3] if ax == 0 else m[3:-3, :-6])
+        both = np.where(np.isfinite(fwd) & np.isfinite(back), (fwd + back) / 2, np.where(np.isfinite(fwd), fwd, back))
+        return np.nan_to_num(both) / (3 * d)
+
+    deep = ok & (h < -PT_FLOOR_M)
+    flat = ni.binary_opening(deep & (np.hypot(slope(0, dy), slope(1, dy * math.cos(math.radians(lat)))) < PT_FLAT))
+    lab, c = ni.label(flat, eight)
+    end = np.zeros(c + 1, bool)
+    end[np.unique(lab[flat & ni.binary_dilation(~ok, iterations=6, border_value=1)])] = True
+    end &= np.bincount(lab.ravel(), minlength=c + 1) >= PT_FLAT_CELLS
+    end[0] = False
+    keep = ok & ~(ni.binary_dilation(end[lab], iterations=3) & deep)
+    lab, c = ni.label(keep, eight)
+    dry = np.zeros(c + 1, bool)
+    dry[np.unique(lab[keep & (h >= 1)])] = True
+    dry[0] = False
+    return dry[lab]
+
+
+def prep_ptlidar(arc, work, plist, stem, log=print):
+    """One of EMODnet's Portugal lidar zips -> one GeoTIFF of heights above chart zero inside the list's box."""
+    from rasterio.transform import from_origin
+    with zipfile.ZipFile(arc) as z:
+        emo = [i.filename for i in z.infolist() if i.filename.lower().endswith(".emo")]
+        if len(emo) != 1:
+            raise ValueError("%s: want one .emo member, have %s" % (arc, emo))
+        with z.open(emo[0]) as f:
+            a = np.array([(p[0], p[1], p[4]) for p in (ln.split(b";", 5) for ln in f) if len(p) > 5], np.float64)
+    w, s, e, n = plist["boxes"][0]
+    a = a[(a[:, 0] > w) & (a[:, 0] < e) & (a[:, 1] > s) & (a[:, 1] < n)]
+    if not len(a):
+        return None
+    x, y = np.floor(a[:, 0] / PT_CELL).astype(int), np.floor(a[:, 1] / PT_CELL).astype(int)
+    nd = np.float32(plist["nodata"])
+    h = np.full((int(np.ptp(y)) + 1, int(np.ptp(x)) + 1), nd, np.float32)
+    h[y.max() - y, x - x.min()] = -a[:, 2]
+    left, top = x.min() * PT_CELL, (y.max() + 1) * PT_CELL
+    wet = int(((h != nd) & (h < 0)).sum())
+    h[~pt_keep(h, nd, float(np.mean(a[:, 1])))] = nd
+    for (w, s, e, n) in plist.get("drop", ()):
+        c0, c1, r0, r1 = (max(0, int(round(v / PT_CELL))) for v in (w - left, e - left, top - n, top - s))
+        h[r0:r1, c0:c1] = nd
+    log("  %s: %d x %d px, %d of %d sea cells kept" % (stem, h.shape[1], h.shape[0], ((h != nd) & (h < 0)).sum(), wet))
+    tif = os.path.join(work, stem + ".tif")
+    write_tif(tif, h, from_origin(left, top, PT_CELL, PT_CELL), plist["crs"], plist["nodata"])
+    return check_fit(tif, plist)
+
+
+PREP = {"litto3d": prep_litto3d, "infomar": prep_infomar, "emodnet": prep_emodnet, "ptlidar": prep_ptlidar}
 
 
 # ------------------------------------------------------------------------------------------------ run / merge

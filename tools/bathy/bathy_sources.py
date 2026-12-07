@@ -629,6 +629,16 @@ SOURCES.update({
                           "(0.6 to 3.2 m)",
                     credit="Contains Irish Public Sector Data (Geological Survey Ireland & Marine Institute) licensed "
                            "under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence"),
+    # Portugal's 2011 coastal lidar (plan section 122): a strip ~550 m wide, its false seabed left out by
+    # bathy_prep.pt_keep. Chart zero lies 2.0 m below mean sea level (to ~0.2 m): the marsh tops of the Ria Formosa and
+    # the Aveiro lagoon stand 3.0-3.4 m above the grid's zero, and with 2.0 m the strip's end meets the separately
+    # surveyed depths beyond it (median step -0.1 m; pt_lidar_edge.py).
+    "pt-lidar11": dict(kind="tilezip", id=1, zmax=14, res_m=12, offset=-2.0, clip=True, nodata=-9999.0, crs="EPSG:4326",
+                       mirror="mirror_pt_lidar.json", year="2011", name="Portugal coastal lidar", short="DGT / IH",
+                       licence="CC BY 4.0",
+                       datum="Portuguese chart zero (about Lowest Astronomical Tide) to mean sea level: 2.0 m",
+                       credit="Instituto Hidrografico and Direcao-Geral do Territorio: coastal lidar of mainland Portugal "
+                              "2011, gridded for EMODnet Bathymetry, CC BY 4.0"),
 })
 EU_BOXES = {
     # the EMODnet base: the Atlantic coasts from Shetland to the Bay of Biscay, and Iberia's Atlantic side
@@ -641,10 +651,14 @@ EU_BOXES = {
     # by its reach (CV10_01, 52.89-53.90 N off Wicklow and Dublin, fits neither box when split at 53.3; G82 F1)
     "ie-n": ((-11.0, 53.15, -5.0, 55.6), ["infomar"], 20),
     "ie-s": ((-11.0, 51.2, -5.0, 53.15), ["infomar"], 20),
+    # Portugal from Quiaios (40.26 N) to the Guadiana: north of it the lidar's seabed is false to 40.9 N (it ends 3-5 m
+    # deep beside 11 m of water) and patchy beyond
+    "pt-lidar": ((-9.6, 36.9, -7.35, 40.26), ["pt-lidar11"], 20),
 }
 for _name, (_box, _srcs, _prio) in EU_BOXES.items():
     REGIONS[_name] = dict(box=_box, sources=list(_srcs), mhhw="grid:eu", zmin=8, prio=_prio, cut=True, seed="sea",
                           reach=INTL_REACH)
+REGIONS["pt-lidar"]["seed_m"] = 300.0      # the strip is ~550 m wide: the default 1 km would find no open water in it
 
 FEATHER_PX = 24        # at a region's finest zoom: the widest band inside the lidar's edge that blends to the fill
 FEATHER_MIN_PX = 2     # the narrowest (round a gap of a pixel or two)

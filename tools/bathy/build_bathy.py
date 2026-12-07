@@ -82,6 +82,7 @@ FORMAT = "bathy-v1"
 BLOCK_LEVELS = 3                  # a block = one tile of zoom zmax - 3 = 8 x 8 tiles at zmax
 MARGIN = 2 ** BLOCK_LEVELS        # 8 px at zmax -> the 1-px apron at zmax - 3
 REGIONS_KEY = "static/bathy/regions.json"
+TEST_REGIONS_KEY = "static/bathy/regions-test.json"     # the list the test site reads while a region waits (upload --test-list)
 PREFIX = "static/bathy"
 
 GDAL_ENV = {
@@ -1750,18 +1751,29 @@ def data_files(out):
     return sorted(rel)
 
 
-def upload(out, store=None, replace=False, workers=16, log_fn=print):
+def upload(out, store=None, replace=False, workers=16, log_fn=print, test_list=False):
     """Publish a built directory: data files, LICENSE.txt, index.json last; then the region's line in regions.json.
 
     Refused without replace=True: a DIFFERENT build under the same version, and pointing regions.json back to an OLDER
     version than the one it names (a rollback is deliberate). A replace first deletes the old build's index.json (no
     client reads the half-written mix as a whole build), then writes the new files, deletes the old build's files the
-    new one does not have, and writes the new index.json last. Returns True on success."""
+    new one does not have, and writes the new index.json last. Returns True on success.
+
+    test_list=True leaves regions.json alone (the live site reads it): the region goes into regions-test.json, which is
+    regions.json as it stands plus the regions still waiting on the test site."""
     index = json.load(open(os.path.join(out, "index.json")))
     store = store or r2()
     name, version = index["region"], index["version"]
     prefix = "%s/%s/v%d" % (PREFIX, name, version)
+    list_key = TEST_REGIONS_KEY if test_list else REGIONS_KEY
     regions = store.get_json(REGIONS_KEY) or {"format": "bathy-regions-v1", "regions": {}}
+    if test_list:
+        if replace:
+            raise ValueError("--replace changes files the live site may read: not with --test-list")
+        if name in (regions.get("regions") or {}):
+            raise ValueError("%s is on the live list already: --test-list is for a region not live yet" % name)
+        waiting = (store.get_json(TEST_REGIONS_KEY) or {}).get("regions") or {}
+        regions["regions"] = dict(waiting, **(regions.get("regions") or {}))
     live = (regions.get("regions") or {}).get(name) or {}
     if isinstance(live.get("v"), int) and live["v"] > version and not replace:
         log_fn("refusing: regions.json names %s v%d; pointing it back to v%d needs --replace" % (name, live["v"], version))
@@ -1809,14 +1821,15 @@ def upload(out, store=None, replace=False, workers=16, log_fn=print):
         "v": version, "box": index["box"], "zmin": index["zmin"], "zmax": index["zmax"],
         "prio": reg["prio"], "digest": index["digest"][:16], "built": index["built_utc"]}
     regions["updated_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    put_key(REGIONS_KEY, json.dumps(regions, indent=1, sort_keys=True).encode(), "application/json", POINTER)
-    if (store.get_json(REGIONS_KEY) or {}).get("regions", {}).get(name, {}).get("v") != version:
+    put_key(list_key, json.dumps(regions, indent=1, sort_keys=True).encode(), "application/json", POINTER)
+    if (store.get_json(list_key) or {}).get("regions", {}).get(name, {}).get("v") != version:
         raise RuntimeError("regions.json read back does not name this version")
     if same:
-        log_fn("%s/ already holds this build (%s): only regions.json was written" % (prefix, index["digest"][:16]))
+        log_fn("%s/ already holds this build (%s): only %s was written" % (prefix, index["digest"][:16],
+                                                                             os.path.basename(list_key)))
     else:
-        log_fn("published %d files + LICENSE.txt + index.json under %s/ (digest %s); regions.json updated"
-               % (len(files), prefix, index["digest"][:16]))
+        log_fn("published %d files + LICENSE.txt + index.json under %s/ (digest %s); %s updated"
+               % (len(files), prefix, index["digest"][:16], os.path.basename(list_key)))
     return True
 
 
@@ -1852,6 +1865,7 @@ def main(argv=None):
     u = sub.add_parser("upload")
     u.add_argument("dir")
     u.add_argument("--replace", action="store_true")
+    u.add_argument("--test-list", action="store_true", help="list the region for the test site only")
     a = ap.parse_args(join_box(sys.argv[1:] if argv is None else list(argv)))
     if a.cmd == "build":
         box = tuple(float(v) for v in a.box.split(",")) if a.box else None
@@ -1863,7 +1877,7 @@ def main(argv=None):
     if check(a.dir):
         print("refusing to upload a directory that fails the check")
         return 1
-    return 0 if upload(a.dir, replace=a.replace) else 1
+    return 0 if upload(a.dir, replace=a.replace, test_list=a.test_list) else 1
 
 
 if __name__ == "__main__":

@@ -1,8 +1,9 @@
-"""Trial only (feat/bathy-portugal): where is the 2011 lidar seabed believable? The step at the strip's seaward edge, per
+"""Where is the 2011 lidar seabed believable? The step at the strip's seaward edge, per
 0.1 degree of coast: the depths the site shows now 150 m and 450 m beyond the edge (surveyed separately), carried back
 to the edge on their own slope, minus the grid's edge depth. A real seabed gives about 0-2 m; a false one 5-8 m.
 
-    python -X utf8 trial_portugal_edge.py <tif dir from trial_portugal.py prep>     # reads the site's public zoom-11 tiles
+    python tools/bathy/pt_lidar_edge.py <folder of the prepared Centro.tif, Sul.tif, Algarve.tif>   (reads the site's public
+                                                                       zoom-11 tiles; plan section 122)
 """
 import os
 import sys
@@ -14,8 +15,8 @@ import rasterio
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bathy_tiles as T                     # noqa: E402
-from trial_portugal import CELL, FILES, MSL_ABOVE_ZERO, NODATA    # noqa: E402
 
+FILES, CELL, NODATA, MSL_ABOVE_ZERO = ("Centro", "Sul", "Algarve"), 1 / 7680, -9999.0, 2.0
 URL = "https://models.allshoresurf.com/static/bathy/eu-atlantic-s/v1/t/11/%d/%d.png"
 _tiles = {}
 

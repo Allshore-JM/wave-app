@@ -1817,9 +1817,10 @@ Region `pt-lidar` (36.9-40.26 N, zooms 8-14, prio 20, over `eu-atlantic-s`): the
   not joined to land; the west side of Peniche is dropped by a box. `pt_lidar_edge.py` compares the strip's end with the
   depths beyond it: median step -0.1 m, 90-97 % of the coast within 2 m. From 40.3 to 40.9 N it ends 3-5 m deep beside
   11 m of water, and north of that it is patchy: not used.
-- **Built** 2026-12-07 (run 47891736717): 1,049 tiles, 11.5 MB, digest d1090338, read-back green. Published for the TEST
-  SITE only: `build_bathy.py upload --test-list` writes `regions-test.json` (the live list plus the regions waiting) and
-  never `regions.json`; the test branch's client reads that list. A normal bathy-build dispatch with `upload` makes it live.
+- **Built** 2026-12-07 (run 47891736717): 1,049 tiles, 11.5 MB, digest d1090338, read-back green. Live the same day (run
+  47896282286, same digest; 60 regions in `regions.json`). It was first tried on the test site alone: `build_bathy.py
+  upload --test-list` writes `regions-test.json` (the live list plus the regions waiting) and never `regions.json`,
+  which both sites read; a test-branch commit points the client at it.
 
 ### The Bathymetry layer (plan section 93b, the client; overlay asset 2.27.5)
 

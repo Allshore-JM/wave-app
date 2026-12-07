@@ -1805,6 +1805,22 @@ seeded from the GSHHG land file, `reach` 0.3 degrees, water's edge from `eu_mhhw
   of the shore (Bundoran, Mullaghmore Head, the north of Lahinch) the GEBCO layer (zoom 7, cut by the GSHHG coast) still
   draws flat patches over land, as it did before 111b; a coast set for Europe would remove them.
 
+### Bathymetry stage 3c: Portugal (plan section 122, the builder)
+
+Region `pt-lidar` (36.9-40.26 N, zooms 8-14, prio 20, over `eu-atlantic-s`): the 2011 coastal lidar of mainland Portugal
+(Direcao-Geral do Territorio / Instituto Hidrografico) as EMODnet's 1/128 arc-minute grids, CC BY 4.0, a strip ~550 m wide.
+
+- **Zero level:** chart zero (about LAT), 2.0 m below mean sea level, good to ~0.2 m. Marsh tops in the Ria Formosa and
+  the Aveiro lagoon stand 3.0-3.4 m above the grid's zero, impossible if it were mean sea level.
+- **False seabed.** Where the laser no longer reached the bottom the grid goes on level to the strip's end (16 m off Cabo
+  da Roca, 19 m off Cabo de Sao Vicente). `bathy_prep.pt_keep` leaves that out (~9 % of the sea cells), and every piece
+  not joined to land; the west side of Peniche is dropped by a box. `pt_lidar_edge.py` compares the strip's end with the
+  depths beyond it: median step -0.1 m, 90-97 % of the coast within 2 m. From 40.3 to 40.9 N it ends 3-5 m deep beside
+  11 m of water, and north of that it is patchy: not used.
+- **Built** 2026-12-07 (run 47891736717): 1,049 tiles, 11.5 MB, digest d1090338, read-back green. Published for the TEST
+  SITE only: `build_bathy.py upload --test-list` writes `regions-test.json` (the live list plus the regions waiting) and
+  never `regions.json`; the test branch's client reads that list. A normal bathy-build dispatch with `upload` makes it live.
+
 ### The Bathymetry layer (plan section 93b, the client; overlay asset 2.27.5)
 
 `BATHY_OVERLAY=1` adds "Bathymetry" to the overlay dropdown: an observation kind like SST and radar (no player, no model

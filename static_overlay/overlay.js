@@ -4987,7 +4987,7 @@
     if (this.status === 'failed' && !force && Date.now() - this.failedAt < this.retryMs) return Promise.resolve(null);
     this.status = 'loading';
     var ctrl = this.loadAbort = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, this.stallMs);
-    this.loading = fetch(this.base + '/regions.json', { signal: ctrl.signal, mode: 'cors', cache: 'no-cache' }).then(function (r) {
+    this.loading = fetch(this.base + '/regions-test.json', { signal: ctrl.signal, mode: 'cors', cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('bathy ' + r.status);
       if (Number(r.headers.get('content-length') || 0) > MAX_BATHY_POINTER) throw new Error('unsupported bathy regions');
       return r.json();

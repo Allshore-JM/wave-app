@@ -1290,13 +1290,19 @@
     // The Calibration checkbox (owner, 2026-12-08), after "Time Zone: ..." on the meta line: drawn only where the answer
     // says the table on screen can be calibrated (the server's gfs_calib.json is the one list). One element for the
     // page's life: the meta line is rebuilt on every answer, and the keyboard focus stays on the box.
-    var calibBox = null, calibShown = false;
+    var calibBox = null, calibShown = false, cycleShown = null;
     function calibLabel(on) {
       if (!calibBox) {
         var l = doc.createElement('label'), c = doc.createElement('input');
         l.className = 'fw-calib'; l.title = 'Adjusts GFS swell heights using past buoy readings';
         c.type = 'checkbox'; c.id = 'fwCalib';
-        c.addEventListener('change', function () { state.calib = !!c.checked; saveSettings({ calib: state.calib }); loader.load({}); });
+        c.addEventListener('change', function () { 
+          state.calib = !!c.checked; saveSettings({ calib: state.calib });
+          // the kept table of the other choice is used only when it is the run on screen: on and off compare one run
+          var hit = loader.cache.get(keyOf(state)), h = hit && hit.d.graph_header;
+          if (hit && (h && h.cycle) !== cycleShown) loader.cache.delete(keyOf(state));
+          loader.load({});
+        });
         l.appendChild(c); l.appendChild(doc.createTextNode(' Calibration'));
         calibBox = { label: l, input: c };
       }
@@ -1393,8 +1399,8 @@
               // a model switch at the same station keeps the table's time position (the first row showing under the frozen
               // header stays the first row, by its time): read before the new table replaces the old one
               // the quiet switch to a new run (section 77d) keeps the hour in view the same way
-              // and so does the Calibration checkbox (its table can be another run's, from the page's cache)
-              var flip = (d.calib_on === true) !== calibShown; calibShown = d.calib_on === true;
+              // and so does the Calibration checkbox (a new run can land with it)
+              var flip = (d.calib_on === true) !== calibShown; calibShown = d.calib_on === true; cycleShown = d.graph_header && d.graph_header.cycle;
               var keep = d.table_html && (quiet || flip || landing !== revealedFor) && revealedFor !== null && revealedFor.split('|')[0] === st.station ? tablePlace() : null;
               if (d.table_html) els.table.innerHTML = d.table_html;           // the server's own table (build_html_table)
               else { clearNode(els.table); if (!d.error) { var p = doc.createElement('div'); p.className = 'text-muted'; p.textContent = 'No forecast available.'; els.table.appendChild(p); } }   // an error is said once, in its box (G22 K-5)

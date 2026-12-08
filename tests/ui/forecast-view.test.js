@@ -508,3 +508,22 @@ test('77d review P3-1: a quiet switch while the detailed table is out of view (G
   u.b.app.setView('Table');
   assert.equal(u.b.page.body.scrollTop, 340, 'no place known: the new run opens at its now row, not at the top');
 });
+
+test('Calibration: checking the box keeps the hour in view though a new run lands with it, also from Graph view', async () => {
+  for (const graph of [false, true]) {
+    const b = boot({}); await settle(); const w = wireTable(b);
+    w.row.getBoundingClientRect = () => ({ top: 100 + 400 - (b.page.body.scrollTop || 0) });
+    b.app.window.setMode('normal');
+    let next = null, rows = laidRows(b, ['2026-11-02T02:00', '2026-11-02T03:00', '2026-11-02T14:00', '2026-11-02T15:00'], [260, 280, 300, 320]);
+    b.page.table.querySelectorAll = (sel) => (sel === 'tr[data-t]' ? rows : []);
+    Object.defineProperty(b.page.table, 'innerHTML', { set(v) { if (next) { rows = next; next = null; } }, get() { return ''; } });
+    b.fs_.last().release(skyPayload({ model: 'GFS', calib_available: true, calib_on: false })); await settle();
+    b.page.body.scrollTop = 265;                                          // 14:00 shows first, 5 px under the frozen header
+    if (graph) { b.app.setView('Graph'); await settle(); }
+    b.app.loader.load({ calib: true }); await settle();
+    next = laidRows(b, ['2026-11-02T08:00', '2026-11-02T14:00', '2026-11-02T15:00'], [200, 520, 540]);
+    b.fs_.last().release(skyPayload({ model: 'GFS', calib_available: true, calib_on: true })); await settle();
+    if (graph) b.app.setView('Table');
+    assert.equal(b.page.body.scrollTop, 485, graph ? 'from Graph view' : 'in Table view');
+  }
+});

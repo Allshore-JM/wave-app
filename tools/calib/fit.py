@@ -5,8 +5,9 @@
 
 A swell's ENERGY factor is read from a grid of period nodes x 8 directions, interpolated between nodes (so a table cell
 never jumps when a period drifts). The grid is fitted so that the table's swells, each times its factor, add up to the
-buoy's energy in every frequency band and to its north and east components; thin nodes are pulled toward the station's
-overall factor. Three grids (lead days 0-1, 2-3, 4-5) are blended by lead hour and fade to no correction at FADE_END:
+buoy's energy in every frequency band and to its north and east components. First one grid for days 0-5 together, its
+thin nodes pulled toward the station's overall factor; then the three lead grids, their thin nodes pulled toward that
+grid, so a swell seldom seen in training does not change from day to day. No node leaves the swell limits. Three grids (lead days 0-1, 2-3, 4-5) are blended by lead hour and fade to no correction at FADE_END:
 by day 10 a correction no longer helps, and a sudden end would show as a false drop in the table. Every judged hour is predicted from OTHER seasons (August-July) only.
 """
 import argparse
@@ -27,8 +28,9 @@ LEAD_H = (24.0, 72.0, 120.0)                             # the lead hour each gr
 FADE_END = 240.0                                         # the lead hour where the correction has faded to none
 LOW, HIGH = 0.5, 1.6                                     # a swell's HEIGHT factor is held in here
 WS_LOW, WS_HIGH = 0.8, 1.3                               # ... and the wind sea's in here
-WIND_MAX = 24.0                                          # m/s: at or above, the hour is not corrected
-RIDGE, MOMENT = 0.01, 0.5
+WIND_FADE, WIND_MAX = 20.0, 24.0                         # m/s: the correction fades out between them (the training
+#                                                          hours reach 20.2: stronger wind is unknown ground)
+RIDGE, MOMENT = 0.1, 0.5
 EPOCH = datetime(1970, 1, 1)
 EVENT = ((datetime(2026, 12, 7, 18) - EPOCH).total_seconds() / 3600, 1e9)
 GATE_ALL = 0.80                                          # the held-out error must fall to this share or less
@@ -68,8 +70,9 @@ class Data:
         self.mod_long = 4 * np.sqrt(self.e[:, :, 0, :3].sum((1, 2)))
 
 
-def fit(D, m, ridge=RIDGE, moment=MOMENT):
-    """The energy-factor grid from the hours `m`, and the overall energy factor."""
+def fit(D, m, ridge=RIDGE, moment=MOMENT, prior=None):
+    """The energy-factor grid from the hours `m`, thin nodes pulled toward `prior` (None = the overall energy factor), and
+    the overall energy factor."""
     k = D.obs[m, 0].sum() / D.e[m, :, 0].sum()
     A, b, n = np.zeros((NK, NK)), np.zeros(NK), 0.0
     for band in range(NB):
@@ -80,11 +83,18 @@ def fit(D, m, ridge=RIDGE, moment=MOMENT):
             A += X.T @ X
             b += X.T @ (D.obs[m, c, band] * np.sqrt(wt) * s)
     lam = ridge * np.trace(A) / NK
-    M, v, g = A + lam * np.eye(NK), b + lam * k, np.full(NK, k)
+    g = np.clip(np.full(NK, k) if prior is None else prior, LOW ** 2, HIGH ** 2)
+    M, v = A + lam * np.eye(NK), b + lam * g
     step = 1 / np.linalg.eigvalsh(M)[-1]
     for _ in range(3000):
-        g = np.clip(g - step * (M @ g - v), 0.0, 9.0)
+        g = np.clip(g - step * (M @ g - v), LOW ** 2, HIGH ** 2)
     return g, k
+
+
+def fit_leads(D, m, **kw):
+    """[(grid, overall factor)] of the three lead groups from the hours `m`."""
+    base, _ = fit(D, (D.day <= 5) & m, **kw)
+    return [fit(D, np.isin(D.day, d) & m, prior=base, **kw) for d in GROUPS.values()]
 
 
 def lead_weights(lead):
@@ -95,13 +105,12 @@ def lead_weights(lead):
 
 def height_factors(D, grids):
     """[hour, part]: the height factor the table applies: each grid's factor capped, then blended by lead (the missing
-    share counts as 1); none in strong wind."""
+    share counts as 1), less of it in strong wind."""
     f = np.sqrt(np.maximum(np.stack([D.w @ g for g in grids], 1), 0))            # [hour, grid, part]
     f = np.where(D.ws[:, None], np.clip(f, WS_LOW, WS_HIGH), np.clip(f, LOW, HIGH))
     lw = lead_weights(D.lead)
     f = (f * lw[:, :, None]).sum(1) + (1 - lw.sum(1))[:, None]
-    f[D.u >= WIND_MAX] = 1.0
-    return f
+    return 1 + (f - 1) * np.clip((WIND_MAX - D.u) / (WIND_MAX - WIND_FADE), 0, 1)[:, None]
 
 
 def apply(D, f):
@@ -119,7 +128,7 @@ def held_out(D, **kw):
     P = np.full((len(D.hs), 4), np.nan)
     for s in np.unique(D.season):
         q = D.season == s
-        fits = [fit(D, np.isin(D.day, d) & ~q, **kw) for d in GROUPS.values()]
+        fits = fit_leads(D, ~q, **kw)
         P[q, 0], P[q, 1] = (x[q] for x in apply(D, height_factors(D, [g for g, _ in fits])))
         P[q, 2], P[q, 3] = (x[q] for x in apply(D, height_factors(D, [np.full(NK, k) for _, k in fits])))
     return P
@@ -168,9 +177,9 @@ def main():
                 good[n[:-4]] = D
     if a.write:
         doc = {"format": "gfs-calib-v1", "periods": TP.tolist(), "directions": DIRS, "lead_hours": list(LEAD_H), "fade_end": FADE_END,
-               "limits": {"swell": [LOW, HIGH], "wind_sea": [WS_LOW, WS_HIGH], "wind_max": WIND_MAX}, "stations": {}}
+               "limits": {"swell": [LOW, HIGH], "wind_sea": [WS_LOW, WS_HIGH], "wind": [WIND_FADE, WIND_MAX]}, "stations": {}}
         for sid, D in good.items():
-            doc["stations"][sid] = [np.round(np.sqrt(fit(D, np.isin(D.day, d))[0]), 3).tolist() for d in GROUPS.values()]
+            doc["stations"][sid] = [np.round(np.sqrt(g), 3).tolist() for g, _ in fit_leads(D, np.ones(len(D.day), bool))]
         with open(a.write, "w", encoding="utf-8", newline="\n") as f:
             json.dump(doc, f, separators=(",", ":"))
 

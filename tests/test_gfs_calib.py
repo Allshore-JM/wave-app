@@ -29,7 +29,13 @@ def flat(factor=1.2, **limits):
 
 def test_the_committed_file_holds_the_three_stations_that_passed():
     assert sorted(DOC["stations"]) == ["51201", "51202", "51205"]
-    assert DOC["limits"] == {"swell": [0.5, 1.6], "wind_sea": [0.8, 1.3], "wind_max": 24.0}
+    assert DOC["limits"] == {"swell": [0.5, 1.6], "wind_sea": [0.8, 1.3], "wind": [20.0, 24.0]}
+
+
+def test_no_swell_changes_much_from_day_to_day():
+    """Every swell at every station: the three lead grids agree within 0.3 (the review's thin-node finding)."""
+    for grids in DOC["stations"].values():
+        assert all(max(v) - min(v) <= 0.3 and 0.5 <= min(v) and max(v) <= 1.6 for v in zip(*grids))
 
 
 def test_a_damaged_file_is_refused(tmp_path):
@@ -40,7 +46,7 @@ def test_a_damaged_file_is_refused(tmp_path):
     for change in (lambda d: d.update(format="x"), lambda d: d.update(periods=[6, 6, 8]), lambda d: d.update(directions=12),
                    lambda d: d.update(lead_hours=[24, 72]), lambda d: d.update(fade_end=100), lambda d: d.update(fade_end=None),
                    lambda d: d.update(limits=None), lambda d: d["limits"].update(swell=[1.6, 0.5]),
-                   lambda d: d["limits"].pop("wind_max"), lambda d: d.update(stations={}),
+                   lambda d: d["limits"].pop("wind"), lambda d: d["limits"].update(wind=[24, 24]), lambda d: d.update(stations={}),
                    lambda d: d["stations"]["51201"].pop(), lambda d: d["stations"]["51201"][0].pop(),
                    lambda d: d["stations"]["51201"][0].__setitem__(3, float("nan")),
                    lambda d: d["stations"]["51201"][0].__setitem__(3, -1), lambda d: d["stations"]["51201"][0].__setitem__(3, "1")):
@@ -64,8 +70,9 @@ def test_caps_fade_wind_and_the_total():
     hs = [s[1][0][0] for s in out]
     assert hs[120] == pytest.approx(2.4) and hs[180] == pytest.approx(1.95) and out[240:] == steps[240:]
     assert all(a >= b - 1e-9 for a, b in zip(hs, hs[1:])) and max(a - b for a, b in zip(hs, hs[1:])) < 0.01, "no jump"
-    windy = C.calibrate(flat(), "51201", steps[:4] + [None], [23.9, 24.0, None])
-    assert windy[0] != steps[0] and windy[1] == steps[1] and windy[2] != steps[2] and windy[4] is None
+    windy = C.calibrate(flat(1.2), "51201", steps[:5] + [None], [20.0, 22.0, 24.0, 40.0, None])
+    assert [w[1][0][0] for w in windy[:5]] == pytest.approx([1.8, 1.65, 1.5, 1.5, 1.8]) and windy[5] is None
+    assert windy[2:4] == steps[2:4], "24 m/s or more: as it is"
     # a part sum over the total (rounding) never gives a negative energy
     assert C.calibrate(flat(0.5), "51201", [(0.1, [(1.0, 15.0, 320, False)])], [1.0])[0][0] == 0.0
 

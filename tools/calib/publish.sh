@@ -13,7 +13,12 @@ WAIT_S=${WAIT_S:-30}
 tell() {                                   # title, first paragraph
   local body="$2"$'\n\n```\n'"$(cat "$RESULT/report.txt" 2>/dev/null || echo 'no report')"$'\n```\n'"$RUN_URL"$'\n\n'"@$GITHUB_REPOSITORY_OWNER"
   printf '%s\n\n%s\n' "## $1" "$body" >> "$GITHUB_STEP_SUMMARY"
-  if [ "$DRY" = true ]; then echo "DRY: $1 - $2"; return; fi
+  local note="$2"$'
+'"$(cat "$RESULT/report.txt" 2>/dev/null || true)"
+  note=${note//'%'/%25}
+  echo "::notice title=$1::${note//$'
+'/%0A}"       # readable through GitHub's public API, without signing in
+  if [ "$DRY" = true ]; then return; fi
   gh issue create --repo "$GITHUB_REPOSITORY" --assignee "$GITHUB_REPOSITORY_OWNER" --title "$1" --body "$body"
 }
 

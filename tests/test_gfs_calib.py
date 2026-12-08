@@ -109,7 +109,7 @@ def test_the_site_gives_the_training_tools_numbers():
 def test_the_december_2026_swell():
     """GFS run 2026120800, hour 6, at 51201 (buoy 5.3 m): the swell grows, the total stays well short of the buoy."""
     total, parts = C.calibrate(DOC, "51201", [None] * 6 + [(3.45, [(3.03, 18.1, 320, False), (1.6, 8.0, 60, True)])], [8.0] * 7)[6]
-    assert 3.7 < parts[0][0] < 4.1 and 4.0 < total < 4.6
+    assert 3.4 < parts[0][0] < 4.5 and 3.8 < total < 5.0      # wide: the factors are trained again each quarter
 
 
 # --------------------------------------------------------------------------------------------- /api/forecast

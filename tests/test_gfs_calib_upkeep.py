@@ -134,6 +134,7 @@ def test_an_unreadable_page_is_told_after_three_weeks_and_forgets_nothing():
         s, issues, retrain = W.decide(s, None, None if week < 4 else {"a.pdf": ("A", "u")}, "v16")
         told.append(len(issues))
         assert not retrain and s["version"] == [16, 3] and s["notices"] == ["a.pdf"]
+    assert W.decide(s, (16, 3), {}, "v16")[0]["unread"] == {"version": 0, "notices": 0}, "a page without GFS notices is read"
     assert told == [0, 0, 2, 0, 0] and s["unread"] == {"version": 5, "notices": 0}
 
 
@@ -182,7 +183,7 @@ def made_up(G, sid, boost=1.2, more=0):
     return D
 
 
-def ruling(G, change=lambda d: None, version=(16, 3), old_change=lambda d: None, **kw):
+def ruling(G, change=lambda d: None, version=(16, 3), old_change=lambda d: None, more=200, **kw):
     """The guard's verdict on flat x1.2 factors after `change`."""
     old = copy.deepcopy(DOC)
     for sid in old["stations"]:
@@ -190,7 +191,7 @@ def ruling(G, change=lambda d: None, version=(16, 3), old_change=lambda d: None,
     old_change(old)
     new = copy.deepcopy(old)
     change(new)
-    ok, lines = G.check(old, new, {s: made_up(G, s, **kw) for s in DOC["stations"]}, version)
+    ok, lines = G.check(old, new, {s: made_up(G, s, more=more if s == "51201" else 0, **kw) for s in DOC["stations"]}, version)
     return ok, [x for x in lines if x.startswith("NO: ")]
 
 
@@ -207,7 +208,7 @@ def one_factor(value, grids=(0, 1, 2)):
 
 def test_the_guard_lets_small_moves_through(guard):
     assert ruling(guard) == (True, [])
-    assert ruling(guard, one_factor(1.3), version=(16, 4), more=200) == (True, [])
+    assert ruling(guard, one_factor(1.3), version=(16, 4)) == (True, [])
     assert ruling(guard, all_factors(1.25), boost=1.25) == (True, [])
 
 
@@ -221,7 +222,7 @@ def test_the_guard_lets_small_moves_through(guard):
     ("moved by more than", dict(change=one_factor(1.301))), ("moved by more than", dict(change=one_factor(1.09))),
     ("from day to day", dict(old_change=one_factor(1.45, (0,)), change=one_factor(1.51, (0,)))),
     ("do worse", dict(change=all_factors(1.15))),
-    ("no longer beat raw", dict(boost=1.05, more=200)),
+    ("no longer beat raw", dict(boost=1.05)), ("new hours to judge", dict(more=99)),
     ("data shrank", dict(old_change=lambda d: d["trained"]["51202"].update(hours=410))),
     ("damaged", dict(change=lambda d: d["stations"]["51201"].pop())),
 ])
@@ -323,6 +324,11 @@ def test_a_production_branch_that_moved_meanwhile_refuses_the_push_and_the_tag(r
     assert heads["Live-Buoy-Update"] == repo.moved and not [r for r in heads if r.startswith("prod-pre")] and "your decision is needed" in said
 
 
+def test_a_push_the_live_site_does_not_show_is_told(repo, tmp_path):
+    said, heads = repo("pass", before=lambda: (tmp_path / "healthz.json").write_text("{}"))
+    assert heads["Live-Buoy-Update"] != repo.start and "the live site does not show them" in said and "Check Render" in said
+
+
 def test_any_other_changed_file_stops_it(repo):
     said, heads = repo("pass", before=lambda: (repo.work / "app.py").write_text("3\n"), check=False)
     assert said == "" and heads == {"Live-Buoy-Update": repo.start}
@@ -334,6 +340,7 @@ def test_the_workflow():
     assert text.count("'17 11 1 1,4,7,10 *'") == 1 and text.count('"17 11 1 1,4,7,10 *"') == 1
     retrain, publish = text.split("\n  retrain:\n")[1].split("\n  publish:\n")
     assert "write" not in retrain.replace("--write", "") and "pip" not in publish and text.count("contents: write") == 1
-    assert "github.ref != 'refs/heads/Live-Buoy-Update' || (github.event_name != 'schedule' && inputs.publish != true)" in publish
+    assert ("github.ref != 'refs/heads/Live-Buoy-Update' || (github.event_name != 'schedule' && inputs.publish != true && "
+            "needs.watch.outputs.retrain != 'true')") in publish and "needs: [watch, retrain]" in publish
     keep = open(os.path.join(ROOT, ".github", "workflows", "model-frames-keepalive.yml"), encoding="utf-8").read()
     assert "gh workflow enable gfs-calib.yml" in keep

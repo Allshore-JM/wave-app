@@ -54,14 +54,15 @@ if [ "$verdict" = pass ]; then
   git tag "prod-pre-calib-$NAME" "$base"
   # no force: a production branch that moved meanwhile refuses the push, and the tag with it
   if git push "${dry[@]}" --atomic origin "refs/tags/prod-pre-calib-$NAME" "HEAD:refs/heads/$BRANCH"; then
-    seen="The live site has not shown the new factors yet: check Render's deploy."
+    title="new factors pushed, but the live site does not show them"
+    seen="Check Render's deploy."
     if [ "$DRY" != true ]; then
       for _ in $(seq "$WAIT_TRIES"); do
         sleep "$WAIT_S"
-        if live; then seen="The live site is using them."; break; fi
+        if live; then title="new factors published"; seen="The live site is using them."; break; fi
       done
     fi
-    tell "GFS calibration retrained: new factors published" "Every check passed. $seen Rollback: tag prod-pre-calib-$NAME."
+    tell "GFS calibration retrained: $title" "Every check passed. $seen Rollback: tag prod-pre-calib-$NAME."
     exit 0
   fi
   echo "NO: production moved while this published" >> "$RESULT/report.txt"

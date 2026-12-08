@@ -75,7 +75,7 @@ jobs:
           retention-days: 90
 
   publish:
-    needs: retrain
+    needs: [watch, retrain]
     if: ${{ !cancelled() && needs.retrain.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -94,5 +94,5 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           RESULT: ${{ runner.temp }}/result
-          DRY: ${{ github.ref != 'refs/heads/Live-Buoy-Update' || (github.event_name != 'schedule' && inputs.publish != true) }}
+          DRY: ${{ github.ref != 'refs/heads/Live-Buoy-Update' || (github.event_name != 'schedule' && inputs.publish != true && needs.watch.outputs.retrain != 'true') }}
         run: mkdir -p "$RESULT" && bash tools/calib/publish.sh

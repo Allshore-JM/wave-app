@@ -2063,8 +2063,8 @@ stations in `gfs_calib.json` and only while the site's own spectral split is the
 (`/api/forecast?...&calib=1`, `gfs_calib.py`) multiplies each swell's height by a factor read from its period, direction
 and lead hour, and the total, graphs and summary follow. Periods, directions and wind stay GFS's. Off by default; the
 choice is kept in the browser (`allshore.settings.v1`), never in the address. The correction fades out between hours 120
-and 240; a swell's factor stays within 0.5-1.6 and a wind sea's within 0.8-1.3; an hour with GFS wind of 24 m/s or more
-is left as it is. A missing or damaged file means no checkbox. `/healthz` -> `gfs.calib` lists the stations.
+and 240; a swell's factor stays within 0.5-1.6 and a wind sea's within 0.8-1.3; the correction
+also fades out as GFS's wind goes from 20 to 24 m/s. A missing or damaged file means no checkbox. `/healthz` -> `gfs.calib` lists the stations.
 
 Training (by hand, each May and after any GFS-Wave upgrade; about 7 minutes a station):
 `python tools/calib/collect.py --out DIR`, then `python tools/calib/fit.py --data DIR --write gfs_calib.json`. Only

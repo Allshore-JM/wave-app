@@ -2004,8 +2004,9 @@ test('Calibration: off on a first visit, after "Time Zone"; checking it asks for
   c.focus(); c.checked = true; c.dispatch('change'); await settle();
   assert.equal(b.fs_.param(b.fs_.last(), 'calib'), '1'); assert.deepEqual(SAVED(b), { calib: true });
   assert.equal(b.win.history.urls[b.win.history.urls.length - 1], '?station=51201', 'never in the address');
-  b.doc.activeElement = c; b.fs_.last().release(CAL(true)); await settle();
-  assert.equal(calBox(b), c); assert.equal(c.checked, true); assert.equal(b.doc.activeElement, c);
+  b.doc.activeElement = c; const foc = () => c.log.filter((x) => x === 'focus').length, f0 = foc();
+  b.fs_.last().release(CAL(true)); await settle();
+  assert.equal(calBox(b), c); assert.equal(c.checked, true); assert.equal(foc(), f0 + 1, 'focused again after the line was rebuilt');
   const n = b.fs_.calls.length;
   c.checked = false; c.dispatch('change'); await settle();
   assert.equal(b.fs_.calls.length, n, 'the raw table is in the page cache'); assert.equal(c.checked, false); assert.deepEqual(SAVED(b), { calib: false });
@@ -2043,4 +2044,16 @@ test('Calibration: a page the server rendered (never calibrated) asks for the ca
   const on = boot({ initial, local: { 'allshore.settings.v1': { calib: true } } }); await settle();
   assert.equal(on.fs_.calls.length, 1); assert.equal(on.fs_.param(on.fs_.last(), 'calib'), '1');
   const off = boot({ initial }); await settle(); assert.equal(off.fs_.calls.length, 0); assert.equal(calBox(off).checked, false);
+});
+
+test('Calibration: the box shows what the numbers are, not what was asked; unchecking never goes back to an older run from the cache', async () => {
+  const b = boot({ local: { 'allshore.settings.v1': { calib: true } } });
+  await settle(); b.fs_.last().release(CAL(false)); await settle();
+  assert.equal(calBox(b).checked, false, 'asked for, not given');
+  const r = boot({}); await settle(); r.fs_.last().release(CAL(false)); await settle();
+  const c = calBox(r); c.checked = true; c.dispatch('change'); await settle();
+  r.fs_.last().release(CAL(true, { graph_header: { cycle: '20260926 18 UTC', location: 'x', tz: 'UTC' } })); await settle();
+  const n = r.fs_.calls.length;
+  c.checked = false; c.dispatch('change'); await settle();
+  assert.equal(r.fs_.calls.length, n + 1, 'the kept raw table is the 12 UTC run: asked again'); assert.equal(r.fs_.param(r.fs_.last(), 'calib'), null);
 });

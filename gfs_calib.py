@@ -7,7 +7,7 @@ GFS's. The rule is fit.py's height_factors / apply (tests/test_gfs_calib.py hold
   - the file holds HEIGHT factors on a grid of periods x 8 directions; their squares (energy) are interpolated;
   - a swell's factor is held inside limits.swell, a wind sea's inside limits.wind_sea;
   - three grids are blended by lead hour and fade to no correction at fade_end;
-  - no correction in an hour whose GFS wind is limits.wind_max (m/s) or more;
+  - the correction fades out as the hour's GFS wind goes from limits.wind[0] to limits.wind[1] (m/s);
   - total = sqrt(total^2 + sum((factor^2 - 1) x swell^2)): the energy outside the listed swells stays as it is.
 """
 import json
@@ -31,7 +31,7 @@ def check(doc):
     if not _numbers(leads, 3) or not _numbers([doc.get("fade_end")]) or any(
             a >= b for a, b in zip(leads, leads[1:] + [doc["fade_end"]])):
         return "bad lead hours"
-    if not isinstance(limits, dict) or not _numbers([limits.get("wind_max")]) or any(
+    if not isinstance(limits, dict) or not _numbers(limits.get("wind"), 2) or not limits["wind"][0] < limits["wind"][1] or any(
             not _numbers(limits.get(k), 2) or not 0 < limits[k][0] <= 1 <= limits[k][1] for k in ("swell", "wind_sea")):
         return "bad limits"
     if not isinstance(stations, dict) or not stations:
@@ -85,17 +85,18 @@ def factor(doc, grids, shares, tp, direction, wind_sea):
 def calibrate(doc, station_id, steps, winds):
     """The station's decoded table ([(total m, [(hs m, tp s, dir FROM, wind_sea) ...]) or None] by lead hour) with every
     height calibrated. winds: the GFS wind (m/s, or None when unknown) by lead hour."""
-    grids, wind_max, out = doc["stations"][station_id], doc["limits"]["wind_max"], []
+    grids, (calm, strong), out = doc["stations"][station_id], doc["limits"]["wind"], []
     for lead, step in enumerate(steps):
         shares = lead_shares(doc, lead)
         wind = winds[lead] if lead < len(winds) else None
-        if step is None or not any(shares) or (wind is not None and wind >= wind_max):
+        hold = 1.0 if wind is None else max(0.0, min(1.0, (strong - wind) / (strong - calm)))
+        if step is None or not any(shares) or not hold:
             out.append(step)
             continue
         total, parts = step
         energy, scaled = total ** 2, []
         for hs, tp, direction, wind_sea in parts:
-            f = factor(doc, grids, shares, tp, direction, wind_sea)
+            f = 1 + (factor(doc, grids, shares, tp, direction, wind_sea) - 1) * hold
             energy += (f * f - 1) * hs ** 2
             scaled.append((hs * f, tp, direction, wind_sea))
         out.append((math.sqrt(max(energy, 0.0)), scaled))

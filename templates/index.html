@@ -67,13 +67,15 @@
             : WX && station.indexOf('pt_') === 0 && ['ECMWF', 'ICON', 'AIFS', 'RRFS', 'NWS'].indexOf(m) >= 0 ? m : 'GFS';   // the loader's normalise() (sections 77, 91, 99)
         }
         function start(station) {
-          var q = new URLSearchParams({
+          var ask = {
             station: station,
             tz: p.has('tz') ? p.get('tz') : (typeof st.tz === 'string' ? st.tz : ''),
             unit: unit === 'Metric' ? 'Metric' : 'US',
             model: model(station),                                       // the loader's normalise()
             compact: '1'
-          }).toString();
+          };
+          if (st.calib === true) ask.calib = '1';                        // the Calibration checkbox, as saved
+          var q = new URLSearchParams(ask).toString();
           var f = fetch('/api/forecast?' + q);
           f.catch(function () {});
           window.__early.forecast = { q: q, p: f };
@@ -764,6 +766,9 @@
     .forecast-win #forecastMeta { padding-top: 8px; }
     #forecastTable > .text-muted { padding: 8px 10px; }
     .fw-meta { color: #5a6b7a; font-size: .85rem; margin-bottom: 6px; }
+    .fw-meta .fw-calib { display: inline-flex; vertical-align: middle; align-items: center; gap: 4px; margin: 0; white-space: nowrap; font-weight: 700; cursor: pointer; }
+    .fw-meta .fw-calib input { margin: 0; cursor: pointer; }
+    @media (any-pointer: coarse) { .fw-meta .fw-calib { padding: 6px 4px; } .fw-meta .fw-calib input { width: 18px; height: 18px; } }
     .fw-meta .wx-credit { font-size: .8rem; margin-top: 2px; }
     #forecastTable td.wx-type { font-weight: 600; }
     /* >= 4.6:1 on the precipitation band under every row tint, hover and the now row included (G60 B-5, re-check F-1) */

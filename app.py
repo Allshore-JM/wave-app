@@ -21,6 +21,7 @@ import xml.etree.ElementTree as ET
 import buoy_sources
 import point_forecast
 import gfs_bulletins
+import gfs_calib                  # the GFS table's calibration factors (the Calibration checkbox)
 import sky
 import tide_global              # plain json / math at import: numpy only on a worldwide window (tide_global._prep)
 import tide_sources
@@ -674,7 +675,7 @@ def ecmwf_notice():
 # The page's own client module (the forecast window, plan section 25): always served (not behind
 # the overlay flag, never under /overlay/), immutable at a versioned URL like the overlay assets.
 # ---------------------------------------------------------------------------------------------
-UI_ASSET_VERSION = "1.36.1"                 # bump on every change to static_ui/* (immutable URLs)
+UI_ASSET_VERSION = "1.36.2"                 # bump on every change to static_ui/* (immutable URLs)
 _UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static_ui")
 _UI_ASSETS = {"forecast.js": "application/javascript", "graticule.js": "application/javascript", "logo.png": "image/png",
               "tools.js": "application/javascript", "livelist.js": "application/javascript", "tides.js": "application/javascript",
@@ -3777,6 +3778,15 @@ def _nwps_health():
 # for up to _GSPEC_PRIOR_MAX_H (owner, 2026-11-02, section 77c); past that, or with nothing held, NOAA's split of R
 # is served, labelled (split_note), re-judged every minute.
 GFS_SPECTRAL = os.environ.get("GFS_SPECTRAL", "0") == "1"
+# The "Calibration" checkbox (owner, 2026-12-08): our spectral GFS table with each swell's height times a factor learned
+# from past buoy readings (gfs_calib.py; gfs_calib.json lists the only stations that have it). GFS_CALIB=1 turns it on;
+# a missing or damaged file means no checkbox anywhere, and the table as it is.
+GFS_CALIB = os.environ.get("GFS_CALIB", "0") == "1"
+try:
+    _GFS_CALIB_DOC = gfs_calib.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gfs_calib.json"))
+except Exception as _exc:                    # noqa: BLE001 - the raw table stands without it
+    _GFS_CALIB_DOC = None
+    logging.getLogger(__name__).warning("GFS calibration: gfs_calib.json not used: %r", _exc)
 GFSSPEC_PREFIX = "gfswave/spectral/v1"
 GFSSPEC_FORMAT = "gfsspec-v1"
 _GSPEC_STEPS = 385
@@ -3836,6 +3846,11 @@ def gfsb_offered(station_id) -> bool:
     Great Lakes station is GLWU's, a forecast point has no spectra)."""
     return bool(GFS_SPECTRAL and _gspec_root()) and isinstance(station_id, str) and not point_forecast.is_point_id(station_id) \
         and station_id not in GLWU_STATIONS and station_id in _gspec_listed()
+
+
+def gfs_calib_listed(station_id) -> bool:
+    """True where the GFS table can be calibrated: the flag is on and the factors file holds the station."""
+    return bool(GFS_CALIB and _GFS_CALIB_DOC) and station_id in _GFS_CALIB_DOC["stations"]
 
 
 def _gspec_run_ok(r) -> bool:
@@ -4033,7 +4048,7 @@ def _gspec_split_note(spectral_run, site_run) -> str:
     return "Swell split: NOAA's (ours arrives shortly)" if shortly else "Swell split: NOAA's"
 
 
-def _parse_gfs_spectral_uncached(station_id: str, target_tz_name: str | None, run: str):
+def _parse_gfs_spectral_uncached(station_id: str, target_tz_name: str | None, run: str, calib: bool = False):
     rec = _gspec_held_for(station_id)[1] if _gspec_held_for(station_id)[0] == run else None
     if rec is None:
         with _GSPEC_LOCK:                              # the run was let go between the choice and the build
@@ -4063,7 +4078,11 @@ def _parse_gfs_spectral_uncached(station_id: str, target_tz_name: str | None, ru
         local_tz = UTC
     run_dt = datetime.strptime(run, "%Y%m%d%H")
     # the wind of THIS run (the winds product publishes it minutes before the spectral one); {} on failure
-    wind = _with_rrfs_station(station_id, _gfs_wind_kept(station_id, run[:8], run[8:]))   # keep-last: section 108
+    gfs_wind = _gfs_wind_kept(station_id, run[:8], run[8:])                              # keep-last: section 108
+    if calib:                                              # GFS's own wind, as the factors were trained (never RRFS's)
+        dec = gfs_calib.calibrate(_GFS_CALIB_DOC, station_id, dec,
+                                  [_wind_row_cells_2(gfs_wind, run_dt + timedelta(hours=h))[0] for h in range(len(dec))])
+    wind = _with_rrfs_station(station_id, gfs_wind)
     rows = gspec_rows(dec, run_dt, local_tz, wind)
     if not rows:
         return None, None, None, None, effective_tz_name, f"No spectral forecast for {station_id} in run {run}"
@@ -4112,20 +4131,21 @@ def _gspec_prior_note(spectral_run, site_run):
     return f"{site_run[8:]} UTC run spectral analysis {word}"
 
 
-def parse_gfs_spectral(station_id: str, target_tz_name: str | None = None):
+def parse_gfs_spectral(station_id: str, target_tz_name: str | None = None, calib: bool = False):
     """The GFS table with the flag on: (the parse_bull() 6-tuple, split, note). Our split of the newest held spectral
     run S when S >= the site's run R (or the site has no run); while R is newer (the job finishing R, or late) S's table
     with the note "<R> UTC run spectral analysis in progress / delayed" for up to _GSPEC_PRIOR_MAX_H (section 77c);
     else NOAA's split of R through parse_bull's own cache, kept under its own key for _GSPEC_FALLBACK_TTL so the
-    comparison is made again soon, with the note."""
+    comparison is made again soon, with the note. calib: our table calibrated (a station of gfs_calib_listed only);
+    NOAA's split is never calibrated: the factors belong to our split."""
     date_str, run_str = get_latest_run()
     site_run = (date_str + run_str) if date_str and run_str else None
     spectral_run, _ = _gspec_held_for(station_id)
     tz = target_tz_name or ""
     prior = _gspec_prior_note(spectral_run, site_run) if spectral_run is not None and site_run is not None else None
     if spectral_run is not None and (site_run is None or spectral_run >= site_run or prior):
-        key = (station_id, tz, "GFSS", spectral_run, site_run or "") + _rrfs_key()
-        data = _forecast_singleflight(key, lambda: _parse_gfs_spectral_uncached(station_id, target_tz_name, spectral_run))
+        key = (station_id, tz, "GFSC" if calib else "GFSS", spectral_run, site_run or "") + _rrfs_key()
+        data = _forecast_singleflight(key, lambda: _parse_gfs_spectral_uncached(station_id, target_tz_name, spectral_run, calib))
         if data and not data[-1]:
             with _GSPEC_LOCK:
                 _GSPEC["spectral"] += 1
@@ -5479,7 +5499,7 @@ def _sky_for(rows, lat, lon, tz_name):
 
 
 def compute_forecast_payload(station: str, tz: str | None, unit: str, model: str = "GFS", *,
-                             compact: bool = False, om: bytes | None = None) -> dict:
+                             compact: bool = False, om: bytes | None = None, calib: bool = False) -> dict:
     """Shared, cached forecast computation for both the homepage and /api/forecast.
 
     The parser underneath (parse_bull for GFS, parse_swan for the PacIOOS SWAN
@@ -5504,6 +5524,8 @@ def compute_forecast_payload(station: str, tz: str | None, unit: str, model: str
         "gfsb_available": gfsb_ok,                             # the "GFS (Bulletin)" choice (plan section 77)
         "summary_html": None,                                  # the window's Summary view (plan section 35)
     }
+    if GFS_CALIB:                                              # the Calibration checkbox: drawn only when available
+        out["calib_available"] = out["calib_on"] = False
     if not station:
         return out
     if not _STATION_RE.fullmatch(station):
@@ -5545,8 +5567,18 @@ def compute_forecast_payload(station: str, tz: str | None, unit: str, model: str
             """The GFS table: our spectral split where it is the default (section 77; the answer says which split it
             carries), else NOAA's bulletin."""
             if gfsb_ok:
-                data, split, note = parse_gfs_spectral(station, tz or None)
+                listed, done = gfs_calib_listed(station), None
+                if listed and calib:
+                    try:
+                        done = parse_gfs_spectral(station, tz or None, calib=True)
+                    except Exception as exc:                   # noqa: BLE001 - the raw table stands, with no checkbox
+                        listed = False
+                        logger.warning("GFS calibration: %s not calibrated: %r", station, exc)
+                data, split, note = done or parse_gfs_spectral(station, tz or None)
                 out["split"] = split
+                if GFS_CALIB:                                  # our split only: the factors belong to it
+                    out["calib_available"] = listed and split == "spectral" and data[3] is not None
+                    out["calib_on"] = out["calib_available"] and calib
                 if note:
                     out["split_note"] = note
                 else:
@@ -5707,7 +5739,8 @@ def api_forecast():
     model = request.args.get("model", "")
     compact = request.args.get("compact") == "1"              # the forecast window's table (plan section 25)
     try:
-        return jsonify(compute_forecast_payload(station, tz or None, unit, model, compact=compact))
+        return jsonify(compute_forecast_payload(station, tz or None, unit, model, compact=compact,
+                                                calib=request.args.get("calib") == "1"))
     except Exception as exc:  # always return JSON the client can render
         logger.warning("forecast payload failed for %s: %r", station, exc)
         nwps_ok = nwps_offered(station)                        # judged once (G41 re-check F-3)
@@ -5870,7 +5903,7 @@ def index():
                               "error": payload["error"], "model": payload["model"],
                               "wind_complete": payload.get("wind_complete", True)})
         for k in ("point", "final", "busy", "reason", "summary_html", "nwps_age_hours", "swan_age_hours",
-                  "split", "split_note", "kind", "weather_models", "weather", "om_url"):                   # a point's
+                  "split", "split_note", "calib_available", "kind", "weather_models", "weather", "om_url"):                   # a point's
                                             # own keys (a refusal is final: no Retry), the Summary view, the run's age
             if payload.get(k) is not None:
                 initial_state[k] = payload[k]
@@ -7918,7 +7951,8 @@ def healthz():
         "rss_kb": _rss_kb(),
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "gfs": {"bulletins": _bull_health(), "winds": _gfs_winds_health(), "run": _run_health(),
-                "spectral": _gspec_health()},     # sections 53 and 77: reported only
+                "spectral": _gspec_health(),      # sections 53 and 77: reported only
+                "calib": sorted(_GFS_CALIB_DOC["stations"]) if GFS_CALIB and _GFS_CALIB_DOC else []},
         "wind": _wind_health(now),                # the wind feeds (section 39): reported, never part of `ok`
         "tls": _tls_health(),                     # section 57: the trust list in use; reported only
         "nwps": _nwps_health(),                   # section 59: the NWPS tables' pointer; reported only

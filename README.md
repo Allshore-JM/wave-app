@@ -113,7 +113,7 @@ dropped, a 10-minute client cache of 16 forecasts; a failed build is never cache
 screen; model / view when not the default), so links and bookmarks keep working and the page never reloads (the map, the
 overlay and the live panel stay as they are; every landed forecast is announced as `allshore:forecast`, which the overlay
 uses to follow the table's zone and run). A marker pick goes back to Buoy Local, a favourites pick keeps the zone, as before. State
-precedence on load: the URL, then the viewer's saved settings (`localStorage 'allshore.settings.v1'` {tz, unit}), then the
+precedence on load: the URL, then the viewer's saved settings (`localStorage 'allshore.settings.v1'` {tz, unit, calib}), then the
 server's defaults; the window's geometry and mode live in `sessionStorage 'allshore.forecastWin.v1'`; the charts' range in
 `sessionStorage 'chartRange'` as before; the table's Detailed | Summary mode in `sessionStorage 'allshore.tableMode.v1'`
 (plan section 35: the tab's own preference, never in the address). The table is the compact form (short dates with the
@@ -2055,6 +2055,21 @@ the bulletins come from the run's bulletin archive:
   the Wind column; `NOMADS_DISABLED=1` never asks NOMADS (the archive and the winds table only).
   `GFS_SPECTRAL=1` makes the site's own swell split of the station spectra the GFS table (plan section 77; unset = the
   bulletin's split as before).
+
+### The Calibration checkbox
+
+`GFS_CALIB=1` (unset = off) offers a "Calibration" checkbox after "Time Zone: ..." on the GFS table's line, only at the
+stations in `gfs_calib.json` and only while the site's own spectral split is the table on screen. Checked, the server
+(`/api/forecast?...&calib=1`, `gfs_calib.py`) multiplies each swell's height by a factor read from its period, direction
+and lead hour, and the total, graphs and summary follow. Periods, directions and wind stay GFS's. Off by default; the
+choice is kept in the browser (`allshore.settings.v1`), never in the address. The correction fades out between hours 120
+and 240; a swell's factor stays within 0.5-1.6 and a wind sea's within 0.8-1.3; an hour with GFS wind of 24 m/s or more
+is left as it is. A missing or damaged file means no checkbox. `/healthz` -> `gfs.calib` lists the stations.
+
+Training (by hand, each May and after any GFS-Wave upgrade; about 7 minutes a station):
+`python tools/calib/collect.py --out DIR`, then `python tools/calib/fit.py --data DIR --write gfs_calib.json`. Only
+stations that pass the held-out gate are written. When NOAA upgrades GFS-Wave, unset `GFS_CALIB` until the factors have
+been checked against the new model: nothing detects an upgrade that keeps the station files' layout.
 
 ## Forecast points
 

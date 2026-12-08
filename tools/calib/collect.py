@@ -7,7 +7,7 @@ with the SITE'S OWN splitter (partition2d.partition_v2), kept and rounded as the
 also its energy, and its energy's north and east components, in BANDS (so a swell is compared with the buoy in the
 buoy's own frequency bands, and a swell from the wrong side is told from a right one).
 Buoy side: CDIP spectra (archive + realtime), the mean of the records within 90 min of the hour, in the same bands.
-One .npz per station in DIR. Read-only towards every service; run by hand, never by a job.
+One .npz per station in DIR. Read-only towards every service; run by hand or each quarter by .github/workflows/gfs-calib.yml.
 """
 import argparse
 import math
@@ -24,6 +24,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "model_frames"))
 import partition2d as P2  # noqa: E402
 import ww3spec  # noqa: E402
+sys.path.insert(0, HERE)
+import watch  # noqa: E402
+from fit import GFS  # noqa: E402
 
 AWS = "https://noaa-gfs-bdp-pds.s3.amazonaws.com"
 CDIP = "https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip"
@@ -169,8 +172,13 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--stations", default=",".join(STATIONS))
     ap.add_argument("--workers", type=int, default=10)
-    ap.add_argument("--last", default=time.strftime("%Y%m%d", time.gmtime()))
+    ap.add_argument("--last", help="the last run's day, YYYYMMDD (blank = today)")
     a = ap.parse_args()
+    if not a.last:
+        now = watch.read_version()                       # unreadable: go on, refresh_guard.py asks again before publishing
+        if now and f"v{now[0]}" != GFS:
+            sys.exit(f"NOAA runs GFS v{now[0]}.{now[1]} now: give --last, the last day of {GFS} (never train on two models)")
+        a.last = time.strftime("%Y%m%d", time.gmtime())
     with ProcessPoolExecutor(a.workers) as ex:
         for sid in a.stations.split(","):
             t0 = time.time()

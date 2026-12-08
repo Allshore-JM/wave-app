@@ -32,7 +32,8 @@ WIND_FADE, WIND_MAX = 20.0, 24.0                         # m/s: the correction f
 #                                                          hours reach 20.2: stronger wind is unknown ground)
 RIDGE, MOMENT = 0.1, 0.5
 EPOCH = datetime(1970, 1, 1)
-EVENT = ((datetime(2026, 12, 7, 18) - EPOCH).total_seconds() / 3600, 1e9)
+EVENT = tuple((t - EPOCH).total_seconds() / 3600 for t in (datetime(2026, 12, 7, 18), datetime(2026, 12, 10)))   # shown apart
+GFS = "v16"                                              # the version every training run comes from (collect.py FIRST)
 GATE_ALL = 0.80                                          # the held-out error must fall to this share or less
 
 
@@ -176,9 +177,10 @@ def main():
             if judge(n[:-4], D):
                 good[n[:-4]] = D
     if a.write:
-        doc = {"format": "gfs-calib-v1", "periods": TP.tolist(), "directions": DIRS, "lead_hours": list(LEAD_H), "fade_end": FADE_END,
+        doc = {"format": "gfs-calib-v1", "gfs": GFS, "trained": {}, "periods": TP.tolist(), "directions": DIRS, "lead_hours": list(LEAD_H), "fade_end": FADE_END,
                "limits": {"swell": [LOW, HIGH], "wind_sea": [WS_LOW, WS_HIGH], "wind": [WIND_FADE, WIND_MAX]}, "stations": {}}
         for sid, D in good.items():
+            doc["trained"][sid] = {"hours": len(D.hour), "last": f"{EPOCH + timedelta(hours=float(D.hour.max())):%Y%m%d%H}"}
             doc["stations"][sid] = [np.round(np.sqrt(g), 3).tolist() for g, _ in fit_leads(D, np.ones(len(D.day), bool))]
         with open(a.write, "w", encoding="utf-8", newline="\n") as f:
             json.dump(doc, f, separators=(",", ":"))

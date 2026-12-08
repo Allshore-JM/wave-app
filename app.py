@@ -3688,6 +3688,10 @@ try:
 except Exception as _exc:                    # noqa: BLE001 - the raw table stands without it
     _GFS_CALIB_DOC = None
     logging.getLogger(__name__).warning("GFS calibration: gfs_calib.json not used: %r", _exc)
+# The factors belong to one major GFS version (the file's "gfs"). NOAA's version folder is read once a day in the
+# background; a new major version takes the checkbox away by itself. Unreadable: the last answer stands.
+_GFS_VERSION = {"now": None, "asked": 0.0, "read": 0.0, "error": None, "thread": None}
+_GFS_VERSION_S, _GFS_VERSION_RETRY_S = 86400, 900
 GFSSPEC_PREFIX = "gfswave/spectral/v1"
 GFSSPEC_FORMAT = "gfsspec-v1"
 _GSPEC_STEPS = 385
@@ -3750,8 +3754,50 @@ def gfsb_offered(station_id) -> bool:
 
 
 def gfs_calib_listed(station_id) -> bool:
-    """True where the GFS table can be calibrated: the flag is on and the factors file holds the station."""
-    return bool(GFS_CALIB and _GFS_CALIB_DOC) and station_id in _GFS_CALIB_DOC["stations"]
+    """True where the GFS table can be calibrated: the flag is on, the factors file holds the station, and NOAA still runs
+    the GFS version the factors were learned from."""
+    return station_id in _gfs_calib_stations()
+
+
+def _gfs_calib_stations():
+    now = _GFS_VERSION["now"]
+    if not (GFS_CALIB and _GFS_CALIB_DOC) or (now and f"v{now[0]}" != _GFS_CALIB_DOC["gfs"]):
+        return []
+    return sorted(_GFS_CALIB_DOC["stations"])
+
+
+def _gfs_version_refresh():
+    """One read of NOAA's version folder (the background thread's work; tests call it)."""
+    try:
+        page = _capped_get(gfs_calib.VERSION_URL, 200_000, None, _FAR_FETCH_TIMEOUT, _FAR_FETCH_MAX_S)
+        now = gfs_calib.newest_version(page.decode("utf-8", "replace"))
+        if not now:
+            raise ValueError("no version folder in NOAA's listing")
+        if now != _GFS_VERSION["now"]:
+            logger.info("GFS version v%d.%d (calibration factors: %s)", *now, (_GFS_CALIB_DOC or {}).get("gfs"))
+        _GFS_VERSION.update(now=now, read=time.time(), error=None)
+    except Exception as exc:                 # noqa: BLE001 - the last answer stands; /healthz says why
+        _GFS_VERSION["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        logger.warning("GFS version: read failed: %r", exc)
+
+
+def _gfs_version_tick() -> bool:
+    """One pass of the live scheduler: the version read in its own daemon thread when due. True when one was started."""
+    v, now = _GFS_VERSION, time.time()
+    wait = _GFS_VERSION_RETRY_S if v["error"] or not v["now"] else _GFS_VERSION_S
+    if not (GFS_CALIB and _GFS_CALIB_DOC) or NOMADS_DISABLED or now - v["asked"] < wait or (v["thread"] and v["thread"].is_alive()):
+        return False
+    v["asked"] = now
+    v["thread"] = threading.Thread(target=_gfs_version_refresh, name="gfs-version", daemon=True)
+    v["thread"].start()
+    return True
+
+
+def _gfs_version_health():
+    v, doc = _GFS_VERSION, _GFS_CALIB_DOC or {}
+    return {"factors": doc.get("gfs"), "trained_to": {s: t["last"] for s, t in doc.get("trained", {}).items()},
+            "now": "v%d.%d" % v["now"] if v["now"] else None,
+            "age_s": round(time.time() - v["read"]) if v["read"] else None, "error": v["error"]}
 
 
 def _gspec_run_ok(r) -> bool:
@@ -7606,6 +7652,10 @@ def _live_tick(providers=None):
     except Exception as exc:
         logger.warning("GFS spectral: scheduler pass failed: %s", exc)
     try:
+        _gfs_version_tick()                       # the GFS version behind the calibration factors, once a day
+    except Exception as exc:
+        logger.warning("GFS version: scheduler pass failed: %s", exc)
+    try:
         _alerts_tick()                            # the NWS coastal hazards read in the background (plan section 90)
     except Exception as exc:
         logger.warning("coastal alerts: scheduler pass failed: %s", exc)
@@ -7853,7 +7903,7 @@ def healthz():
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "gfs": {"bulletins": _bull_health(), "winds": _gfs_winds_health(), "run": _run_health(),
                 "spectral": _gspec_health(),      # sections 53 and 77: reported only
-                "calib": sorted(_GFS_CALIB_DOC["stations"]) if GFS_CALIB and _GFS_CALIB_DOC else []},
+                "calib": _gfs_calib_stations(), "version": _gfs_version_health()},
         "wind": _wind_health(now),                # the wind feeds (section 39): reported, never part of `ok`
         "tls": _tls_health(),                     # section 57: the trust list in use; reported only
         "nwps": _nwps_health(),                   # section 59: the NWPS tables' pointer; reported only

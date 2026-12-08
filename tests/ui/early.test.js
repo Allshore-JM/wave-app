@@ -69,6 +69,9 @@ const CASES = [
   // land points' weather tabs (section 91): points only, only with land weather on
   ['?station=pt_21450N_158000W&model=ECMWF', undefined], ['?station=pt_21450N_158000W&model=nws', { unit: 'Metric' }],
   ['?station=pt_21450N_158000W&model=%20aifs%20&tz=UTC', undefined], ['?station=pt_21450N_158000W&model=ICON', undefined],
+  // the Calibration checkbox: only a saved true is sent
+  ['?station=51201', { calib: true }], ['', { tz: 'UTC', unit: 'Metric', calib: true }], ['?station=51101&model=SWAN&tz=', { calib: true }],
+  ['?station=51201', { calib: false }], ['?station=51201', { calib: 'yes' }], ['?station=51201&calib=1', undefined],
   ['?station=51201&model=ECMWF', undefined], ['?station=46001&model=icon', undefined], ['?station=pt_21450N_158000W&model=HRRR', undefined],
 ];
 

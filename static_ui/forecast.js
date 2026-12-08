@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  var SETTINGS_KEY = 'allshore.settings.v1';   // localStorage {tz, unit}
+  var SETTINGS_KEY = 'allshore.settings.v1';   // localStorage {tz, unit, calib}
   var DEFAULT_KEY = 'allshore.defaultStation.v1';
   // The one rule for a default station's id (the <head>, this module, the map's first view and the picker: G32 A-P3-2):
   // trimmed, 1-32 letters, digits, '_' or '-' (a NOAA id or a forecast point's pt_ id).
@@ -74,17 +74,22 @@
     var p = new URLSearchParams(search || ''), st = stored || {}, sv = server || {};
     var unit = p.has('unit') ? p.get('unit') : (typeof st.unit === 'string' ? st.unit : sv.unit);
     var ds = dflt && typeof dflt === 'object' && typeof dflt.id === 'string' && DEFAULT_ID.test(dflt.id.trim()) ? dflt.id.trim() : '';
-    return {
+    var s = {
       station: (p.get('station') || '').trim() || ds || sv.station || '51201',   // a link with white space after the id (G22 A-17)
       tz: p.has('tz') ? p.get('tz') : (typeof st.tz === 'string' ? st.tz : (sv.tz || '')),
       unit: isUnit(unit) ? unit : 'US',
       model: modelOf(p.get('model') || sv.model || 'GFS'),
       view: (p.get('view') || sv.view) === 'Graph' ? 'Graph' : 'Table'
     };
+    if (st.calib === true) s.calib = true;                          // the Calibration checkbox: the viewer's own choice, never in the address
+    return s;
   }
   // The /api/forecast query for a state (view is client-only; the window takes the compact table).
+  // calib=1 while the Calibration checkbox is on; the server calibrates only the GFS table of a station with factors.
   function queryFor(s) {
-    return new URLSearchParams({ station: s.station, tz: s.tz || '', unit: s.unit, model: s.model, compact: '1' }).toString();
+    var q = { station: s.station, tz: s.tz || '', unit: s.unit, model: s.model, compact: '1' };
+    if (s.calib) q.calib = '1';
+    return new URLSearchParams(q).toString();
   }
   // The address bar for a state: the station always; tz and unit whenever they differ from what a reload
   // would assume (the viewer's saved settings, else Buoy Local / US: resolveInitialState's rule, so the
@@ -98,8 +103,8 @@
     if (s.view !== 'Table') p.set('view', s.view);
     return '?' + p.toString();
   }
-  // The client cache key: one forecast per station, time zone, unit and model.
-  function keyOf(s) { return [s.station, s.tz || '', s.unit, s.model].join('|'); }
+  // The client cache key: one forecast per station, time zone, unit, model and calibration choice.
+  function keyOf(s) { return [s.station, s.tz || '', s.unit, s.model].concat(s.calib ? ['calib'] : []).join('|'); }
   // A window geometry kept inside a viewport of vw x vh below a top edge: the size shrinks to fit (never
   // below min), the position is pulled back so the whole window (and so its header) stays on screen.
   // (The table no longer caps the width, plan section 35: a wider window spreads the table's columns.)
@@ -1282,8 +1287,25 @@
           || (WEATHER_MODELS.indexOf(m) >= 0 && !(wx && wx.indexOf(m) >= 0));
       });
     }
-    function setMeta(h, tail, wx, windSrc) {
+    // The Calibration checkbox (owner, 2026-12-08), after "Time Zone: ..." on the meta line: drawn only where the answer
+    // says the table on screen can be calibrated (the server's gfs_calib.json is the one list). One element for the
+    // page's life: the meta line is rebuilt on every answer, and the keyboard focus stays on the box.
+    var calibBox = null, calibShown = false;
+    function calibLabel(on) {
+      if (!calibBox) {
+        var l = doc.createElement('label'), c = doc.createElement('input');
+        l.className = 'fw-calib'; l.title = 'Adjusts GFS swell heights using past buoy readings';
+        c.type = 'checkbox'; c.id = 'fwCalib';
+        c.addEventListener('change', function () { state.calib = !!c.checked; saveSettings({ calib: state.calib }); loader.load({}); });
+        l.appendChild(c); l.appendChild(doc.createTextNode(' Calibration'));
+        calibBox = { label: l, input: c };
+      }
+      calibBox.input.checked = on;
+      return calibBox.label;
+    }
+    function setMeta(h, tail, wx, windSrc, calib) {
       var m = els.meta; if (!m) return;
+      var focused = !!calibBox && doc.activeElement === calibBox.input;
       clearNode(m);
       if (!h) return;
       var pairs = [['Cycle : ', String(h.cycle == null ? '' : h.cycle) + (tail || '')], ['Location : ', h.location], ['Time Zone: ', zoneLabel(h.tz)]];
@@ -1293,6 +1315,10 @@
         var b = doc.createElement('strong'); b.textContent = pair[0]; m.appendChild(b);
         m.appendChild(doc.createTextNode(String(pair[1] == null ? '' : pair[1])));
       });
+      if (calib) {
+        m.appendChild(doc.createTextNode('  |  ')); m.appendChild(calibLabel(calib.on));
+        if (focused) calibBox.input.focus({ preventScroll: true });
+      }
       // the weather's source and licence (plan section 91): the server's own fixed credit line with its links
       if (wx && typeof wx.credit === 'string' && wx.credit) { var c = doc.createElement('div'); c.className = 'wx-credit'; c.innerHTML = wx.credit; m.appendChild(c); }
       // where the table's wind comes from (plan section 99: RRFS, then GFS), on its own line; text, never markup
@@ -1361,12 +1387,15 @@
               if (noteFor !== null && noteFor !== st.station) note(null);
               if (!landed) { landed = true; notePending.splice(0).forEach(function (m) { note(m, null); }); }   // the notes that waited for a forecast
               if (els.title) els.title.title = label; if (els.cycle) els.cycle.title = els.old ? cyc + ageNote : cyc;
-              setMeta(d.graph_header, oldNote + splitNote, d.kind === 'weather' ? d.weather : null, d.kind === 'weather' ? null : d.wind_source);                       // the split note whole on the meta line too (§77c: the bar can cut it on phones)
+              setMeta(d.graph_header, oldNote + splitNote, d.kind === 'weather' ? d.weather : null, d.kind === 'weather' ? null : d.wind_source,
+                d.calib_available === true ? { on: d.calib_on === true } : null);   // the split note whole on the meta line too (§77c: the bar can cut it on phones)
               var landing = st.station + '|' + (d.model || st.model);         // once per station (or point) and model, not on a unit / zone change:
               // a model switch at the same station keeps the table's time position (the first row showing under the frozen
               // header stays the first row, by its time): read before the new table replaces the old one
               // the quiet switch to a new run (section 77d) keeps the hour in view the same way
-              var keep = d.table_html && (quiet || landing !== revealedFor) && revealedFor !== null && revealedFor.split('|')[0] === st.station ? tablePlace() : null;
+              // and so does the Calibration checkbox (its table can be another run's, from the page's cache)
+              var flip = (d.calib_on === true) !== calibShown; calibShown = d.calib_on === true;
+              var keep = d.table_html && (quiet || flip || landing !== revealedFor) && revealedFor !== null && revealedFor.split('|')[0] === st.station ? tablePlace() : null;
               if (d.table_html) els.table.innerHTML = d.table_html;           // the server's own table (build_html_table)
               else { clearNode(els.table); if (!d.error) { var p = doc.createElement('div'); p.className = 'text-muted'; p.textContent = 'No forecast available.'; els.table.appendChild(p); } }   // an error is said once, in its box (G22 K-5)
               if (els.summary) { if (d.summary_html) els.summary.innerHTML = d.summary_html; else clearNode(els.summary); }   // the day-by-day Summary (plan section 35)
@@ -1381,7 +1410,7 @@
               else if (d.table_html && landing !== revealedFor) {               // another model's table starts at another hour (G41 B-1)
                 revealedFor = landing; revealPending = true; panelScroll = {}; heldPlace = null; placeDue = null;
                 if (panelKey() === 'summary') { els.body.scrollTop = 0; els.body.scrollLeft = 0; }   // another station's summary from its first day
-              } else if (quiet && d.table_html && !detailedShown()) {            // the new run while the detailed table is out of view (77d review P3-1)
+              } else if ((quiet || flip) && d.table_html && !detailedShown()) {   // the new run (or the Calibration checkbox) while the detailed table is out of view (77d review P3-1)
                 delete panelScroll.detailed;
                 if (heldPlace) placeDue = heldPlace; else revealPending = true;
               }
@@ -1524,7 +1553,9 @@
     if (els.viewBar) els.viewBar.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('[data-view]') : null; if (b) setView(b.getAttribute('data-view')); });
     if (els.modelBar) els.modelBar.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('[data-model]') : null; if (b) loader.load({ model: modelOf(b.getAttribute('data-model')) }); });
     if (els.modeBar) els.modeBar.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('[data-mode]') : null; if (b) setTableMode(b.getAttribute('data-mode')); });
-    function saveSettings() { writeJson(local, SETTINGS_KEY, { tz: state.tz, unit: state.unit }); }
+    // only what was changed is written over the saved settings: the Calibration checkbox never saves a zone that came
+    // with a link or a map pick, and a zone change in one tab never undoes the checkbox set in another
+    function saveSettings(change) { writeJson(local, SETTINGS_KEY, Object.assign(readJson(local, SETTINGS_KEY), change || { tz: state.tz, unit: state.unit })); }
     // the settings are saved BEFORE the load, so the address bar names nothing a reload would not assume anyway
     if (els.tz) els.tz.addEventListener('change', function () { state.tz = els.tz.value || ''; saveSettings(); loader.load({}); });
     if (els.unit) els.unit.addEventListener('change', function () { state.unit = isUnit(els.unit.value) ? els.unit.value : 'US'; saveSettings(); loader.load({}); });
@@ -1571,10 +1602,11 @@
     syncSelects();
     setTableMode(tableMode);                                                     // the buttons show the tab's preference before the first forecast
     setView(state.view);
-    if (initial.inline && !initial.om_url) {          // a land point's inline answer has no table (section 91c): load it
+    // (a page rendered by the server is never calibrated: with the checkbox on, the calibrated table is asked for)
+    if (initial.inline && !initial.om_url && !(state.calib && initial.calib_available)) {          // a land point's inline answer has no table (section 91c): load it
       loader.seed({ table_html: initial.error ? null : (els.table.innerHTML.trim() || null), graph_data: initial.graph_data || null, graph_header: initial.graph_header || null,
         error: initial.error || null, model: initial.model, swan_available: initial.swan_available, nwps_available: initial.nwps_available, nwps_age_hours: initial.nwps_age_hours, swan_age_hours: initial.swan_age_hours, wind_complete: initial.wind_complete,
-        gfsb_available: initial.gfsb_available, split: initial.split, split_note: initial.split_note,   // the bar and the note follow the server's inline answer (G48 B P2-1 / P2-2)
+        gfsb_available: initial.gfsb_available, split: initial.split, split_note: initial.split_note, calib_available: initial.calib_available,   // the bar and the note follow the server's inline answer (G48 B P2-1 / P2-2)
         point: initial.point || null, final: !!initial.final, reason: initial.reason || null, summary_html: initial.summary_html || null });
     } else if (deferred) {
       Promise.resolve(earlyStation).then(function (sid) { return typeof sid === 'string' && sid.trim() ? sid.trim() : '51201'; }, function () { return '51201'; })   // (G32 A-P3-4)

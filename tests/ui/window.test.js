@@ -273,7 +273,7 @@ function boot(opts) {
   const app = F.init({ window: win, setTimer: timers.set, clearTimer: timers.clear, initial: Object.assign({ station: '51201', tz: '', unit: 'US', model: 'GFS', view: 'Table', swan_available: true, swan_stations: ['51201', '51202'] }, (opts && opts.initial) || {}),
     stationLabel: (sid) => { const o = page.sel.options.find((x) => x.value === sid); return o ? o.textContent : sid; },
     loadChartJs: () => Promise.resolve(), fetch: fs_.fetch, closeLivePanel: () => { closes.push(1); page.live.style.display = 'none'; }, liveOpen: () => page.live.style.display === 'block',
-    early: opts && opts.early, wait: (opts && opts.wait) || (() => Promise.resolve()) });
+    settings: opts && opts.settings, early: opts && opts.early, wait: (opts && opts.wait) || (() => Promise.resolve()) });
   return { win, page, F, fs_, Chart, app, closes, doc: win.document, timers };
 }
 
@@ -1988,4 +1988,59 @@ test('weather (section 91): shortCycle passes a weather cycle through for any ta
   assert.equal(I.shortCycle('ECMWF', { cycle: 'Weather · ECMWF IFS run 2026-11-09 00 UTC' }), 'Weather · ECMWF IFS run 2026-11-09 00 UTC');
   assert.equal(I.shortCycle('NWS', { cycle: 'Weather · NWS grid forecast updated 2026-11-09 16 UTC' }), 'Weather · NWS grid forecast updated 2026-11-09 16 UTC');
   assert.equal(I.shortCycle('GFS', { cycle: '20261109 06 UTC' }), 'GFS · run 20261109 06 UTC');
+});
+
+// ---- the Calibration checkbox (owner, 2026-12-08) ----
+const CAL = (on, over) => payload(Object.assign({ split: 'spectral', calib_available: true, calib_on: on }, over || {}));
+const calBox = (b) => { const l = b.doc.getElementById('forecastMeta').children.find((c) => c.className === 'fw-calib'); return l ? l.children.find((c) => c.type === 'checkbox') : null; };
+const SAVED = (b) => b.win.localStorage.read('allshore.settings.v1');
+
+test('Calibration: off on a first visit, after "Time Zone"; checking it asks for the calibrated table and is saved; unchecking brings the raw one back from the cache; the focus stays', async () => {
+  const b = boot({});
+  await settle(); assert.equal(b.fs_.param(b.fs_.last(), 'calib'), null);
+  b.fs_.last().release(CAL(false)); await settle();
+  const c = calBox(b); assert.ok(c); assert.equal(c.checked, false);
+  const kids = b.doc.getElementById('forecastMeta').children; assert.equal(kids[kids.length - 1].className, 'fw-calib');
+  c.focus(); c.checked = true; c.dispatch('change'); await settle();
+  assert.equal(b.fs_.param(b.fs_.last(), 'calib'), '1'); assert.deepEqual(SAVED(b), { calib: true });
+  assert.equal(b.win.history.urls[b.win.history.urls.length - 1], '?station=51201', 'never in the address');
+  b.doc.activeElement = c; b.fs_.last().release(CAL(true)); await settle();
+  assert.equal(calBox(b), c); assert.equal(c.checked, true); assert.equal(b.doc.activeElement, c);
+  const n = b.fs_.calls.length;
+  c.checked = false; c.dispatch('change'); await settle();
+  assert.equal(b.fs_.calls.length, n, 'the raw table is in the page cache'); assert.equal(c.checked, false); assert.deepEqual(SAVED(b), { calib: false });
+});
+
+test('Calibration: a saved choice opens calibrated, survives other stations, models and settings, and draws no box where the answer offers none', async () => {
+  const b = boot({ local: { 'allshore.settings.v1': { tz: 'UTC', unit: 'US', calib: true } } });
+  await settle(); assert.equal(b.fs_.param(b.fs_.last(), 'calib'), '1');
+  b.fs_.last().release(CAL(true)); await settle(); assert.equal(calBox(b).checked, true);
+  b.doc.fire('allshore:station', { detail: { sid: '46001', source: 'map' } }); await settle();
+  b.fs_.last().release(payload({ station: '46001', swan_available: false, calib_available: false, calib_on: false })); await settle();
+  assert.equal(calBox(b), null, 'no factors: no box');
+  b.doc.fire('allshore:station', { detail: { sid: '51201', source: 'picker' } }); await settle();
+  b.fs_.last().release(CAL(true)); await settle(); assert.equal(calBox(b).checked, true, 'back at a station with factors');
+  b.doc.getElementById('modelBar').querySelectorAll('[data-model]')[1].dispatch('click'); await settle();
+  b.fs_.last().release(payload({ model: 'SWAN', calib_available: false, calib_on: false })); await settle(); assert.equal(calBox(b), null, 'not for SWAN');
+  b.page.unit.value = 'Metric'; b.page.unit.dispatch('change'); await settle();
+  assert.deepEqual(SAVED(b), { tz: '', unit: 'Metric', calib: true }, 'a units change keeps the checkbox');
+});
+
+test('Calibration: the checkbox saves itself alone (a zone from a link is not saved with it); it works with storage blocked; an old answer without the keys draws no box', async () => {
+  const b = boot({ search: '?station=51201&tz=UTC', local: { 'allshore.settings.v1': { tz: 'Pacific/Honolulu', unit: 'US' } } });
+  await settle(); b.fs_.last().release(CAL(false)); await settle();
+  const c = calBox(b); c.checked = true; c.dispatch('change'); await settle();
+  assert.deepEqual(SAVED(b), { tz: 'Pacific/Honolulu', unit: 'US', calib: true });
+  const s = boot({ settings: { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } } });
+  await settle(); s.fs_.last().release(CAL(false)); await settle();
+  const d = calBox(s); d.checked = true; d.dispatch('change'); await settle();
+  assert.equal(s.fs_.param(s.fs_.last(), 'calib'), '1'); s.fs_.last().release(payload()); await settle();
+  assert.equal(calBox(s), null);
+});
+
+test('Calibration: a page the server rendered (never calibrated) asks for the calibrated table when the choice is on', async () => {
+  const initial = { station: '51201', inline: true, model: 'GFS', calib_available: true, graph_header: payload().graph_header, graph_data: payload().graph_data };
+  const on = boot({ initial, local: { 'allshore.settings.v1': { calib: true } } }); await settle();
+  assert.equal(on.fs_.calls.length, 1); assert.equal(on.fs_.param(on.fs_.last(), 'calib'), '1');
+  const off = boot({ initial }); await settle(); assert.equal(off.fs_.calls.length, 0); assert.equal(calBox(off).checked, false);
 });

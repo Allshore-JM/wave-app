@@ -7,6 +7,10 @@ from app.py so the test service starts whether its Render start command
 targets ``app:app`` (via start.sh) or ``wsgi:app``.
 """
 
+import os
+
+os.environ.setdefault("GFS_CALIB", "1")     # the Calibration checkbox, on for the test site (owner, 2026-12-08)
+
 from app import app  # noqa: F401  re-exported as the WSGI callable
 
 

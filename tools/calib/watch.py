@@ -74,7 +74,7 @@ def decide(state, version, notices, factors):
             title = f"NOAA's GFS is now {name} (was v%d.%d)" % tuple(old)
             if f"v{version[0]}" != factors:
                 issues.append((title, f"The Calibration factors were learned from GFS {factors}, so the site hides the Calibration checkbox "
-                                      "by itself (within a day). Raw GFS is not affected by this. The factors need training on the new "
+                                      "by itself (within a day). If it is still there tomorrow, remove GFS_CALIB in Render. The factors need training on the new "
                                       "version, and the site's other GFS readers need a check."))
             else:
                 retrain = list(version) > list(old)
@@ -86,7 +86,7 @@ def decide(state, version, notices, factors):
             issues.append((f"NWS notice about the GFS: {title}"[:200], f"{title}\n\n{url}\n\nCheck whether it changes the wave "
                            "model, its files or its folders."))
     for what, got, url in (("version", version, gfs_calib.VERSION_URL), ("notices", notices, NOTICES_URL)):
-        out["unread"][what] = 0 if got else state["unread"].get(what, 0) + 1
+        out["unread"][what] = 0 if got is not None else state["unread"].get(what, 0) + 1
         if out["unread"][what] == UNREAD_WEEKS:
             issues.append((f"GFS upgrade watch: a NOAA page could not be read {UNREAD_WEEKS} weeks running",
                            f"{url}\n\nIt is down or its layout changed. Until this is fixed the watch may miss an upgrade."))
@@ -139,7 +139,7 @@ def main():
         return
     gh = GitHub()
     held = gh.state_issue()
-    if held is None and not (version and notices):
+    if held is None and (version is None or notices is None):
         sys.exit("first run: both pages are needed to start from")
     state, issues, retrain = decide(read_state(held["body"]) if held else None, version, notices, factors)
     for title, body in issues:                  # before the state: a failure repeats an alert, it never loses one

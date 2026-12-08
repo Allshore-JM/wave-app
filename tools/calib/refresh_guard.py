@@ -6,7 +6,9 @@ asking when ALL of these hold; otherwise they wait on a branch and an issue asks
   - the same stations (fit.py writes only those that pass its held-out gate), and nothing but their factors changed;
   - no factor moved by more than MOVE;
   - over the last 12 months the new factors do no worse than the current ones (to TIE);
-  - on the hours since the last training, which the current factors never saw, they still beat raw GFS;
+  - on the hours since the last training, which the current factors never saw, they still beat raw GFS. A buoy off the
+    air has none and is let through, but at least one station must have NEW_HOURS of them: none anywhere means that the
+    collecting failed (a changed file layout, a buoy server down);
   - the training data did not shrink: the hours up to the last training are all still there (to 1 %);
   - NOAA still runs the GFS version the factors are learned from (read again now; unreadable = no).
 That no other file changes is the publishing job's own check.
@@ -44,6 +46,7 @@ def check(old, new, data, version):
         bad.append("the factors file's rules changed, not only its factors")
     if set(old["stations"]) != set(new["stations"]):
         bad.append(f"the stations changed: {', '.join(sorted(old['stations']))} -> {', '.join(sorted(new['stations']))}")
+    judged = 0
     today = max((D.hour.max() for D in data.values()), default=0)
     for sid in sorted(set(old["stations"]) & set(new["stations"])):
         D, a, b, was = data[sid], np.array(old["stations"][sid]), np.array(new["stations"][sid]), old["trained"][sid]
@@ -73,12 +76,15 @@ def check(old, new, data, version):
         else:
             lines.append("  no buoy data in the last 12 months")
         if fresh.sum() >= NEW_HOURS:
+            judged += 1
             r, o = (F.rmse(x[fresh], D.obs_hs[fresh]) for x in (D.hs, ho))
             lines.append(f"  since the last training ({fresh.sum()} hours): raw {r:.3f} m, current factors {o:.3f}")
             if o >= r:
                 bad.append(f"{sid}: since the last training the current factors no longer beat raw GFS")
         else:
             lines.append("  too little new buoy data to judge the current factors")
+    if not judged:
+        bad.append(f"no station has {NEW_HOURS} new hours to judge the factors on")
     return not bad, lines + [f"NO: {b}" for b in bad]
 
 

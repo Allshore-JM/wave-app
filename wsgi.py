@@ -16,7 +16,3 @@ from app import app  # noqa: F401  re-exported as the WSGI callable
 
 if __name__ == "__main__":
     app.run(debug=True)
-
-# TEST SITE ONLY, temporary: NOAA's version page read as if GFS v17 were out (the Calibration checkbox must go away)
-import gfs_calib  # noqa: E402
-gfs_calib.newest_version = lambda page: (17, 0)

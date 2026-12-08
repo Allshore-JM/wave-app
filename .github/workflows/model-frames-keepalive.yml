@@ -31,3 +31,4 @@ jobs:
           gh workflow enable model-radar.yml --repo "$GITHUB_REPOSITORY"
           gh workflow enable model-altgrid.yml --repo "$GITHUB_REPOSITORY"
           gh workflow enable model-rrfs.yml --repo "$GITHUB_REPOSITORY"
+          gh workflow enable gfs-calib.yml --repo "$GITHUB_REPOSITORY"

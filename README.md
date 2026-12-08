@@ -2066,10 +2066,23 @@ choice is kept in the browser (`allshore.settings.v1`), never in the address. Th
 and 240; a swell's factor stays within 0.5-1.6 and a wind sea's within 0.8-1.3; the correction
 also fades out as GFS's wind goes from 20 to 24 m/s. A missing or damaged file means no checkbox. `/healthz` -> `gfs.calib` lists the stations.
 
-Training (by hand, each May and after any GFS-Wave upgrade; about 7 minutes a station):
-`python tools/calib/collect.py --out DIR`, then `python tools/calib/fit.py --data DIR --write gfs_calib.json`. Only
-stations that pass the held-out gate are written. When NOAA upgrades GFS-Wave, unset `GFS_CALIB` until the factors have
-been checked against the new model: nothing detects an upgrade that keeps the station files' layout.
+**When NOAA upgrades the GFS.** The factors belong to one major GFS version (`"gfs": "v16"` in the file). Once a day, in the
+background, the server reads NOAA's version folder (`nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/`: `v16.3/`). A new major
+version (v17, planned for late 2027) takes the checkbox away by itself and raw GFS keeps serving; a minor one changes nothing;
+an unreadable page leaves the last answer standing. `/healthz` -> `gfs.version` shows it.
+
+**Upkeep: `.github/workflows/gfs-calib.yml`.** Every outcome is a GitHub issue assigned to the owner, which GitHub mails.
+- Mondays, `tools/calib/watch.py`: a new GFS version, or a new NWS notice about the GFS, opens an issue; so does a page that
+  could not be read three weeks running. Its memory is the text of one closed issue ("GFS upgrade watch: what it has
+  seen"); deleting that issue makes it start again from what the pages show. A new minor version starts an early retraining.
+- 1 January, April, July, October: `collect.py` downloads the whole history again, `fit.py` fits and judges it, and
+  `refresh_guard.py` (its header lists the rules) decides. Yes: `publish.sh` tags `prod-pre-calib-<date>-<run>`, pushes
+  `gfs_calib.json` alone to `Live-Buoy-Update` and checks the live site (owner, 2026-12-08: this one file may publish
+  without asking). No: the factors wait on a branch `calib-refresh-<date>-<run>`.
+- By hand: Actions -> gfs-calib -> Run workflow. `retrain` without `publish` is a dry run.
+- On a computer: `python tools/calib/collect.py --out DIR` (about 7 minutes a station), then
+  `python tools/calib/fit.py --data DIR --write gfs_calib.json`. Only stations that pass the held-out gate are written.
+- For v17: change `GFS` in `fit.py` and `FIRST` in `collect.py`, and train on v17 runs only.
 
 ## Forecast points
 

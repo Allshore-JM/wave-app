@@ -8,12 +8,22 @@ GFS's. The rule is fit.py's height_factors / apply (tests/test_gfs_calib.py hold
   - a swell's factor is held inside limits.swell, a wind sea's inside limits.wind_sea;
   - three grids are blended by lead hour and fade to no correction at fade_end;
   - the correction fades out as the hour's GFS wind goes from limits.wind[0] to limits.wind[1] (m/s);
+  - "gfs" names the GFS version the factors were learned from ("v16"): another major version means no checkbox;
   - total = sqrt(total^2 + sum((factor^2 - 1) x swell^2)): the energy outside the listed swells stays as it is.
 """
 import json
 import math
+import re
 
 FORMAT = "gfs-calib-v1"
+VERSION_URL = "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/"      # NOAA's folders "prod/" and "v16.3/"
+
+
+def newest_version(page):
+    """(major, minor) of the newest version folder in NOAA's listing, None when the page is not that listing. While NOAA
+    changes over, both folders are there: the new one counts from its first day."""
+    found = [(int(a), int(b)) for a, b in re.findall(r'href="v(\d{1,3})\.(\d{1,3})[^"/]*/"', page or "")]
+    return max(found) if found and 'href="prod/"' in page else None
 
 
 def _numbers(v, n=None):
@@ -40,6 +50,12 @@ def check(doc):
         if not isinstance(grids, list) or len(grids) != 3 or any(
                 not _numbers(g, 8 * len(periods)) or min(g) < 0 for g in grids):
             return f"bad factors for {sid}"
+    if not isinstance(doc.get("gfs"), str) or not re.fullmatch(r"v\d{1,3}", doc["gfs"]):
+        return "no GFS version"
+    trained = doc.get("trained")
+    if not isinstance(trained, dict) or set(trained) != set(stations) or any(
+            not isinstance(t, dict) or not _numbers([t.get("hours")]) or not re.fullmatch(r"\d{10}", str(t.get("last"))) for t in trained.values()):
+        return "bad training record"
     return None
 
 

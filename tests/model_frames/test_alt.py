@@ -252,9 +252,9 @@ def test_windows_in_reach_and_the_plan_digests():
 
 
 # ------------------------------------------------------------------ the files
-def write_l3(path, t, lat, lon, swh, scale=0.001, fill=-32767, tunits="seconds since 2000-01-01 00:00:00", latscale=1e-6):
+def write_l3(path, t, lat, lon, swh, scale=0.001, fill=-32767, tunits="seconds since 2000-01-01 00:00:00", latscale=1e-6, tdtype=np.float64):
     with h5py.File(path, "w") as f:
-        d = f.create_dataset("time", data=np.asarray(t, np.float64)); d.attrs["units"] = tunits
+        d = f.create_dataset("time", data=np.asarray(t).astype(tdtype)); d.attrs["units"] = tunits
         d = f.create_dataset("latitude", data=np.rint(np.asarray(lat) / latscale).astype(np.int32)); d.attrs["scale_factor"] = np.array([latscale]); d.attrs["units"] = "degrees_north"
         d = f.create_dataset("longitude", data=np.rint(np.asarray(lon) / latscale).astype(np.int32)); d.attrs["scale_factor"] = np.array([latscale]); d.attrs["units"] = "degrees_east"
         raw = np.where(np.isnan(swh), fill, np.rint(np.asarray(swh, np.float64) / scale)).astype(np.int16)
@@ -284,6 +284,62 @@ def test_read_l3_scales_fills_window_edges_and_longitudes_and_refuses_a_wrong_sc
     write_l3(path, t, [10, 20, 30, 40, 50, 60], [190.5, -10, 0, 1, 180, 10], [1.0, 2.0, 1, 1, 0.123, 5])
     d = A.read_l3(path)
     assert d["lon"][0] == pytest.approx(-169.5) and len(d["t"]) == 6, "no window: everything with a value, lon wrapped"
+
+
+# CMEMS product versions as the real files carry them (checked on the bucket 2026-12-09): version 6 ("6_0") and
+# version 7 ("07_00", from 2026-12-07; one version 7 file had int64 times).
+V6 = dict(fill=-32767, tunits="seconds since 2000-01-01 00:00:00.0")
+V7 = dict(fill=32767, tunits="seconds since 2000-01-01")
+
+
+def test_read_l3_reads_a_product_version_6_file(tmp_path):
+    path = str(tmp_path / "v6.nc")
+    w0 = datetime(2026, 12, 7, 12, tzinfo=timezone.utc)
+    t = ss(w0) + np.array([5.0, 6.0, 7.0, 8.0])
+    write_l3(path, t, [21.0, 21.1, 21.2, 21.3], [-158.0, -158.1, 201.0, -158.3], [2.5, np.nan, 3.25, 0.0], **V6)
+    d = A.read_l3(path, w0, w0 + timedelta(hours=3))
+    assert d["t"].tolist() == [t[0], t[2], t[3]], "the filled reading (-32767) is dropped"
+    assert d["swh"].tolist() == [2.5, 3.25, 0.0] and d["lon"].tolist() == pytest.approx([-158.0, -159.0, -158.3])
+
+
+def test_read_l3_reads_a_product_version_7_file_with_missing_values(tmp_path):
+    import h5py as H
+    path = str(tmp_path / "v7.nc")
+    w0 = datetime(2026, 12, 8, 9, tzinfo=timezone.utc)
+    t = ss(w0) + np.arange(6, dtype=np.float64) * 1800
+    swh = [1.75, np.nan, np.nan, 4.5, 0.25, np.nan]
+    for tdtype in (np.float64, np.int64):
+        write_l3(path, t, [30, 31, 32, 33, 34, 35], [-150, -150, -150, -150, -150, -150], swh, tdtype=tdtype, **V7)
+        with H.File(path, "r") as f:
+            raw = f["VAVH"][()]
+            assert (raw == 32767).sum() == 3, "the missing readings are stored as the version 7 fill"
+            v = A._scaled(f["VAVH"], expect_scale=0.001, expect_fill=A.VAVH_FILLS, expect_units="m")
+        assert np.isnan(v[[1, 2, 5]]).all() and v[0] == 1.75, "the fill is NaN, never 32.767 m"
+        d = A.read_l3(path, w0, w0 + timedelta(hours=3))
+        assert d["t"].tolist() == [t[0], t[3], t[4]] and d["swh"].tolist() == [1.75, 4.5, 0.25], tdtype
+        assert d["t"].dtype == np.float64 and d["lat"].tolist() == [30.0, 33.0, 34.0]
+    # the two versions read the same readings the same way
+    write_l3(str(tmp_path / "v6.nc"), t, [30, 31, 32, 33, 34, 35], [-150] * 6, swh, **V6)
+    d6 = A.read_l3(str(tmp_path / "v6.nc"), w0, w0 + timedelta(hours=3))
+    assert all(np.array_equal(d6[k], d[k]) for k in ("t", "lat", "lon", "swh"))
+
+
+def test_read_l3_still_refuses_an_unknown_fill_or_time_unit(tmp_path):
+    path = str(tmp_path / "x.nc")
+    t = ss(datetime(2026, 12, 8, tzinfo=timezone.utc)) + np.arange(3.0)
+    for fill in (-32768, 32766, -999, 0):
+        write_l3(path, t, [1, 2, 3], [4, 5, 6], [1.0, np.nan, 2.0], fill=fill, tunits=V7["tunits"])
+        with pytest.raises(ValueError, match="_FillValue"):
+            A.read_l3(path)
+    for tunits in ("seconds since 2000-01-01 12:00:00", "seconds since 2000-01-01T06", "seconds since 2000-01-02",
+                   "days since 2000-01-01", "seconds since 1981-01-01", "seconds since 2000-01-01 extra", "", "milliseconds since 2000-01-01"):
+        write_l3(path, t, [1, 2, 3], [4, 5, 6], [1.0, 2.0, 3.0], fill=32767, tunits=tunits)
+        with pytest.raises(ValueError, match="time units"):
+            A.read_l3(path)
+    for tunits in ("seconds since 2000-01-01", "seconds since 2000-01-01 ", "seconds since 2000-01-01 00:00:00",
+                   "seconds since 2000-01-01 00:00:00.0", "seconds since 2000-01-01T00:00:00Z"):
+        write_l3(path, t, [1, 2, 3], [4, 5, 6], [1.0, 2.0, 3.0], fill=-32767, tunits=tunits)
+        assert len(A.read_l3(path)["t"]) == 3, tunits
 
 
 # ------------------------------------------------------------------ the model
@@ -363,7 +419,7 @@ def test_collocation_matches_a_hand_computed_value_newest_run_first_and_falls_ba
 
 
 # ------------------------------------------------------------------ main, end to end
-def setup_world(tmp_path, now=NOW, windows=2, missions=("j3", "s3a"), fn=None):
+def setup_world(tmp_path, now=NOW, windows=2, missions=("j3", "s3a"), fn=None, l3_kwargs=None):
     """A fake web: STAC, the listing of one dataset per mission with one file per window (the last `windows` windows
     ending before now), the files on disk, the frames; -> (web, files by window)."""
     web = FakeWeb()
@@ -384,7 +440,7 @@ def setup_world(tmp_path, now=NOW, windows=2, missions=("j3", "s3a"), fn=None):
             lat = 10 + 20 * np.sin(np.linspace(0, 3, 40)) + (5 if m == "s3a" else 0)
             lon = -150 + np.linspace(0, 60, 40)
             swh = 1.5 + 0.5 * np.sin(np.linspace(0, 6, 40))
-            write_l3(path, t, lat, lon, swh)
+            write_l3(path, t, lat, lon, swh, **((l3_kwargs or {}).get(m) or {}))
             size = os.path.getsize(path)
             key = f"{native.split('/', 4)[4]}/{w:%Y}/{w:%m}/{name}"
             web.urls[f"{A.S3}/{A.BUCKET}/{key}"] = path
@@ -546,6 +602,43 @@ def test_main_carries_a_window_over_a_listing_outage_records_a_failed_download_a
         assert c5["missions"] == ["j3", "s3a"] and c5["n"] == 81 and c5["inputs"]
     finally:
         A.time.sleep = orig
+
+
+def test_windows_whose_version_7_files_were_refused_are_rebuilt_at_once_not_left_on_their_failure_records(tmp_path, monkeypatch):
+    """Production 2026-12-07 .. 12-09: the old reader refused every version 7 file, the windows were published without
+    those missions (inputs null), recorded as failed and, after FAILED_MAX_ATTEMPTS, backed off for FAILED_RETRY_AFTER_H.
+    The new reader (and its new format_key) rebuilds them on the very next run, whole."""
+    web, by_window, ws = setup_world(tmp_path, l3_kwargs={"j3": V7, "s3a": V6})
+    fc = FakeClient(); store = P.Store(fc, "b")
+    # the reader as it was before the fix
+    monkeypatch.setattr(A, "TIME_2000_RE", re.compile(r"^seconds since 2000-01-01[ T]00:00:00"))
+    monkeypatch.setattr(A, "VAVH_FILLS", (-32767,))
+    monkeypatch.setattr(A.HEIGHTS, "format_key", "alt-v1/1")
+    for i in range(A.FAILED_MAX_ATTEMPTS):
+        assert A.main([], get=web, store=store, now=NOW + timedelta(minutes=10 * i)) == 0
+    for k in by_window:
+        rec = json.loads(fc.objects[f"alt/v1/failed/{k}.json"]["body"])
+        assert rec["attempts"] == A.FAILED_MAX_ATTEMPTS and "time units 'seconds since 2000-01-01'" in rec["last_error"]
+    ptr = json.loads(fc.objects["alt/v1/latest.json"]["body"])
+    assert [c["missions"] for c in ptr["chunks"]] == [["s3a"], ["s3a"]] and all(c["inputs"] is None for c in ptr["chunks"])
+    n = len(puts(fc))
+    assert A.main([], get=web, store=store, now=NOW + timedelta(minutes=30)) == 0
+    assert not [k for k in puts(fc)[n:] if "/w/" in k], "backed off: the old code leaves the windows waiting"
+    # the fix deployed: the next run rebuilds every window, with both versions' files
+    monkeypatch.undo()
+    assert A.HEIGHTS.format_key == "alt-v1/2"
+    later = NOW + timedelta(minutes=40)
+    assert A.main([], get=web, store=store, now=later) == 0
+    ptr2 = json.loads(fc.objects["alt/v1/latest.json"]["body"])
+    assert [c["window"] for c in ptr2["chunks"]] == sorted(by_window)
+    for c in ptr2["chunks"]:
+        assert c["missions"] == ["j3", "s3a"] and c["n"] == 80 and c["inputs"] and c["key"].endswith(f"/{A.stamp(later)}.bin")
+        assert c["newest_by_mission"]["j3"] and c["newest_by_mission"]["s3a"]
+    assert {m["id"] for m in ptr2["missions"]} == {"j3", "s3a"}
+    # and then quiet: the next run has nothing to build
+    n = len(puts(fc))
+    assert A.main([], get=web, store=store, now=later + timedelta(minutes=10)) == 0
+    assert puts(fc)[n:] == []
 
 
 def test_stale_alarm_once_per_12h_never_with_a_window_and_a_local_build_touches_no_bucket(tmp_path):

@@ -98,6 +98,12 @@ MISSIONS = {
     "j3_ogdr": ("Jason-3 OGDR", "Jason-3 OGDR (NOAA, near-real-time)"),
 }
 MISSION_SILENT_OVERRIDE_H = {"h2b": 96}       # HY-2B arrives 1-2 days late
+# CMEMS moved WAVE_GLO_PHY_SWH_L3_NRT_014_001 from product version 6 ("6_0") to 7 ("07_00") on 2026-12-07: the time
+# units lost their hour ("seconds since 2000-01-01") and VAVH's _FillValue changed sign (-32767 -> 32767; version 7
+# files do carry filled readings). Latitude / longitude / VAVH scales and units are the same; heights agree
+# (-0.1 % +/- 0.4 % at 202 crossings). Both versions are read; any other epoch, hour or fill is still refused.
+TIME_2000_RE = re.compile(r"^seconds since 2000-01-01(?:[ T]00:00:00|\s*$)")
+VAVH_FILLS = (-32767, 32767)                  # version 6, version 7
 FILE_RE = re.compile(r"^global_vavh_l3_rt_(?P<token>[a-z0-9]+(?:_[a-z0-9]+)?)_(?P<t0>\d{8}T\d{6})_(?P<t1>\d{8}T\d{6})_(?P<prod>\d{8}T\d{6})\.nc$")
 DATASET_RE = re.compile(r"swh_nrt_([a-z0-9]+(?:-[a-z0-9]+)?)-l3_PT1S", re.I)   # the 1 Hz datasets only (5 Hz ones exist too)
 NC_SUFFIX = ".nc"
@@ -492,8 +498,9 @@ def _scaled(ds, expect_scale=None, expect_fill=None, expect_units=None):
     units = _attr(ds, "units")
     if expect_scale is not None and abs(scale - expect_scale) > 1e-12 * max(1.0, abs(expect_scale)):
         raise ValueError(f"{ds.name}: scale_factor {scale} is not {expect_scale}")
-    if expect_fill is not None and (fill is None or int(fill) != expect_fill):
-        raise ValueError(f"{ds.name}: _FillValue {fill} is not {expect_fill}")
+    fills = (expect_fill,) if isinstance(expect_fill, int) else tuple(expect_fill or ())
+    if fills and (fill is None or int(fill) not in fills):
+        raise ValueError(f"{ds.name}: _FillValue {fill} is not {' or '.join(str(x) for x in fills)}")
     if expect_units is not None and not (isinstance(units, str) and units.startswith(expect_units)):
         raise ValueError(f"{ds.name}: units {units!r} are not {expect_units!r}")
     v = raw.astype(np.float64)
@@ -509,20 +516,27 @@ def _find(f, names):
     raise ValueError(f"none of {names} in the file")
 
 
+def _time_2000(tv):
+    """A time variable's values in seconds since EPOCH (2000-01-01 00:00 UTC), after checking its units say exactly
+    that: "seconds since 2000-01-01 00:00:00..." (CMEMS product version 6, the Jason-3 OGDR) or the bare date "seconds
+    since 2000-01-01" (CMEMS version 7, from 2026-12-07). Another epoch, another hour or another unit is refused."""
+    tunits = _attr(tv, "units", "")
+    if not (isinstance(tunits, str) and TIME_2000_RE.match(tunits)):
+        raise ValueError(f"time units {tunits!r} are not seconds since 2000-01-01")
+    return _scaled(tv)
+
+
 def read_l3(path, t0=None, t1=None):
     """A CMEMS L3 SWH file -> {t (s since EPOCH), lat, lon (-180..180), swh (m)} of the readings with a value, within
-    the window [t0, t1) when given, time-sorted. Checks: VAVH scale 0.001 with fill -32767 and units m; latitude /
-    longitude scale 1e-6; time in seconds since 2000-01-01; 0 <= swh <= 30 m."""
+    the window [t0, t1) when given, time-sorted. Checks: VAVH scale 0.001 with a fill of VAVH_FILLS (-32767 in product
+    version 6, 32767 in version 7) and units m; latitude / longitude scale 1e-6; time in seconds since 2000-01-01
+    (_time_2000: both versions' spellings); 0 <= swh <= 30 m."""
     import h5py                                                        # the job env only (pinned)
     with h5py.File(path, "r") as f:
-        tv = _find(f, ["time"])
-        tunits = _attr(tv, "units", "")
-        if not (isinstance(tunits, str) and re.match(r"^seconds since 2000-01-01[ T]00:00:00", tunits)):
-            raise ValueError(f"time units {tunits!r} are not seconds since 2000-01-01")
-        t = _scaled(tv)
+        t = _time_2000(_find(f, ["time"]))
         lat = _scaled(_find(f, ["latitude", "lat"]), expect_scale=1e-6, expect_units="degrees_north")
         lon = _scaled(_find(f, ["longitude", "lon"]), expect_scale=1e-6, expect_units="degrees_east")
-        swh = _scaled(_find(f, ["VAVH"]), expect_scale=0.001, expect_fill=-32767, expect_units="m")
+        swh = _scaled(_find(f, ["VAVH"]), expect_scale=0.001, expect_fill=VAVH_FILLS, expect_units="m")
     if not (t.shape == lat.shape == lon.shape == swh.shape) or t.ndim != 1:
         raise ValueError("time / lat / lon / VAVH shapes differ")
     lon = (lon + 180.0) % 360.0 - 180.0
@@ -568,10 +582,7 @@ def read_jason3_ogdr(path, t0=None, t1=None):
             qual = flag(f, "qual_alt_1hz_swh_ku", swh.shape)
             surf = flag(f, "surface_type", swh.shape)
             rain, ice = flag(f, "rain_flag", swh.shape), flag(f, "ice_flag", swh.shape)
-        tunits = _attr(tv, "units", "")
-        if not (isinstance(tunits, str) and re.match(r"^seconds since 2000-01-01[ T]00:00:00", tunits)):
-            raise ValueError(f"time units {tunits!r} are not seconds since 2000-01-01")
-        t = _scaled(tv)
+        t = _time_2000(tv)
     lon = (lon + 180.0) % 360.0 - 180.0
     ok = (np.isfinite(t) & np.isfinite(lat) & np.isfinite(lon) & np.isfinite(swh) & (swh >= 0) & (swh <= 30)
           & (qual == 0) & (surf == 0) & (rain != 1) & (rain != 2) & (ice != 1))
@@ -1134,7 +1145,10 @@ def _jason3_files_of(index_url, html, since):
 # ---------------------------------------------------------------- main
 HEIGHTS = Product(prefix="alt/v1", fmt="alt-v1", magic=F.MAGIC_ALT, stac_id="WAVE_GLO_PHY_SWH_L3_NRT_014_001", dataset_re=DATASET_RE,
                   file_re=FILE_RE, reader=read_l3, missions=MISSIONS, source=SOURCE, columns=F.ALT_COLUMNS, collocate=True,
-                  build=build_heights, format_key="alt-v1/1", label="satellite wave height")
+                  build=build_heights, format_key="alt-v1/2", label="satellite wave height")
+# format_key joins every window's inputs digest: "alt-v1/2" (2026-12-09, the reader of product version 7) changes them
+# all once, so every window in reach is rebuilt by the next run, including those whose version 7 files were refused
+# (their failure records carry the old digest, so skip_failed no longer holds them back).
 
 
 def _pointer_datasets(pointer):

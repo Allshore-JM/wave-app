@@ -21,7 +21,7 @@ NW = [(2.0, 15.0, 320, False)]
 
 
 def test_the_committed_file_holds_what_passed():
-    assert {s: "live" in v for s, v in DOC["stations"].items()} == {"51201": True, "51202": False, "51205": False}
+    assert {s: "live" in v for s, v in DOC["stations"].items()} == {"51201": True, "51202": True, "51205": False}
     assert DOC["format"] == "gfs-calib-period-v2" and DOC["sizes"] == [0.5, 1.25, 2.5] and all("grid" in v for v in DOC["stations"].values())
     assert DOC["ages"] == [0, 3, 6, 9, 12, 15] and DOC["end"] == 18
     for sid, s in DOC["stations"].items():                   # NE-E trade-wind seas: about +0.4 to +0.7 s, as the two numbers had
@@ -149,7 +149,7 @@ def test_the_live_part_is_bounded_fades_and_spares_other_swells():
     for new, most in (((None, 22.0), 0.3), ((21.4, None), 0.7)):      # one side silent: the other's own weights (the own buoy's end sooner)
         alone = [a[0] - b[0] for a, b in zip(periods(one, one, *new), fixed)]
         assert 0.6 < alone[20] < 1.1 and max(abs(a - b) for a, b in zip(alone, main)) < most
-    assert P.side(DOC, "51201", one, {}, 21.4, 22.0) == ("own", 20) and P.side(DOC, "51202", one, one, 21.4, 22.0) == (None, None)
+    assert P.side(DOC, "51201", one, {}, 21.4, 22.0) == ("own", 20) and P.side(DOC, "51205", one, one, 21.4, 22.0) == (None, None)
     two = P.shifted(DOC, {"shift": [0, 0]}, [(2.0, 16.0, 320, False), (1.0, 12.0, 320, False)], 0, live=1.0)
     assert two[0][1] == 17.0 and 12.1 < two[1][1] < 12.3, "a smaller long swell moves less"
 
@@ -207,7 +207,7 @@ def test_periods_move_and_nothing_else(period, monkeypatch):
 def test_the_live_half_reads_the_buoys_spectra(period, monkeypatch):
     """The buoys' swell 1.2 s longer than GFS's: the hours near the readings follow, the later ones keep the fixed shift."""
     e, real, n = bump(15.4), L.read_spectra, sum(f < 0.12 for f in FREQS)
-    monkeypatch.setattr(L, "read_spectra", lambda text: [(t, m, (tuple(FREQS[:n]), e[:n])) for t, m, _ in real(text)])
+    monkeypatch.setattr(L, "read_spectra", lambda text: [(t, m, (tuple(FREQS[:n]), e[:n]), w) for t, m, _, w in real(text)])
     A._gfs_live_refresh()
     x = A._GFS_LIVE["snap"]["period_up"]
     assert min(x) == int(hour_of(RUN_A)) - 12 and all(0.4 < v < 1.0 for v in x.values())

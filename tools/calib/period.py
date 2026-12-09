@@ -35,7 +35,7 @@ AGES = L.AGES[:6]                                        # gone by 18 h after th
 SIZES = (0.5, 1.25, 2.5)                                 # m: the grid's GFS swell heights (plan, 2026-12-09)
 LAM, HUBER = 150.0, 0.6                                  # pull toward the two-number rule; s: errors past this count less
 GRID_WORSE, TIE_S = 1.01, 0.01                           # no judged group worse than this share of the rule; s
-LIVE_STATIONS = ("51201",)                               # the live part only where the site reads the station's buoy
+LIVE_STATIONS = ("51201", "51202")                             # the live part only where the site reads the station's buoy
 
 
 def spectra(cdip_id):
@@ -356,6 +356,10 @@ def check(data, live, doc, out=print):
             e.append(np.c_[V.d[I][q], V.d[I][q] - base, V.d[I][q] - base - g])
         e = np.concatenate(e)
         a, f, b = (rms(e[:, k]) for k in range(3))
+        t = np.load(os.path.join(live, f"buoy_{sid}.npz"))["t"]       # hours since 1970
+        if len(e) < 100 and (not len(t) or t.max() < V.T.hour.max() - 30 * 24):
+            out(f"live periods {sid}: skipped, its buoy is off the air")
+            continue
         if len(e) < 100 or not b < min(a, f):
             fine = False
             out(f"NO: {sid}: the live period correction no longer helps or cannot be judged ({len(e)} hours: GFS {a:.2f} s, shifted {f:.2f}, live {b:.2f})")

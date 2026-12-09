@@ -3844,8 +3844,9 @@ def _gfs_period_errors(steps, start, buoys, to):
 
 
 def _gfs_period_apply(station_id, run_dt, raw, dec, live, hold):
-    """The calibrated table with its periods corrected; raw: GFS's own table (the errors are measured on it)."""
-    doc, start, own, up, new_own, new_up = _GFS_PERIOD_DOC, 0, {}, {}, None, None
+    """(the calibrated table with its periods corrected, the buoys its live part follows, the newest reading's hour or None);
+    raw: GFS's own table (the errors are measured on it)."""
+    doc, start, own, up, new_own, new_up, names, to = _GFS_PERIOD_DOC, 0, {}, {}, None, None, [], None
     if live and "live" in doc["stations"][station_id]:
         snap, start = live["snap"], int((run_dt - gfs_calib_live.EPOCH).total_seconds() // 3600)
         mine, ups = snap["rows"].get(station_id) or [], [snap["rows"][s] for s in _GFS_LIVE_DOC["upstream"]]
@@ -3855,7 +3856,11 @@ def _gfs_period_apply(station_id, run_dt, raw, dec, live, hold):
         if new_own is not None:
             own.update(_gfs_period_errors(raw, start, [mine], math.floor(new_own)))
         own, up = gfs_calib_live.filled(own), gfs_calib_live.filled(snap["period_up"])
-    return gfs_calib_period.correct(doc, station_id, dec, start, own, up, new_own, new_up, hold, raw)
+        mode = gfs_calib_period.side(doc, station_id, own, up, new_own, new_up)[0]
+        if mode:
+            names = [s for s in live["buoys"] if mode == "both" or (s == station_id) == (mode == "own")]
+            to = min(t for t, ok in ((new_own, mode != "up"), (new_up, mode != "own")) if ok)
+    return gfs_calib_period.correct(doc, station_id, dec, start, own, up, new_own, new_up, hold, raw), names, to
 
 
 def _gfs_live_steps(root, run, station_id):
@@ -3900,6 +3905,7 @@ def _gfs_live_refresh():
     with _GSPEC_LOCK:
         newest = max(_GSPEC["runs"]) if _GSPEC["runs"] else None
     up, own, period_up, period_own = {}, {s: {} for s in stations}, {}, {s: {} for s in stations}
+    rest_own = {s: {} for s in stations if "rest" in doc["stations"][s]}      # the short part (own buoy only)
     if newest is None:
         errors.append("no GFS spectral run held yet")
     else:
@@ -3915,12 +3921,15 @@ def _gfs_live_refresh():
                     if sid in own:
                         steps = gfs_calib.calibrate(_GFS_CALIB_DOC, sid, steps, [])
                     (own[sid] if sid in own else up).update(gfs_calib_live.errors(doc, steps, start, buoys, start + 47))
+                    if sid in rest_own:
+                        rest_own[sid].update(gfs_calib_live.rest_errors(doc, steps, start, rows[sid], start + 47))
                     if GFS_CALIB_PERIOD:     # last: a failure here leaves the heights theirs
                         (period_own[sid] if sid in own else period_up).update(_gfs_period_errors(raw, start, buoys, start + 47))
                 except Exception as exc:     # noqa: BLE001 - fewer hours; the rule falls back by itself
                     errors.append(f"{sid} {run:%Y%m%d%H}: {type(exc).__name__}: {exc}"[:150])
     version = "-".join([newest or ""] + [f"{r[-1][0]:.2f}" if r else "" for r in rows.values()])
-    _GFS_LIVE["snap"] = {"version": version, "rows": rows, "up": up, "own": own, "period_up": period_up, "period_own": period_own}
+    _GFS_LIVE["snap"] = {"version": version, "rows": rows, "up": up, "own": own, "period_up": period_up, "period_own": period_own,
+                         "rest_own": rest_own}
     why = "; ".join(errors)[:600] or None
     if why and why != _GFS_LIVE["error"]:      # one buoy off the air for weeks: said once
         logger.warning("GFS calibration, live part: %s", why)
@@ -3953,17 +3962,22 @@ def _gfs_live_for(station_id):
     return {"key": snap["version"] + "|" + ",".join(live), "now": now, "snap": snap, "buoys": live} if live else None
 
 
-def _gfs_live_apply(station_id, run_dt, dec, live, hold, tz):
-    """(the calibrated table following the buoys, the note by the checkbox), or (dec, None)."""
+def _gfs_live_note(names, to, tz):
+    """The note by the checkbox: the buoys the table follows and the newest reading used, in the table's zone."""
+    at = (gfs_calib_live.EPOCH + timedelta(hours=to)).replace(tzinfo=UTC).astimezone(tz)
+    return f"Live buoy{'s' if len(names) > 1 else ''} {', '.join(names)} to {at.strftime('%I:%M %p').lstrip('0')}"
+
+
+def _gfs_live_apply(station_id, run_dt, dec, live, hold):
+    """(the calibrated table following the buoys, the buoys used, the newest reading's hour), or (dec, [], None)."""
     snap, doc = live["snap"], _GFS_LIVE_DOC
     out, used = gfs_calib_live.correct(
         doc, station_id, dec, int((run_dt - gfs_calib_live.EPOCH).total_seconds() // 3600), snap["rows"].get(station_id) or [],
-        [snap["rows"][s] for s in doc["upstream"]], snap["own"].get(station_id) or {}, snap["up"], live["now"], hold)
+        [snap["rows"][s] for s in doc["upstream"]], snap["own"].get(station_id) or {}, snap["up"], live["now"], hold,
+        snap.get("rest_own", {}).get(station_id) or {})
     if used is None:
-        return dec, None
-    names = [s for s in live["buoys"] if used["mode"] == "both" or (s == station_id) == (used["mode"] == "own")]
-    at = (gfs_calib_live.EPOCH + timedelta(hours=used["to"])).replace(tzinfo=UTC).astimezone(tz)
-    return out, f"Live buoys {', '.join(names)} to {at.strftime('%I:%M %p').lstrip('0')}"
+        return dec, [], None
+    return out, [s for s in live["buoys"] if used["mode"] == "both" or (s == station_id) == (used["mode"] == "own")], used["to"]
 
 
 class _CalibratedTable(tuple):
@@ -4208,16 +4222,21 @@ def _parse_gfs_spectral_uncached(station_id: str, target_tz_name: str | None, ru
         winds = [_wind_row_cells_2(gfs_wind, run_dt + timedelta(hours=h))[0] for h in range(len(dec))]
         raw, hold = dec, [gfs_calib.wind_hold(_GFS_CALIB_DOC, w) for w in winds]
         dec = gfs_calib.calibrate(_GFS_CALIB_DOC, station_id, dec, winds)
+        names, tos = set(), []                             # the buoys the heights and the periods follow, for the note
         if live:
             try:
-                dec, live_note = _gfs_live_apply(station_id, run_dt, dec, live, hold, local_tz)
+                dec, used, to = _gfs_live_apply(station_id, run_dt, dec, live, hold)
+                names.update(used), tos.append(to)
             except Exception as exc:         # noqa: BLE001 - the factors alone stand
                 logger.warning("GFS calibration, live part: %s not corrected: %r", station_id, exc)
         if station_id in _gfs_period_stations():           # last: every height above is read with GFS's own periods
             try:
-                dec = _gfs_period_apply(station_id, run_dt, raw, dec, live, hold)
+                dec, used, to = _gfs_period_apply(station_id, run_dt, raw, dec, live, hold)
+                names.update(used), tos.append(to)
             except Exception as exc:         # noqa: BLE001 - GFS's periods stand
                 logger.warning("GFS calibration, periods: %s not corrected: %r", station_id, exc)
+        if names:
+            live_note = _gfs_live_note([s for s in live["buoys"] if s in names], min(t for t in tos if t is not None), local_tz)
     wind = _with_rrfs_station(station_id, gfs_wind)
     rows = gspec_rows(dec, run_dt, local_tz, wind)
     if not rows:

@@ -39,9 +39,13 @@ def long_height(hs, tp):
 
 
 # ------------------------------------------------------------------------------------------------------ the file
-def test_the_committed_file_holds_51201_alone():
-    assert list(DOC["stations"]) == ["51201"] and DOC["upstream"] == ["51101", "51001"]
+def test_the_committed_file_holds_what_passed():
+    """51201: the long NW part and the short part; 51202: the short part alone (plan 2026-12-09)."""
+    assert {s: sorted(v) for s, v in DOC["stations"].items()} == {"51201": ["both", "own", "rest", "up"], "51202": ["rest"]}
+    assert DOC["upstream"] == ["51101", "51001"] and DOC["format"] == "gfs-calib-live-v2" and DOC["rest_limits"] == [0.75, 1.35]
     assert DOC["limits"] == [0.75, 1.45] and DOC["ages"] == [0, 3, 6, 9, 12, 15] and DOC["end"] == 18 and DOC["gfs"] == "v16"
+    for w in DOC["stations"].values():                    # the short part follows the buoy most at first, less later
+        assert 0.6 < w["rest"][0][1] < 0.8 and w["rest"][-1][1] < 0.3
 
 
 def test_a_damaged_file_is_refused(tmp_path):
@@ -50,11 +54,20 @@ def test_a_damaged_file_is_refused(tmp_path):
                    lambda d: d.update(floor=0), lambda d: d.update(share=[[8, 0]]), lambda d: d["share"][3].__setitem__(1, 2), lambda d: d.update(gfs=16),
                    lambda d: d.update(upstream=[]), lambda d: d.update(upstream=["../x"]), lambda d: d.update(stations={}),
                    lambda d: d["stations"]["51201"].pop("up"), lambda d: d["stations"]["51201"]["own"].pop(),
-                   lambda d: d["stations"]["51201"]["both"][2].pop(), lambda d: d["stations"]["51201"]["both"][2].__setitem__(0, float("nan"))):
+                   lambda d: d["stations"]["51201"]["both"][2].pop(), lambda d: d["stations"]["51201"]["both"][2].__setitem__(0, float("nan")),
+                   lambda d: d["stations"]["51202"]["rest"].pop(), lambda d: d["stations"]["51202"]["rest"][1].append(0.0),
+                   lambda d: d["stations"]["51202"].update(own=d["stations"]["51201"]["own"]), lambda d: d["stations"]["51202"].pop("rest"),
+                   lambda d: d.pop("rest_limits"), lambda d: d.update(rest_limits=[1.1, 1.3]),
+                   lambda d: d.update(format="gfs-calib-live-v1"), lambda d: d["stations"].update({"51202": None}),
+                   lambda d: d["stations"].update({"51202": 3})):
         d = copy.deepcopy(DOC)
         change(d)
         assert L.check(d)
     assert L.check(None) and L.check([]) and L.check(DOC) is None
+    v1 = copy.deepcopy(DOC)                               # the file before the short part still reads (a rollback)
+    v1.update(format="gfs-calib-live-v1", stations={"51201": {m: v1["stations"]["51201"][m] for m in L.MODES}})
+    v1.pop("rest_limits")
+    assert L.check(v1) is None
     (tmp_path / "f").write_text("{", encoding="utf-8")
     with pytest.raises(ValueError):
         L.load(str(tmp_path / "f"))
@@ -64,7 +77,8 @@ def test_a_damaged_file_is_refused(tmp_path):
 def test_reading_ndbcs_file():
     text = spec_file([(t, 2.0) for t in range(100, 110)])
     rows = L.read_spectra(text)
-    assert [t for t, *_ in rows] == list(range(100, 110)) and all(4 * math.sqrt(m) == pytest.approx(2.0, abs=0.01) for _, m, _ in rows)
+    assert [t for t, *_ in rows] == list(range(100, 110)) and all(4 * math.sqrt(m) == pytest.approx(2.0, abs=0.01) for _, m, *_ in rows)
+    assert all(w == pytest.approx(m, rel=1e-6) for _, m, _, w in rows), "one long swell: all of the energy is long"
     assert [t for t, *_ in L.read_spectra(text[:-200])] == list(range(101, 110)), "the cut last line is dropped"
     assert L.read_spectra("") == L.read_spectra("<html>Not found</html>\n") == []
     assert 4 * math.sqrt(L.read_spectra(line(100, 2.0, at=0.12) + "\n")[0][1]) < 0.01, "an 8 s sea is no long swell"
@@ -98,9 +112,13 @@ def buoy(height, newest=22.5, oldest=0.0):
     return out[::-1]
 
 
-def run(own, ups, now=23.0, steps=STEPS, up=None, **kw):
-    up = L.errors(DOC, STEPS, 0, ups, 60) if up is None else up
-    return L.correct(DOC, "51201", steps, 0, own, ups, {}, up, now, **kw)
+LONG = copy.deepcopy(DOC)                                 # the long NW part alone (its own tests)
+LONG["stations"] = {"51201": {m: w for m, w in DOC["stations"]["51201"].items() if m != "rest"}}
+
+
+def run(own, ups, now=23.0, steps=STEPS, up=None, doc=LONG, **kw):
+    up = L.errors(doc, STEPS, 0, ups, 60) if up is None else up
+    return L.correct(doc, "51201", steps, 0, own, ups, {}, up, now, **kw)
 
 
 def test_a_buoy_that_agrees_changes_little_and_a_higher_one_lifts_the_next_hours():
@@ -173,10 +191,113 @@ def test_the_quarterly_check_says_no_unless_the_live_part_is_seen_to_help(monkey
                 return np.full(n, after)
         monkeypatch.setattr(T, "World", W)
         lines = []
-        ok = T.check("", {"stations": {}}, DOC, lines.append)
+        ok = T.check("", {"stations": {}}, LONG, lines.append)
         assert ok != any(x.startswith("NO:") for x in lines)
         return ok
     assert verdict(200, 3.5) and not verdict(200, 2.5) and not verdict(200, float("nan")) and not verdict(20, 3.5) and not verdict(0, 3.5)
+
+
+# ------------------------------------------------------------------------------------------------------ the short part
+SHORT = (1.0 + 4 * (1 - L.long_share(DOC, 15.0)) + 0.0) ** 0.5      # the table's energy under 12.5 s of STEPS, as a height
+LS7 = L.long_share(DOC, 7.0)
+
+
+def reading(t, long_hs, short_hs):
+    """A buoy reading as read_spectra gives it: (hour, long m2, spectrum, whole m2)."""
+    return t, (long_hs / 4) ** 2, ((0.05,), [0.0]), (long_hs / 4) ** 2 + (short_hs / 4) ** 2
+
+
+def own_buoy(long_hs, short_hs, newest=22.5, oldest=0.0):
+    out, t = [], newest
+    while t >= oldest:
+        out.append(reading(t, long_hs, short_hs))
+        t -= 1
+    return out[::-1]
+
+
+def short_run(own, now=23.0, steps=STEPS, doc=DOC, station="51202", **kw):
+    return L.correct(doc, station, steps, 0, own, [[], []], {}, {}, now, **kw)
+
+
+def test_the_short_part_follows_the_station_buoy():
+    table_long = long_height(2.0, 15.0) ** 2 + long_height(1.0, 7.0) ** 2
+    assert L.rest_error(DOC, STEPS[0], (math.sqrt(table_long) / 4) ** 2 + (SHORT / 4) ** 2, (math.sqrt(table_long) / 4) ** 2) == pytest.approx(0, abs=1e-6)
+    agree, used = short_run(own_buoy(2.0, SHORT * math.sqrt(1 - LS7 / SHORT ** 2)))
+    assert used == {"mode": "own", "to": 22.5}
+    higher, _ = short_run(own_buoy(2.0, 1.3 * SHORT))
+    lift = [b[0] / a[0] for a, b in zip(STEPS, higher)]
+    assert all(0.97 < a[0] / s[0] < 1.03 for a, s in zip(agree, STEPS)), "a buoy that agrees changes little"
+    assert 1.1 < lift[22] < 1.3 and lift[40:] == [1.0] * 20 and max(abs(a - b) for a, b in zip(lift[3:], lift[4:])) < 0.02, "no step (hours 0-2 have no earlier reading here)"
+    swell, sea = [p[0] / s for p, s in zip(higher[22][1], (2.0, 1.0))]
+    assert sea > swell > 1.0 and swell == pytest.approx(math.sqrt(1 + (sea ** 2 - 1) * (1 - L.long_share(DOC, 15.0)) / (1 - LS7)))
+    assert short_run(own_buoy(2.0, 9.0))[0][22][0] <= STEPS[0][0] * 1.35 + 1e-9, "held inside rest_limits"
+    assert short_run(own_buoy(2.0, 0.0))[0][22][0] >= STEPS[0][0] * 0.75 - 1e-9
+
+
+def test_the_short_part_silent_stale_and_held_in_wind():
+    assert short_run([]) == (STEPS, None) and short_run(own_buoy(2.0, 3.0, newest=15.0)) == (STEPS, None), "silent or stale"
+    assert short_run(own_buoy(2.0, 3.0), hold=[0.0] * 60)[0] == pytest.approx(STEPS), "strong wind: none"
+    both, used = short_run(own_buoy(2.0, 3.0), station="51201", doc=DOC)
+    assert used["mode"] == "own"                          # no upstream readings: the own buoy for both parts
+    longonly, _ = short_run(own_buoy(2.0, 3.0), station="51201", doc=LONG)
+    assert both[22][0] > longonly[22][0], "51201 adds the short part to the long one"
+    assert [p[0] for p in both[22][1]][1] > [p[0] for p in longonly[22][1]][1]
+
+
+def test_the_site_gives_the_tools_numbers_for_the_short_part():
+    np = pytest.importorskip("numpy")
+    sys.path.insert(0, os.path.join(ROOT, "tools", "calib"))
+    try:
+        import live as T
+    finally:
+        sys.path.pop(0)
+    rng = np.random.default_rng(2)
+    for _ in range(200):
+        parts = [(rng.uniform(0, 3), rng.uniform(4, 22), rng.uniform(0, 360), False) for _ in range(4)]
+        total = math.sqrt(sum(p[0] ** 2 for p in parts) + rng.uniform(0, 0.5))
+        long, short = rng.uniform(0, 0.4), rng.uniform(0, 0.4)
+        tab = total ** 2 - sum(hs * hs * float(T.long_share(tp)) for hs, tp, _, _ in parts)
+        assert L.rest_error(DOC, (total, parts), long + short, long) == pytest.approx(float(T.rest_error(np.array([max(tab, 1e-4)]), np.array([16 * short]))[0]))
+    assert (T.REST_LOW, T.REST_HIGH) == tuple(DOC["rest_limits"])
+    g = 0.2                                               # the rule's height at its centre = the tool's
+    doc = copy.deepcopy(DOC)
+    doc["stations"]["51202"]["rest"] = [[g, 0.0, 0.0]] * len(doc["ages"])
+    out, _ = short_run(own_buoy(2.0, 1.0), doc=doc)
+
+    class W:
+        tot, cal_nw = np.array([STEPS[0][0]]), np.array([0.0])
+        rest_tab = np.array([SHORT ** 2])
+    assert out[21][0] == pytest.approx(float(T.rest_total(W, np.array([0]), np.zeros(1), np.array([g]))[0]))
+
+
+def test_the_quarterly_check_of_the_short_part(tmp_path):
+    np = pytest.importorskip("numpy")
+    sys.path.insert(0, os.path.join(ROOT, "tools", "calib"))
+    try:
+        import live as T
+    finally:
+        sys.path.pop(0)
+
+    def verdict(n, obs, last=1000.0):
+        class W:
+            tot, obs_ = np.full(max(n, 1), 3.0), obs
+            T = type("T", (), {"hour": np.array([1000])})
+        W.obs = np.full(max(n, 1), obs)
+        np.savez(tmp_path / "buoy_51202.npz", t=np.array([last]), e=np.zeros((1, 2)))
+        T.rest_rows = lambda W_, age: (np.arange(n), np.c_[np.ones(n), np.zeros((n, 2))])
+        T.rest_total = lambda W_, I, gl, g: np.full(len(I), 3.0) * np.exp(g)
+        lines = []
+        ok = T.check_rest("51202", W, [[0.1, 0, 0]] * 6, DOC, str(tmp_path), lines.append)
+        assert ok != any(x.startswith("NO:") for x in lines)
+        return ok, lines
+    real = T.rest_rows, T.rest_total
+    try:
+        assert verdict(200, 3.4)[0] and not verdict(200, 2.5)[0], "it must still lower the error"
+        assert not verdict(20, 3.4)[0], "too few hours with the buoy on the air: no"
+        ok, lines = verdict(20, 3.4, last=1000.0 - 31 * 24)
+        assert ok and "off the air" in lines[0], "a buoy off the air for a month: skipped"
+    finally:
+        T.rest_rows, T.rest_total = real
 
 
 def test_the_site_gives_the_tools_numbers():
@@ -215,14 +336,14 @@ def live(world, monkeypatch):  # noqa: F811
     b, site, _, _, clock = world
     runs = [(datetime.strptime(RUN_A, "%Y%m%d%H") - timedelta(hours=h)).strftime("%Y%m%d%H") for h in (12, 6)]
     for r in runs + [RUN_A]:
-        b.put_run(r, {"51201": station_rows(r), "51101": station_rows(r)})
+        b.put_run(r, {"51201": station_rows(r), "51101": station_rows(r), "51202": station_rows(r, seed=0.1)})
     files = {}
 
     def put(now, **heights):
         clock.t = now * 3600
-        for sid in ("51101", "51001", "51201"):
+        for sid, at in (("51101", 0.063), ("51001", 0.063), ("51201", 0.063), ("51202", 0.12)):       # 51202: a trade-wind sea
             hs = heights.get("b" + sid, 2.2)
-            files[sid] = None if hs is None else spec_file([(math.floor(now) - 0.5 - k, hs) for k in range(26)])
+            files[sid] = None if hs is None else spec_file([(math.floor(now) - 0.5 - k, hs, at) for k in range(26)])
 
     def get(url, max_bytes, headers, timeout, max_s, session=None, byte_range=None, retry_dropped=False):
         if "ndbc" in url:
@@ -302,7 +423,32 @@ def test_one_silent_buoy_and_the_names_in_the_note(live):
     for gone, names in ((("b51101",), "51001, 51201"), (("b51201",), "51101, 51001"), (("b51101", "b51001"), "51201")):
         put(hour_of(RUN_A, 10), **{g: None for g in gone})
         A._gfs_live_refresh()
-        assert ask("station=51201&calib=1")["calib_live"] == f"Live buoys {names} to 11:30 AM"
+        assert ask("station=51201&calib=1")["calib_live"] == f"Live buoy{'s' if ',' in names else ''} {names} to 11:30 AM"
+
+
+def test_mokapu_point_follows_its_own_buoy_for_the_short_part(live, monkeypatch):
+    *_, put = live
+    cal = flat(1.2)
+    cal["stations"]["51202"] = cal["stations"]["51201"]
+    monkeypatch.setattr(A, "_GFS_CALIB_DOC", cal)
+    listed, bull = A.get_station_list(), A._fetch_bulletin
+    monkeypatch.setattr(A, "get_station_list", lambda: listed + [("51202", "Mokapu Point, HI")])
+    monkeypatch.setattr(A, "_fetch_bulletin", lambda d, r, s: bull(d, r, "51201" if s == "51202" else s))
+    raw, factors = ask("station=51202"), ask("station=51202&calib=1")
+    A._gfs_live_refresh()
+    assert A._GFS_LIVE["error"] is None and "51202" in A._GFS_LIVE["snap"]["rest_own"]
+    on = ask("station=51202&calib=1")
+    assert on["calib_live"] == "Live buoy 51202 to 11:30 AM"
+    assert heights(on)[8] > heights(factors)[8] and heights(on)[40:] == heights(factors)[40:]
+    assert ask("station=51202") == raw
+    put(hour_of(RUN_A, 10), b51202=None)
+    A._gfs_live_refresh()
+    assert factors["calib_live"] == "" and ask("station=51202&calib=1") == factors, "its buoy silent: the factors alone"
+    monkeypatch.setattr(A, "GFS_CALIB_PERIOD", True)
+    A._gfs_live_refresh()                                 # the period errors are measured only with the switch on
+    A._FORECAST_CACHE.clear()                             # the switch is fixed at start-up on the site
+    assert ask("station=51202&calib=1")["calib_live"] == "Live buoys 51101, 51001 to 11:30 AM", "the periods follow upstream: named"
+    assert "51202" in A.app.test_client().get("/healthz").get_json()["gfs"]["live"]["stations"]
 
 
 def test_a_restart_and_a_new_run(live):

@@ -10,6 +10,7 @@ targets ``app:app`` (via start.sh) or ``wsgi:app``.
 import os
 
 os.environ.setdefault("GFS_CALIB", "1")     # the Calibration checkbox, on for the test site (owner, 2026-12-08)
+os.environ.setdefault("GFS_CALIB_LIVE", "1")     # ... and its live part
 
 from app import app  # noqa: F401  re-exported as the WSGI callable
 

@@ -55,10 +55,10 @@ def get(session, url, headers=None, tries=5, timeout=120):
     return None
 
 
-def shares(lo, hi):
+def shares(lo, hi, edges=EDGES):
     """[band, bin]: the share of each frequency bin lying in each band."""
     return np.array([np.clip((np.minimum(hi, b) - np.maximum(lo, a)) / (hi - lo), 0, 1)
-                     for a, b in zip(EDGES[:-1], EDGES[1:])])
+                     for a, b in zip(edges[:-1], edges[1:])])
 
 
 def hour_record(freqs, dirs, E, u, ud):
@@ -115,12 +115,12 @@ def dods(session, url, dtype, n):
     return np.frombuffer(b[8:8 + m * np.dtype(dtype).itemsize], dtype)
 
 
-def cdip_file(session, base):
+def cdip_file(session, base, edges=EDGES):
     """(record times, [time, 3, band]: energy, north, east components)."""
     t = dods(session, f"{base}.dods?waveTime", ">i4", None).astype(np.int64)
     a, n = int(np.searchsorted(t, (FIRST - EPOCH).total_seconds() - 86400)), len(t)
     if a >= n:
-        return np.zeros(0, np.int64), np.zeros((0, 3, NB))
+        return np.zeros(0, np.int64), np.zeros((0, 3, len(edges) - 1))
     bw = dods(session, f"{base}.dods?waveBandwidth", ">f4", None).astype(float)
     fr = dods(session, f"{base}.dods?waveFrequency", ">f4", None).astype(float)
     nf = len(fr)
@@ -135,18 +135,18 @@ def cdip_file(session, base):
     check = np.median(4 * np.sqrt((E[ok] * bw).sum(1)) / hs[ok])
     if not 0.98 < check < 1.02:                          # the spectra must add up to the buoy's own height
         raise RuntimeError(f"{base}: 4 sqrt(m0) / Hs = {check:.3f}")
-    S = shares(fr - bw / 2, fr + bw / 2).T
+    S = shares(fr - bw / 2, fr + bw / 2, edges).T
     return t[a:][ok], np.stack([(X[ok] * bw) @ S for X in (E, E * A1, E * B1)], 1)
 
 
-def buoy(cdip_id):
+def buoy(cdip_id, edges=EDGES):
     with requests.Session() as s:
-        t, m = cdip_file(s, f"{CDIP}/archive/{cdip_id}p1/{cdip_id}p1_historic.nc")
+        t, m = cdip_file(s, f"{CDIP}/archive/{cdip_id}p1/{cdip_id}p1_historic.nc", edges)
         live = f"{CDIP}/realtime/{cdip_id}p1_rt.nc"
         if get(s, f"{live}.dds", tries=3) is None:        # the buoy is off the air (51208, December 2026): its archive alone
             print(f"cdip {cdip_id}: no realtime file, archive only", flush=True)
             return t, m
-        t2, m2 = cdip_file(s, live)
+        t2, m2 = cdip_file(s, live, edges)
     new = t2 > (t[-1] if len(t) else 0)
     return np.r_[t, t2[new]], np.r_[m, m2[new]]
 

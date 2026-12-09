@@ -2071,6 +2071,8 @@ test('Calibration: the live buoys in use are named after the box; an open calibr
   assert.equal(note(), null, 'no buoy in use: no note'); assert.deepEqual(b.timers.live().map((x) => x.ms), [600000]);
   const c = calBox(b); c.checked = false; c.dispatch('change'); await settle();
   b.fs_.last().release(CAL(false)); await settle(); assert.equal(b.timers.live().length, 0, 'the raw table is not asked for again');
+  const w = boot({ local: { 'allshore.settings.v1': { calib: true } } }); await settle(); w.fs_.last().release(CAL(true, { calib_live: '' })); await settle();
+  w.timers.fire(); await settle(); w.fs_.last().release(CAL(false, { calib_available: false })); await settle(); assert.equal(calBox(w), null, 'calibration withdrawn while no buoy was in use');
   const I = load(fakeWindow())._internals;
   assert.equal(I.recheckMs(CAL(true)), 0, 'a calibrated table without the live part'); assert.equal(I.recheckMs(CAL(true, { calib_live: 'x', model: 'GFS', split_note: NOTE_SOON })), 60000);
   assert.deepEqual([0, 3].map((n) => I.recheckAfter(CAL(true, { calib_live: 'x' }), n)), [1800000, 1800000]);

@@ -68,8 +68,9 @@ def test_reading_ndbcs_file():
     assert [t for t, _ in L.read_spectra(text[:-200])] == list(range(101, 110)), "the cut last line is dropped"
     assert L.read_spectra("") == L.read_spectra("<html>Not found</html>\n") == []
     assert 4 * math.sqrt(L.read_spectra(line(100, 2.0, at=0.12) + "\n")[0][1]) < 0.01, "an 8 s sea is no long swell"
-    bad = text.replace("2026", "2026")
-    for old, new in ((" 9.999 0.000", " 9.999 999.00"), (" 9.999 0.000", " 9.999 -1.000"), (" 9.999 0.000", " 9.999 nan"), ("(0.038)", "(0.030)")):
+    assert L.read_spectra(spec_file([(100, 0.0)])) == [], "a stuck sensor's zeros are no reading"
+    bad = text
+    for old, new in ((" 9.999 0.000", " 9.999 999.00"), (" 9.999 0.000", " 9.999 -1.000"), (" 9.999 0.000", " 9.999 nan"), ("1970 ", "99999999999999999999 "), ("(0.038)", "(0.030)")):
         head, rest = bad.split("\n", 2)[0], bad.split("\n", 2)[1:]
         assert [t for t, _ in L.read_spectra("\n".join([head, rest[0].replace(old, new)] + rest[1:]))] == list(range(100, 109)), (old, new)
 
@@ -139,6 +140,45 @@ def test_silent_and_stale_buoys():
     assert [s is None for s in out] == [s is None for s in gaps]
 
 
+def test_a_missed_reading_makes_no_zigzag():
+    """51201 without its readings of two hours, GFS too low there, the upstream buoys agreeing: no row and no later read
+    falls back to the upstream weights."""
+    h = long_height(2.0, 15.0)
+    own = [r for r in buoy(1.4 * h, newest=40.6) if not 14 < r[0] < 16]
+    for newest in range(17, 30):
+        mine, ups = [r for r in own if r[0] < newest + 0.7], [buoy(h, newest=newest + 0.6)]
+        out, used = run(mine, ups, now=newest + 1.0)
+        got = [s[1][0][0] for s in out]
+        assert used["mode"] == "both" and max(abs(a - b) for a, b in zip(got[12:], got[13:])) < 0.2, newest
+    assert L.filled({1: 1.0, 5: 3.0, 12: 0.0}) == {1: 1.0, 2: 1.5, 3: 2.0, 4: 2.5, 5: 3.0, 12: 0.0, 13: 0.0, 14: 0.0} and L.filled({}) == {}
+
+
+def test_the_quarterly_check_says_no_unless_the_live_part_is_seen_to_help(monkeypatch):
+    np = pytest.importorskip("numpy")
+    sys.path.insert(0, os.path.join(ROOT, "tools", "calib"))
+    try:
+        import live as T
+    finally:
+        sys.path.pop(0)
+
+    def verdict(n, after):
+        class W:
+            def __init__(self, *a):
+                self.raw_nw, self.tot, self.obs = np.full(n, 2.0), np.full(n, 3.0), np.full(n, 4.0)
+
+            def rows(self, age):
+                return np.arange(n), np.zeros((n, 8)), None
+
+            def total(self, i, g):
+                return np.full(n, after)
+        monkeypatch.setattr(T, "World", W)
+        lines = []
+        ok = T.check("", {"stations": {}}, DOC, lines.append)
+        assert ok != any(x.startswith("NO:") for x in lines)
+        return ok
+    assert verdict(200, 3.5) and not verdict(200, 2.5) and not verdict(200, float("nan")) and not verdict(20, 3.5) and not verdict(0, 3.5)
+
+
 def test_the_site_gives_the_tools_numbers():
     np = pytest.importorskip("numpy")
     sys.path.insert(0, os.path.join(ROOT, "tools", "calib"))
@@ -188,9 +228,13 @@ def live(world, monkeypatch):  # noqa: F811
         if "ndbc" in url:
             sid = url.rsplit("/", 1)[1].split(".")[0]
             b.asked.append("ndbc " + sid)
-            assert byte_range == (0, A._GFS_LIVE_HEAD - 1)
             if files.get(sid) is None:
                 raise A.HTTPStatusError(404)
+            if byte_range is None:
+                return files[sid].encode()
+            assert byte_range == (0, A._GFS_LIVE_HEAD - 1)
+            if len(files[sid]) <= byte_range[1]:               # as _capped_get refuses a shorter answer
+                raise IOError(f"Content-Range 'bytes 0-{len(files[sid]) - 1}/{len(files[sid])}' for bytes {byte_range}")
             return files[sid].encode()[:byte_range[1] + 1]
         key = url.split("models.test/", 1)[1]
         b.asked.append(key)
@@ -225,6 +269,7 @@ def test_checked_the_next_hours_follow_the_buoys(live):
     assert heights(on)[8] != heights(factors)[8] and heights(on)[40:] == heights(factors)[40:]
     assert on["table_html"] != factors["table_html"] and on["summary_html"] != factors["summary_html"]
     assert ask("station=51201") == raw, "the unchecked table is untouched"
+    assert len([k for k in A._FORECAST_CACHE if k[2] == "GFSC"]) == 1, "the table before the readings is let go"
     assert "11:30 AM" not in ask("station=51201&calib=1&tz=UTC")["calib_live"]
 
 

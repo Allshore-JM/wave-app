@@ -104,15 +104,17 @@ def lines_data_spec(text, rec):
 
 
 def ndbc_buoy(sid, first):
-    """(hours since 1970, energy per band) from NDBC: the year files, this year's months, the last 45 days."""
+    """(hours since 1970, energy per band) from NDBC: the year files, the months of a year without one (this year; last
+    year too until NDBC has made its file), the last 45 days."""
     rec, now = {}, datetime.now(timezone.utc).replace(tzinfo=None)
     with requests.Session() as s:
         for y in range(first.year, now.year):
             b = C.get(s, f"{NDBC}/historical/swden/{sid}w{y}.txt.gz", tries=3)
             lines_swden(gzip.decompress(b).decode() if b else "", rec)
-        for m in range(1, now.month):
+            late = y == now.year - 1 and not b
+        for y, m in [(now.year - 1, m) for m in range(1, 13) if first.year < now.year and late] + [(now.year, m) for m in range(1, now.month)]:
             name = datetime(2000, m, 1).strftime("%b")
-            b = (C.get(s, f"{NDBC}/swden/{name}/{sid}{m if m < 10 else 'abc'[m - 10]}{now.year}.txt.gz", tries=2)
+            b = (C.get(s, f"{NDBC}/swden/{name}/{sid}{m if m < 10 else 'abc'[m - 10]}{y}.txt.gz", tries=2)
                  or C.get(s, f"{NDBC}/swden/{name}/{sid}.txt", tries=2) or b"")
             lines_swden((gzip.decompress(b) if b[:2] == bytes((31, 139)) else b).decode(), rec)
         lines_data_spec((C.get(s, f"{NDBC}/realtime2/{sid}.data_spec", tries=3) or b"").decode(), rec)
@@ -131,7 +133,7 @@ def collect(out, workers, targets=TARGETS, days_back=None):
     for sid in (UP, UP2) + tuple(targets):
         t, e = cdip_buoy(sid) if sid in C.STATIONS else ndbc_buoy(sid, first)
         np.savez_compressed(os.path.join(out, f"buoy_{sid}.npz"), t=t, e=e)
-        print(f"{sid}: {len(t)} spectra to {C.EPOCH + timedelta(hours=float(t[-1]))}, last Hs {4 * math.sqrt(e[-1].sum()):.1f} m", flush=True)
+        print(f"{sid}: {len(t)} spectra" + (f" to {C.EPOCH + timedelta(hours=float(t[-1]))}, last Hs {4 * math.sqrt(e[-1].sum()):.1f} m" if len(t) else ""), flush=True)
     days, d, i = [], first, 0
     while d <= now - timedelta(hours=7):
         if d.month >= 10 or d.month <= 4 or i % 2 == 0:
@@ -166,16 +168,18 @@ class Buoy:
     """3-hour means of a buoy's long and whole energy (m2) at any hour."""
 
     def __init__(self, files, bands):
-        self.parts = []
+        self.parts, self.width = [], len(bands) + 1
         for path in files:
             z = np.load(path)
+            if not len(z["t"]):                          # a buoy off the air: the other one counts
+                continue
             e = z["e"].astype(float)
             cols = np.stack([e @ b(1 / np.r_[.0375, (EDGES[1:-2] + EDGES[2:-1]) / 2, .3]) for b in bands] + [e.sum(1)], 1)
             self.parts.append((z["t"], np.concatenate([np.zeros((1, cols.shape[1])), np.cumsum(cols, 0)])))
 
     def at(self, hours):
         """[hour, band..., whole]: the mean of the buoys that have at least 2 spectra in the 3 h."""
-        tot, n = 0.0, 0.0
+        tot, n = np.zeros((len(hours), self.width)), np.zeros(len(hours))
         for t, c in self.parts:
             a, b = np.searchsorted(t, hours - 1.5), np.searchsorted(t, hours + 1.5, "right")
             ok = (b - a >= 2).astype(float)
@@ -227,9 +231,10 @@ def samples(T, own, up_at, age):
                 continue
             I.append(i)
             X.append([1, own[a], own[b]] + ups)
-    X = np.array(X)
+    X = np.array(X, float).reshape(-1, 8)
     ok = np.isfinite(X).all(1)
-    return np.array(I)[ok], X[ok], (np.array([T.hour[i] for i in I])[ok] - age)
+    I = np.array(I, int)[ok]
+    return I, X[ok], T.hour[I] - age
 
 
 class World:
@@ -322,12 +327,13 @@ def check(data, calib, doc, out=print):
             q = W.raw_nw[I] >= 1.5
             b, p, o = b + [W.tot[I][q]], p + [W.total(I, X @ np.array(modes["both"][doc["ages"].index(age)]))[q]], o + [W.obs[I][q]]
         b, p, o = map(np.concatenate, (b, p, o))
-        if len(o) < 100:
-            out(f"live correction {sid}: only {len(o)} hours of 1.5+ m swell with every buoy: not judged")
+        if len(o) < 100:                                 # a buoy off the air, or downloads that failed
+            fine = False
+            out(f"NO: {sid}: the live correction could not be judged: only {len(o)} hours of 1.5+ m swell with every buoy")
             continue
         eb, ep = F.rmse(b, o), F.rmse(p, o)
         out(f"live correction {sid}, 1-7 h ahead ({len(o)} hours of 1.5+ m swell): factors alone {eb:.3f} m, with the live buoys {ep:.3f}")
-        if ep >= eb:
+        if not ep < eb:
             fine = False
             out(f"NO: {sid}: the live correction (gfs_calib_live.json) no longer helps; GFS_CALIB_LIVE=0 in Render turns it off")
     return fine

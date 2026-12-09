@@ -3849,8 +3849,13 @@ def _gfs_live_refresh():
     rows = {}
     for sid in doc["upstream"] + stations:
         try:
-            head = _capped_get(f"{NDBC_REALTIME_DIR}{sid}.data_spec", _GFS_LIVE_HEAD, {"Accept-Encoding": "identity"}, _FAR_FETCH_TIMEOUT,
-                               _FAR_FETCH_MAX_S, byte_range=(0, _GFS_LIVE_HEAD - 1))
+            ask = (f"{NDBC_REALTIME_DIR}{sid}.data_spec", _GFS_LIVE_HEAD, {"Accept-Encoding": "identity"}, _FAR_FETCH_TIMEOUT, _FAR_FETCH_MAX_S)
+            try:
+                head = _capped_get(*ask, byte_range=(0, _GFS_LIVE_HEAD - 1))
+            except IOError as exc:
+                if not str(exc).startswith("Content-Range"):
+                    raise
+                head = _capped_get(*ask)     # a buoy just back on the air: its whole file is shorter than the head
             rows[sid] = gfs_calib_live.read_spectra(head.decode("ascii", "replace"))
         except Exception as exc:             # noqa: BLE001 - the other buoys still count
             rows[sid] = []
@@ -4235,6 +4240,10 @@ def parse_gfs_spectral(station_id: str, target_tz_name: str | None = None, calib
         live = _gfs_live_for(station_id) if calib else None          # new readings: a new key, so a new table
         key = (station_id, tz, "GFSC" if calib else "GFSS", spectral_run, site_run or "") + ((live["key"],) if live else ()) + _rrfs_key()
         data = _forecast_singleflight(key, lambda: _parse_gfs_spectral_uncached(station_id, target_tz_name, spectral_run, calib, live))
+        if live:                                                     # the tables of older readings: never asked for again
+            with _CACHE_LOCK:
+                for k in [k for k in _FORECAST_CACHE if k[:3] == key[:3] and k != key]:
+                    del _FORECAST_CACHE[k]
         if data and not data[-1]:
             with _GSPEC_LOCK:
                 _GSPEC["spectral"] += 1

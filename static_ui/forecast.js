@@ -351,7 +351,8 @@
   }
   function sameAnswer(a, b) {                       // the same run and the same split: nothing on screen would change
     var ca = a && a.graph_header ? a.graph_header.cycle : null, cb = b && b.graph_header ? b.graph_header.cycle : null;
-    return ca === cb && (a.split || '') === (b.split || '') && (a.split_note || '') === (b.split_note || '') && (a.calib_live || '') === (b.calib_live || '');
+    return ca === cb && (a.split || '') === (b.split || '') && (a.split_note || '') === (b.split_note || '') && (a.calib_live || '') === (b.calib_live || '') &&
+      (a.calib_on === true) === (b.calib_on === true) && (a.calib_available === true) === (b.calib_available === true);
   }   // a gap, or a split note: the prior run's table while the new run's analysis runs, or NOAA's split meanwhile (§77, §77c)
   function createLoader(deps, state) {
     var cache = new Map(), seq = 0, ctrl = null;

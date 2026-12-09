@@ -191,11 +191,12 @@ class _Bounded:
         the OOM killer or a segfault: multiprocessing then calls neither callback, G48a P3-1) is reported as that
         station's failure and left out; past the deadline the budget is spent."""
         for sid, r in self.pending:
-            left = None if deadline is None else max(0.0, deadline - time.monotonic())
-            r.wait(TASK_MAX_S if left is None else min(left, TASK_MAX_S))
+            left = None if deadline is None else deadline - time.monotonic()
+            cut = left is not None and left <= TASK_MAX_S         # this wait ends at the deadline, not at TASK_MAX_S
+            r.wait(TASK_MAX_S if left is None else max(0.0, min(left, TASK_MAX_S)))
             if r.ready():
                 continue
-            if deadline is not None and time.monotonic() > deadline:
+            if cut:          # what bounded the wait decides, not a second clock read: a timed wait can end a hair early
                 raise BudgetExceeded("the build budget ran out")
             with self.lock:
                 self.results.append((sid, None, 0, f"worker failed: no answer within {TASK_MAX_S} s", None))

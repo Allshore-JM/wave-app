@@ -352,6 +352,33 @@ def test_drain_honours_the_deadline_for_a_task_that_never_answers(monkeypatch):
     gate.set()
 
 
+class _EarlyWake:
+    """A pool answer that never comes and whose timed wait returns at once: a wait that ends before its timeout."""
+
+    def wait(self, timeout=None):
+        pass
+
+    def ready(self):
+        return False
+
+
+def test_drain_decides_by_what_bounded_the_wait_not_by_a_second_clock_read(monkeypatch):
+    """A timed wait can end a hair before the deadline (seen on Windows: 4 waits in 300). drain still says the budget is
+    spent when the deadline bounded the wait, and books the station as lost only when TASK_MAX_S did."""
+    monkeypatch.setattr(G, "TASK_MAX_S", 5.0)
+    box = G._Bounded(None, 1)
+    box.pending = [("S00", _EarlyWake())]
+    with pytest.raises(W.BudgetExceeded):
+        box.drain(deadline=time.monotonic() + 2.0)              # the deadline comes first; the wait woke 'early'
+    box = G._Bounded(None, 1)
+    box.pending = [("S00", _EarlyWake())]
+    res = box.drain(deadline=time.monotonic() + 60.0)            # TASK_MAX_S comes first: the worker is gone
+    assert box.lost == 1 and res[0][0] == "S00" and "no answer within 5.0 s" in res[0][3]
+    box = G._Bounded(None, 1)
+    box.pending = [("S00", _EarlyWake())]
+    assert box.drain()[0][3].startswith("worker failed") and box.lost == 1     # no deadline at all
+
+
 def test_a_kept_part_whose_direction_rounds_to_360_is_stored_as_0():
     base = RUN_DT.replace(tzinfo=None)
     rec, _ = G.encode_steps({base: (1.0, [{"hs": 0.5, "tp": 10.0, "dir": 359.6, "ws": False, "label": 1}])}, RUN_DT)

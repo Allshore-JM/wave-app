@@ -94,7 +94,9 @@ def reader(objects, calls=None, root="https://models.example"):
             calls.append(("range", key, a, b))
         return objects[key][a:b + 1]
 
-    return W.RrfsWinds(lambda: root, get_bytes, get_range, wall=lambda: WALL)
+    r = W.RrfsWinds(lambda: root, get_bytes, get_range, wall=lambda: WALL)
+    r.hedge_after = 60.0          # no second request on a busy machine: these tests count the reads (hedging has its own)
+    return r
 
 
 def test_station_newest_source_wins_per_hour(bucket):

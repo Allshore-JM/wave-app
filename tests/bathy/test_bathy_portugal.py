@@ -8,6 +8,8 @@ import zipfile
 import numpy as np
 import pytest
 
+pytest.importorskip("scipy")          # build_bathy -> bathy_water needs it at import
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools", "bathy"))
 import bathy_prep as P          # noqa: E402

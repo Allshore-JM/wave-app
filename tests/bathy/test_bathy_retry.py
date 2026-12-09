@@ -8,6 +8,8 @@ import urllib.request
 
 import pytest
 
+pytest.importorskip("scipy")          # build_bathy -> bathy_water needs it at import
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "bathy"))
 import build_bathy as B  # noqa: E402

@@ -889,6 +889,7 @@ def test_band_line_steps_are_measured(tmp_path, monkeypatch, east_order):
 
 
 def test_two_tier_reads_only_the_tiles_the_band_needs(tmp_path, monkeypatch, east_order):
+    pytest.importorskip("scipy")
     tdir, v1, reg, band = _two_tier_world(tmp_path)
     monkeypatch.setattr(V2, "BAND", band)
     name, r = "us-test", reg["us-test"]
@@ -985,6 +986,7 @@ def test_edge_fill_carries_the_data_across_a_box_line():
     """G73 #3: the bathy tiles mark the pixels on a region's box line 'outside'; edge_fill gives those within px of the
     line the nearest data class, so a river stays water and a beach stays land across the line, and pixels farther
     than px from the line stay 'outside' (GSHHG fills them)."""
+    pytest.importorskip("scipy")
     O, L, W = V2.OUT, V2.LAND, V2.WATER
     n = 20
     lons = np.arange(n) * 0.001 - 80.0

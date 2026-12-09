@@ -32,6 +32,10 @@ GATE_FIXED, GATE_LIVE = 0.95, 0.85
 COLS = {"both": slice(0, 4), "up": slice(1, 4), "own": slice(0, 1)}
 BIG = 2.5                                                # m
 AGES = L.AGES[:6]                                        # gone by 18 h after the readings (plan, 2026-12-08)
+SIZES = (0.5, 1.25, 2.5)                                 # m: the grid's GFS swell heights (plan, 2026-12-09)
+LAM, HUBER = 150.0, 0.6                                  # pull toward the two-number rule; s: errors past this count less
+GRID_WORSE, TIE_S = 1.01, 0.01                           # no judged group worse than this share of the rule; s
+LIVE_STATIONS = ("51201",)                               # the live part only where the site reads the station's buoy
 
 
 def spectra(cdip_id):
@@ -111,6 +115,78 @@ class Fixed:
             self.side.append((T, H, A, truth(spec[0], O, T, A, some & (H >= least) & sector(A, s) & (D.day <= 5), lo, hi)))
 
 
+class Every:
+    """Each hour's main long swell (9.5 s and more, not wind sea) and main short swell (6-9.5 s), any direction, 0.4 m and
+    more: GFS's period, height, direction, the buoy's error (s) and the hour's lead, day and season."""
+
+    def __init__(self, D, spec):
+        O, tp, dr = means(spec[1], spec[2], D.hour), D.p[:, :, 1], D.p[:, :, 2]
+        T, H, A, d, lg = [], [], [], [], []
+        for ok, lo, hi, long in (((tp >= 9.5) & ~D.ws, 0, .11, True), ((tp >= 6) & (tp < 9.5), .1, .18, False)):
+            some, k, n = strongest(D.phs, tp, ok)
+            T.append(tp[n, k]), H.append(D.phs[n, k]), A.append(dr[n, k]), lg.append(np.full(len(k), long))
+            d.append(truth(spec[0], O, T[-1], A[-1], some & (H[-1] >= .4), lo, hi))
+        self.T, self.H, self.A, self.d, self.long = map(np.concatenate, (T, H, A, d, lg))
+        self.day, self.lead, self.season, self.hour = (np.tile(x, 2) for x in (D.day, D.lead, D.season, D.hour))
+        self.ok = np.isfinite(self.d) & (self.hour < F.EVENT[0])
+        self.W = (F.size_nodes(self.H, SIZES)[:, :, None] * F.nodes(self.T, self.A)[:, None, :]).reshape(len(self.T), -1)
+        self.fade = np.clip((P.END_H - self.lead) / (P.END_H - P.FULL_H), 0, 1)
+        self.taper = np.clip((self.T - 5) / 1.5, 0, 1)
+
+    def groups(self):
+        """[(name, rows, rule)]: what the grid is judged on (rule: beat / keep / tie, against the two-number rule)."""
+        A, H, lg = self.A, self.H, self.long
+        wnw, n_, ne, s_ = (A - 255) % 360 <= 80, (A - 335) % 360 <= 40, (A - 15) % 360 <= 45, (A - 150) % 360 <= 70
+        return [("every main swell", np.ones(len(A), bool), "beat"), ("main swells 2+ m", H >= 2, "tie"),
+                ("long W-NW 255-335, 1+ m", lg & wnw & (H >= 1), "keep"), ("long W-NW, 0.4-1 m", lg & wnw & (H < 1), "keep"),
+                ("long NNW-N 335-15, 1+ m", lg & n_ & (H >= 1), "keep"), ("long NNE-NE 15-60, 0.75+ m", lg & ne & (H >= .75), "keep"),
+                ("long S 150-220", lg & s_, "keep"), ("short NNE-E 20-110, 0.8+ m", ~lg & sector(A, NE) & (H >= .8), "keep"),
+                ("short N-NNW 335-20", ~lg & ((A - 335) % 360 <= 45), "keep")]
+
+
+def node_rule(shift):
+    """The two-number rule's shift at the grid's nodes (every size), before the short-period taper."""
+    return np.tile(np.array([P.fixed(shift, 10.0, d) for d in np.tile(np.arange(F.DIRS) * 45.0, len(F.TP))]), len(SIZES))
+
+
+def fit_grid(W, y, g0):
+    """The grid (s) from errors y: ridge toward g0, errors past HUBER counted less (the middle of the errors decides)."""
+    g = np.linalg.solve(W.T @ W + LAM * np.eye(W.shape[1]), W.T @ y + LAM * g0)
+    for _ in range(8):
+        w = np.minimum(1, HUBER / np.maximum(abs(y - W @ g), 1e-6))
+        g = np.linalg.solve(W.T @ (W * w[:, None]) + LAM * np.eye(W.shape[1]), W.T @ (y * w) + LAM * g0)
+    return np.clip(g, P.GRID_LOW, P.GRID_HIGH)
+
+
+def grid_doc(grid):
+    """A v2 file's frame around one station's grid (for gfs_calib_period's own lookups)."""
+    return {"periods": F.TP.tolist(), "sizes": list(SIZES)}, {"grid": [float(x) for x in grid]}
+
+
+def judge_grid(sid, E, shift, out=print):
+    """(the grid from all seasons, or None when held out it does not beat the two-number rule `shift` as the plan asks)."""
+    pred, rule = np.zeros(len(E.d)), np.zeros(len(E.d))
+    for z in np.unique(E.season):
+        q, tr = E.season == z, E.ok & (E.day <= 2) & (E.season != z)
+        pred[q] = (E.W[q] @ fit_grid(E.W[tr], E.d[tr], node_rule(shift)) * E.taper[q] * E.fade[q])
+    rule = np.array([P.fixed(shift, t, a) for t, a in zip(E.T, E.A)]) * E.fade
+    fails = []
+    out(f"{sid} period grid, typical error (s): GFS / two numbers / grid   [share within 0.5 s]")
+    for lab, dq in (("days 0-1", E.day <= 1), ("days 2-3", (E.day >= 2) & (E.day <= 3)), ("days 4-5", (E.day >= 4) & (E.day <= 5))):
+        for name, q, how in E.groups():
+            q = q & E.ok & dq
+            if q.sum() < 80:
+                continue
+            a, b, c = rms(E.d[q]), rms(E.d[q] - rule[q]), rms(E.d[q] - pred[q])
+            bad = (how == "beat" and lab == "days 0-1" and not c < b) or (how == "tie" and c > b + TIE_S) or (how == "keep" and c > GRID_WORSE * b)
+            fails += [f"{name}, {lab}"] if bad else []
+            out(f"  {lab} {name:>28} n={q.sum():5d}: {a:.2f} / {b:.2f} / {c:.2f}   [{np.mean(abs(E.d[q]) <= .5):.0%}, "
+                f"{np.mean(abs(E.d[q] - rule[q]) <= .5):.0%}, {np.mean(abs(E.d[q] - pred[q]) <= .5):.0%}]{'   NO' if bad else ''}")
+    out(f"{sid} PERIOD GRID: {'USED' if not fails else 'NOT USED (' + '; '.join(fails) + ')'}")
+    tr = E.ok & (E.day <= 2)
+    return None if fails else fit_grid(E.W[tr], E.d[tr], node_rule(shift))
+
+
 class Live:
     """Both errors (the rule's own functions) and the truth at live.py's 3-hour table steps."""
 
@@ -135,8 +211,12 @@ class Live:
                 ups.append((fu, means(z["t"] * 3600, z["e"][:, :len(fu)].astype(float) / .005, U.hour)))
         self.up = S.filled({int(h): x for h, x in zip(U.hour, self.errors(U, ups)) if x is not None})
         some, k, n = strongest(T.phs, T.tp, (T.tp >= 9.5) & ~T.ws)
-        self.tp, self.hs, A = T.tp[n, k], T.phs[n, k], T.dir[n, k]
-        self.d = truth(spec[0], O, self.tp, A, some & (self.hs >= .7) & sector(A, NW), 0, .11)
+        self.tp, self.hs, self.A = T.tp[n, k], T.phs[n, k], T.dir[n, k]
+        self.d = truth(spec[0], O, self.tp, self.A, some & (self.hs >= .7) & sector(self.A, NW), 0, .11)
+
+    def base(self, doc, s):
+        """The fixed part's shift (s) of each row's main swell (every row is within the first day: no fade)."""
+        return np.array([P.fixed_of(doc, s, t, a, h) for t, a, h in zip(self.tp, self.A, self.hs)])
 
     @staticmethod
     def errors(T, buoys):
@@ -192,11 +272,15 @@ def judge(sid, data, live, out=print):
         out(f"{sid} {name}: middle error {np.median(d[c]):+.2f} s; typical error now -> shifted: "
             + ", ".join(f"{k} {v[0]:.2f} -> {v[1]:.2f} (n={v[2]})" for k, v in e.items())
             + f"; within 0.5 s {np.mean(abs(d[c]) <= .5):.0%} -> {np.mean(abs((d - p)[c]) <= .5):.0%}. PERIOD GATE {'PASS' if good else 'FAIL'} {raw_shift[-1]}")
+    grid = judge_grid(sid, Every(D, spec), shift, out)
+    frame, entry = grid_doc(grid) if grid is not None else ({}, {"shift": shift})
+    fixed_ok = (grid is not None or shift[0] > 0) and sid in LIVE_STATIONS
     V = Live(sid, live, spec)
     T, weights, res = V.T, {m: [] for m in COLS}, {}
+    base = V.base(frame, entry) if grid is not None else V.base({}, {"shift": raw_shift})
     for age in AGES:
         I, Z = V.rows(age)
-        y, s, tr, big = V.d[I] - raw_shift[0], T.season[I], T.hour[I] < F.EVENT[0], V.hs[I] >= 1
+        y, s, tr, big = V.d[I] - base[I], T.season[I], T.hour[I] < F.EVENT[0], V.hs[I] >= 1
         line = f"{sid} live, clock {age - L.CLOCK:+3d} h:"
         for mode, c in COLS.items():
             g = np.zeros(len(y))
@@ -214,7 +298,7 @@ def judge(sid, data, live, out=print):
                     line += f" {mode} only {n} {e[2]:.2f};"
         out(line + f" weights {weights['both'][-1]}")
         if age in (6, 12) and (~tr).any():
-            out("   EVENT " + "; ".join(f"{C.EPOCH + timedelta(hours=int(T.hour[i])):%d/%H}Z {V.tp[i]:.1f} -> {V.tp[i] + raw_shift[0] + v:.1f}, buoy {V.tp[i] + V.d[i]:.1f}"
+            out("   EVENT " + "; ".join(f"{C.EPOCH + timedelta(hours=int(T.hour[i])):%d/%H}Z {V.tp[i]:.1f} -> {V.tp[i] + base[i] + v:.1f}, buoy {V.tp[i] + V.d[i]:.1f}"
                                         for i, v in zip(I[~tr], G[~tr])))
     good = {}
     for mode in COLS:                                    # up to the first age that does not help
@@ -222,9 +306,9 @@ def judge(sid, data, live, out=print):
             not res[mode, age, n][2] < min(res[mode, age, n][:2]) for n in ("1.5+ m", f"{BIG}+ m"))), len(AGES))
         weights[mode] = [w if k < good[mode] else [0.0] * len(w) for k, w in enumerate(weights[mode])]
     n = good["both"]
-    ok = shift[0] > 0 and all(a in AGES[:n] and res["both", a, "1.5+ m"][2] <= GATE_LIVE * res["both", a, "1.5+ m"][0] for a in L.GATE_AGES)
+    ok = fixed_ok and all(a in AGES[:n] and res["both", a, "1.5+ m"][2] <= GATE_LIVE * res["both", a, "1.5+ m"][0] for a in L.GATE_AGES)
     out(f"{sid} LIVE PERIOD GATE {'PASS' if ok else 'FAIL'}, ages that help: {good}")
-    return {"shift": shift, **({"live": {m: w[:n] for m, w in weights.items()}} if ok else {})}
+    return {**entry, **({"live": {m: w[:n] for m, w in weights.items()}} if ok else {})}
 
 
 def check(data, live, doc, out=print):
@@ -235,7 +319,21 @@ def check(data, live, doc, out=print):
         spec = spectra(C.STATIONS[sid])
         X = Fixed(sid, data, spec)
         year = X.D.hour > X.D.hour.max() - 365 * 24
-        for name, v, (T, H, A, d) in zip(("NW", "NE-E"), s["shift"], X.side):
+        if "grid" in s:                                  # the grid: every main swell of the first two days
+            E = Every(X.D, spec)
+            q = E.ok & (E.day <= 1) & (E.hour > X.D.hour.max() - 365 * 24)
+            p = np.array([P.fixed_of(doc, s, t, a, h) for t, a, h in zip(E.T[q], E.A[q], E.H[q])])
+            if q.sum() < 100:
+                if spec[1][-1] > 3600 * (X.D.hour.max() - 24 * 60):
+                    fine = False
+                    out(f"NO: {sid}: the period grid cannot be judged ({q.sum()} hours)")
+            else:
+                a, b = rms(E.d[q]), rms(E.d[q] - p)
+                out(f"periods {sid}, grid, last 12 months of data ({q.sum()} main swells): GFS {a:.2f} s, shifted {b:.2f}")
+                if not b < a:
+                    fine = False
+                    out(f"NO: {sid}: the period grid no longer helps; GFS_CALIB_PERIOD=0 in Render turns it off")
+        for name, v, (T, H, A, d) in zip(("NW", "NE-E"), s.get("shift", (0, 0)), X.side):
             q = np.isfinite(d) & year & (X.D.day <= 1)
             if v and q.sum() < 100:
                 if spec[1][-1] > 3600 * (X.D.hour.max() - 24 * 60):      # a buoy long off the air cannot be judged; one that reports can
@@ -254,7 +352,8 @@ def check(data, live, doc, out=print):
             I, Z = V.rows(age)
             q = (V.hs[I] >= 1.5) & (V.T.hour[I] > V.T.hour.max() - 365 * 24)
             g = Z[q] @ np.array(s["live"]["both"][doc["ages"].index(age)])
-            e.append(np.c_[V.d[I][q], V.d[I][q] - s["shift"][0], V.d[I][q] - s["shift"][0] - g])
+            base = V.base(doc, s)[I][q]
+            e.append(np.c_[V.d[I][q], V.d[I][q] - base, V.d[I][q] - base - g])
         e = np.concatenate(e)
         a, f, b = (rms(e[:, k]) for k in range(3))
         if len(e) < 100 or not b < min(a, f):
@@ -279,13 +378,14 @@ def main():
             print(f"NO: the period part could not be checked: {type(exc).__name__}: {exc}", flush=True)
             raise
     got = {sid: judge(sid, a.data, a.live) for sid in a.stations.split(",")}
-    got = {sid: s for sid, s in got.items() if any(s["shift"])}
+    got = {sid: s for sid, s in got.items() if "grid" in s or any(s["shift"])}
     if a.write and got:
         n = min((len(s["live"]["both"]) for s in got.values() if "live" in s), default=1)
         for s in got.values():
             if "live" in s:
                 s["live"] = {m: w[:n] for m, w in s["live"].items()}
-        doc = {"format": P.FORMAT, "gfs": F.GFS, "ages": list(AGES[:n]), "end": L.AGES[n], "stations": got}
+        doc = {"format": P.FORMAT, "gfs": F.GFS, "periods": F.TP.tolist(), "directions": F.DIRS, "sizes": list(SIZES),
+               "ages": list(AGES[:n]), "end": L.AGES[n], "stations": got}
         with open(a.write, "w", encoding="utf-8", newline="\n") as f:
             json.dump(doc, f, separators=(",", ":"))
     return 0

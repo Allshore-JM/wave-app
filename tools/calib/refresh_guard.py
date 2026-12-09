@@ -44,6 +44,7 @@ def check(old, new, data, version):
         bad.append(f"NOAA's GFS version is {'v%d.%d' % tuple(version) if version else 'unreadable'}; the factors are for {new['gfs']}")
     if any(old.get(k) != new.get(k) for k in (set(old) | set(new)) - {"stations", "trained"}):
         bad.append("the factors file's rules changed, not only its factors")
+        return False, lines + [f"NO: {b}" for b in bad]           # a new format or grid is the owner's to publish
     if set(old["stations"]) != set(new["stations"]):
         bad.append(f"the stations changed: {', '.join(sorted(old['stations']))} -> {', '.join(sorted(new['stations']))}")
     judged = 0
@@ -52,7 +53,8 @@ def check(old, new, data, version):
         D, a, b, was = data[sid], np.array(old["stations"][sid]), np.array(new["stations"][sid]), old["trained"][sid]
         move = abs(b - a)
         g, n = np.unravel_index(move.argmax(), move.shape)
-        tp, side = new["periods"][n // 8], NAMES[n % 8]
+        k = 8 * len(new["periods"])
+        tp, side, size = new["periods"][n % k // 8], NAMES[n % 8], gfs_calib.sizes(new)[n // k]
         if move.max() > MOVE + 1e-9:
             bad.append(f"{sid}: {(move > MOVE + 1e-9).sum()} of {move.size} factors moved by more than {MOVE:.2f}")
         if np.ptp(b, axis=0).max() > LEADS_AGREE:
@@ -64,7 +66,7 @@ def check(old, new, data, version):
         near = D.day <= 5
         ho, hn = (F.apply(D, F.height_factors(D, list(x ** 2)))[0] for x in (a, b))
         lines.append(f"{sid}: {len(D.hour)} hours ({was['hours']} before). Largest factor change {move.max():.2f} "
-                     f"({tp:g} s from {side}: {a[g, n]:.2f} -> {b[g, n]:.2f}). In past forecasts the total height changes by "
+                     f"({tp:g} s from {side}{f', GFS swell {size:g} m' if 'sizes' in new else ''}: {a[g, n]:.2f} -> {b[g, n]:.2f}). In past forecasts the total height changes by "
                      f"{np.quantile(abs(hn - ho)[near], .99) * 3.2808:.1f} ft or less in 99 % of hours, {abs(hn - ho)[near].max() * 3.2808:.1f} ft at most.")
         year = near & (D.hour > today - 365 * 24)
         fresh = near & (D.hour > last)

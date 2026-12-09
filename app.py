@@ -3855,7 +3855,7 @@ def _gfs_period_apply(station_id, run_dt, raw, dec, live, hold):
         if new_own is not None:
             own.update(_gfs_period_errors(raw, start, [mine], math.floor(new_own)))
         own, up = gfs_calib_live.filled(own), gfs_calib_live.filled(snap["period_up"])
-    return gfs_calib_period.correct(doc, station_id, dec, start, own, up, new_own, new_up, hold)
+    return gfs_calib_period.correct(doc, station_id, dec, start, own, up, new_own, new_up, hold, raw)
 
 
 def _gfs_live_steps(root, run, station_id):

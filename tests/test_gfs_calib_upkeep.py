@@ -17,6 +17,7 @@ import gfs_calib as C  # noqa: E402
 import watch as W  # noqa: E402
 
 DOC = C.load(os.path.join(ROOT, "gfs_calib.json"))
+NG = len(C.sizes(DOC)) * 8 * len(DOC["periods"])            # values in one lead grid
 
 
 def listing(*versions, prod=True):
@@ -177,7 +178,8 @@ def made_up(G, sid, boost=1.2, more=0):
         n = len(hour)
         day, lead, u = np.zeros(n, int), np.zeros(n), np.full(n, 5.0)
         hs, phs, ws = np.full(n, 1.5), np.tile([1.5, 0, 0, 0, 0, 0], (n, 1)), np.zeros((n, 6), bool)
-        w = G.F.nodes(np.full((n, 6), 16.0), np.full((n, 6), 315.0))
+        w8 = G.F.nodes(np.full((n, 6), 16.0), np.full((n, 6), 315.0))
+        w = G.F.nodes(np.full((n, 6), 16.0), np.full((n, 6), 315.0), phs)
         e = np.zeros((n, 6, 3, G.F.NB))
         obs_hs = hs * boost
     return D
@@ -187,7 +189,7 @@ def ruling(G, change=lambda d: None, version=(16, 3), old_change=lambda d: None,
     """The guard's verdict on flat x1.2 factors after `change`."""
     old = copy.deepcopy(DOC)
     for sid in old["stations"]:
-        old["stations"][sid], old["trained"][sid]["hours"] = [[1.2] * 48 for _ in range(3)], 400
+        old["stations"][sid], old["trained"][sid]["hours"] = [[1.2] * NG for _ in range(3)], 400
     old_change(old)
     new = copy.deepcopy(old)
     change(new)
@@ -196,13 +198,13 @@ def ruling(G, change=lambda d: None, version=(16, 3), old_change=lambda d: None,
 
 
 def all_factors(value, sid="51201"):
-    return lambda d: d["stations"].update({sid: [[value] * 48 for _ in range(3)]})
+    return lambda d: d["stations"].update({sid: [[value] * NG for _ in range(3)]})
 
 
 def one_factor(value, grids=(0, 1, 2)):
     def change(d):
         for g in grids:
-            d["stations"]["51201"][g][3] = value             # 6 s from SE: no hour here uses it
+            d["stations"]["51201"][g][3] = value             # 6 s from SE, small swells: no hour here uses it
     return change
 
 
@@ -216,6 +218,7 @@ def test_the_guard_lets_small_moves_through(guard):
     ("version", dict(version=(17, 0))), ("version", dict(version=None)),
     ("rules changed", dict(change=lambda d: d["limits"].update(swell=[0.5, 2.0]))),
     ("rules changed", dict(change=lambda d: d.update(extra=1))),
+    ("rules changed", dict(change=lambda d: d.update(sizes=[0.5, 1.5]))),
     ("stations changed", dict(change=lambda d: (d["stations"].pop("51205"), d["trained"].pop("51205")))),
     ("stations changed", dict(change=lambda d: (d["stations"].update({"51208": d["stations"]["51201"]}),
                                                 d["trained"].update({"51208": d["trained"]["51201"]})))),

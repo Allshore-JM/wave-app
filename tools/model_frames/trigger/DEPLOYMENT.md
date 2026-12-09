@@ -25,8 +25,10 @@ Cron: `* * * * *` UTC (Settings -> Trigger events after a successful deploy; pla
 one workflow whose minute it is (`GH_PERIOD` 10: every workflow once per 10 minutes; `GH_MINUTE` pins the radar job to
 :05, :15 ...; the others take minutes 0-4 and 6-9 in `GH_WORKFLOW`'s order; `model-sst.yml` also at minute 5 of the
 hour) on `Live-Buoy-Update`, instead of all ten in the same second: GitHub's free plan runs 20 jobs at once across the
-whole account. Before it dispatches, the tick counts the repository's runs that are running or queued (two Actions API
-calls with `per_page=1`, reading only `total_count`); at `GH_MAX_ACTIVE` (12) or more the workflow is held to its next
+whole account. Before it dispatches, the tick counts the repository's runs that are running or queued and were created in the last
+6 hours (`ACTIVE_WINDOW_H`; two Actions API calls with `per_page=1` and `created>=`, reading only `total_count`: GitHub
+left 11 runs queued for good on 2026-12-07 that could be neither cancelled nor deleted, and counted they held most
+dispatches for two days); at `GH_MAX_ACTIVE` (12) or more the workflow is held to its next
 minute (10 min later) and the log says `held ...`; a failed count never stops a dispatch (`count failed ...;
 dispatched anyway`). Each job short-circuits in ~20 s when its live run is current, and a workflow that cannot be
 dispatched ends the tick as an error naming it. Runs it starts appear in GitHub Actions with the event

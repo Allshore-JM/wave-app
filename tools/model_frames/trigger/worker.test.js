@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import worker, { activeRuns, dispatch, dispatchAll, HOURLY_MINUTE, maxActive, minutesOf, periodOf, tick, tickWorkflows, workflows } from "./worker.js";
+import worker, { ACTIVE_WINDOW_H, activeRuns, dispatch, dispatchAll, HOURLY_MINUTE, maxActive, minutesOf, periodOf, tick, tickWorkflows, workflows } from "./worker.js";
 
 const ENV = { GH_REPO: "Allshore-JM/wave-app", GH_WORKFLOW: "model-frames.yml", GH_REF: "Live-Buoy-Update", GITHUB_TOKEN: "t0k3n" };
 const BOTH = { ...ENV, GH_WORKFLOW: "model-frames.yml,model-points.yml" };
@@ -196,11 +196,12 @@ test("the spread: one workflow a minute, each once per period, the hourly one at
 
 test("the run count asks for in_progress and queued with per_page=1 and adds the totals", async () => {
   const f = api({ inProgress: 3, queued: 2 });
-  assert.equal(await activeRuns(ENV, f), 5);
+  assert.equal(await activeRuns(ENV, f, new Date(Date.UTC(2026, 11, 9, 5, 50, 7, 123))), 5);
   assert.equal(f.calls.length, 2);
   for (const [i, s] of [[0, "in_progress"], [1, "queued"]]) {
     const { url, init } = f.calls[i];
-    assert.equal(url, `https://api.github.com/repos/Allshore-JM/wave-app/actions/runs?status=${s}&per_page=1&exclude_pull_requests=true`);
+    assert.equal(url, `https://api.github.com/repos/Allshore-JM/wave-app/actions/runs?status=${s}&per_page=1&exclude_pull_requests=true&created=%3E%3D2026-12-08T23:50:07Z`,
+      "only the runs created in the last ACTIVE_WINDOW_H (6) hours, whole seconds");
     assert.equal(init.method, "GET");
     assert.equal(init.headers.Authorization, "Bearer t0k3n");
     assert.equal(init.headers.Accept, "application/vnd.github+json");
@@ -287,6 +288,44 @@ test("scheduled: one minute's tick logs what went, what waited and why", async (
   assert.match(logs[0], /^dispatched model-radar[.]yml@Live-Buoy-Update; held model-sst[.]yml: 7 runs active [(]cap 8[)] [(]cron [*] [*] [*] [*] [*][)]$/);
   assert.match(logs[1], /^dispatched model-gfsspec[.]yml@Live-Buoy-Update; count failed [(]count in_progress: HTTP 502[)]; dispatched anyway/);
   assert.match(logs[2], /^nothing due/);
+});
+
+// A GitHub API stand-in over real runs: {status, created} each; the count honours the status and created>= filters.
+function runsApi(runs) {
+  const calls = [];
+  const fn = async (url, init) => {
+    calls.push({ url, init });
+    if (url.includes("/actions/runs?")) {
+      const q = new URL(url).searchParams;
+      const since = (q.get("created") || "").replace(/^>=/, "");
+      const n = runs.filter((r) => r.status === q.get("status") && (!since || r.created >= since)).length;
+      return { status: 200, text: async () => JSON.stringify({ total_count: n, workflow_runs: [] }) };
+    }
+    return { status: 204, text: async () => "" };
+  };
+  return fn;
+}
+
+test("runs stuck in the queue for good (2026-12-07) no longer hold the dispatches back", async () => {
+  assert.equal(ACTIVE_WINDOW_H, 6);
+  // 11 runs GitHub left "queued" (0 jobs, could be neither cancelled nor deleted) + one real run going now
+  const stuck = Array.from({ length: 11 }, (_, i) => ({ status: "queued", created: `2026-12-07T19:${String(12 + i).padStart(2, "0")}:30Z` }));
+  const runs = [...stuck, { status: "in_progress", created: "2026-12-09T01:37:10Z" }];
+  const env = { ...ENV, GH_WORKFLOW: ELEVEN, GH_PERIOD: "10", GH_MINUTE: "model-radar.yml=5", GH_MAX_ACTIVE: "12" };
+  const when = new Date(Date.UTC(2026, 11, 9, 1, 38));            // minute :x8, model-alt.yml's
+  const r = await tick(env, runsApi(runs), when);
+  assert.equal(r.active, 1, "the stuck runs are over 6 h old: not counted");
+  assert.deepEqual(r.sent, ["model-alt.yml"]);
+  assert.deepEqual(r.held, []);
+  // 5 h after they were created the same runs still count (a real queue is never ignored)
+  const early = await tick(env, runsApi(stuck), new Date(Date.UTC(2026, 11, 8, 0, 18)));
+  assert.equal(early.active, 11);
+  // recent runs at the cap still hold
+  const busy = Array.from({ length: 12 }, () => ({ status: "in_progress", created: "2026-12-09T01:30:00Z" }));
+  const b = await tick(env, runsApi([...stuck, ...busy]), when);
+  assert.equal(b.active, 12);
+  assert.deepEqual(b.sent, []);
+  assert.deepEqual(b.held, ["model-alt.yml"]);
 });
 
 test("the deployed configuration: every minute, ten workflows spread, radar pinned to :x5, a cap of 12", () => {

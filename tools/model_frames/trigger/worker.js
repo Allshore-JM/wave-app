@@ -14,7 +14,8 @@
 // take the remaining minutes in GH_WORKFLOW's order. Without GH_PERIOD every workflow is dispatched on every tick.
 //
 // Cap (plan section 94): with GH_MAX_ACTIVE set, a tick first counts the repository's runs that hold or wait for a
-// runner (status in_progress + queued; a run waiting on its concurrency group is "pending" and holds nothing) and
+// runner (status in_progress + queued, created in the last ACTIVE_WINDOW_H hours; a run waiting on its concurrency
+// group is "pending" and holds nothing) and
 // dispatches only while the count is below the cap. A workflow held back this way runs at its next minute (one period
 // later). A failed count never stops a dispatch: the cap is a courtesy to the account's other repositories.
 //
@@ -106,12 +107,18 @@ export function tickWorkflows(env, when = new Date()) {
   return out;
 }
 
-// The repository's runs that hold or wait for a runner: in_progress + queued (each asked with per_page=1: only
-// total_count is read).
-export async function activeRuns(env, fetchImpl = fetch) {
+// Only runs created in the last ACTIVE_WINDOW_H hours are counted. 2026-12-07 19:12-19:24Z GitHub left 11 runs
+// "queued" for good (0 jobs; cancel, force-cancel and delete all refused): counted, they left room for one run and held
+// most dispatches for two days. A hosted runner job ends at 6 h, so a run older than that is not really waiting.
+export const ACTIVE_WINDOW_H = 6;
+
+// The repository's runs that hold or wait for a runner: in_progress + queued, created in the last ACTIVE_WINDOW_H
+// hours (each asked with per_page=1: only total_count is read).
+export async function activeRuns(env, fetchImpl = fetch, when = new Date()) {
+  const since = new Date(new Date(when).getTime() - ACTIVE_WINDOW_H * 3600 * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
   let n = 0;
   for (const status of ["in_progress", "queued"]) {
-    const url = `https://api.github.com/repos/${env.GH_REPO}/actions/runs?status=${status}&per_page=1&exclude_pull_requests=true`;
+    const url = `https://api.github.com/repos/${env.GH_REPO}/actions/runs?status=${status}&per_page=1&exclude_pull_requests=true&created=%3E%3D${since}`;
     const res = await fetchImpl(url, { method: "GET", headers: HEADERS(env) });
     if (res.status !== 200) {
       throw new Error(`count ${status}: HTTP ${res.status}`);
@@ -170,7 +177,7 @@ export async function tick(env, fetchImpl = fetch, when = new Date()) {
   const cap = maxActive(env);
   if (cap) {
     try {
-      out.active = await activeRuns(env, fetchImpl);
+      out.active = await activeRuns(env, fetchImpl, when);
     } catch (e) {
       out.countError = e && e.message ? e.message : String(e);
     }

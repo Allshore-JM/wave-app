@@ -1,0 +1,303 @@
+"""The live part of the GFS calibration (gfs_calib_live.py, gfs_calib_live.json) and its place in /api/forecast. NDBC's
+files are written here; nothing reaches the network."""
+import copy
+import json
+import math
+import os
+import sys
+from datetime import datetime, timedelta
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+import app as A  # noqa: E402
+import gfs_calib_live as L  # noqa: E402
+from test_gfs_calib import ask, flat  # noqa: E402
+from test_gfs_spectral_site import RUN_A, RUN_B, station_rows, world  # noqa: E402,F401
+
+DOC = L.load(os.path.join(ROOT, "gfs_calib_live.json"))
+FREQS = [0.033, 0.038, 0.043, 0.048, 0.053, 0.058, 0.063, 0.068, 0.073, 0.078, 0.083, 0.088, 0.093, 0.1] + [0.11 + 0.01 * k for k in range(25)] + [0.365 + 0.02 * k for k in range(6)]
+SWELL = [(2.0, 15.0, 320, False), (1.0, 7.0, 60, True)]
+STEPS = [(math.sqrt(5), SWELL)] * 60
+
+
+def line(t, hs, at=0.063):
+    """One data_spec line: a swell of height hs (m) in one band."""
+    e = [(hs / 4) ** 2 / 0.005 if f == at else 0.0 for f in FREQS]
+    when = L.EPOCH + timedelta(hours=t)
+    return f"{when:%Y %m %d %H %M} 9.999 " + " ".join(f"{x:.3f} ({f:.3f})" for x, f in zip(e, FREQS))
+
+
+def spec_file(rows):
+    return "#YY  MM DD hh mm Sep_Freq  < spec_1 (freq_1) ... >\n" + "".join(line(*r) + "\n" for r in sorted(rows, reverse=True))
+
+
+def long_height(hs, tp):
+    return hs * math.sqrt(L.long_share(DOC, tp))
+
+
+# ------------------------------------------------------------------------------------------------------ the file
+def test_the_committed_file_holds_51201_alone():
+    assert list(DOC["stations"]) == ["51201"] and DOC["upstream"] == ["51101", "51001"]
+    assert DOC["limits"] == [0.75, 1.45] and DOC["ages"] == [0, 3, 6, 9, 12, 15] and DOC["end"] == 18 and DOC["gfs"] == "v16"
+
+
+def test_a_damaged_file_is_refused(tmp_path):
+    for change in (lambda d: d.update(format="x"), lambda d: d.update(ages=[]), lambda d: d.update(ages=[3, 6]), lambda d: d.update(end=15),
+                   lambda d: d.update(end=None), lambda d: d.pop("end"), lambda d: d.update(limits=[1.1, 1.4]), lambda d: d.update(limits=None),
+                   lambda d: d.update(floor=0), lambda d: d.update(share=[[8, 0]]), lambda d: d["share"][3].__setitem__(1, 2), lambda d: d.update(gfs=16),
+                   lambda d: d.update(upstream=[]), lambda d: d.update(upstream=["../x"]), lambda d: d.update(stations={}),
+                   lambda d: d["stations"]["51201"].pop("up"), lambda d: d["stations"]["51201"]["own"].pop(),
+                   lambda d: d["stations"]["51201"]["both"][2].pop(), lambda d: d["stations"]["51201"]["both"][2].__setitem__(0, float("nan"))):
+        d = copy.deepcopy(DOC)
+        change(d)
+        assert L.check(d)
+    assert L.check(None) and L.check([]) and L.check(DOC) is None
+    (tmp_path / "f").write_text("{", encoding="utf-8")
+    with pytest.raises(ValueError):
+        L.load(str(tmp_path / "f"))
+
+
+# ------------------------------------------------------------------------------------------------------ the buoys
+def test_reading_ndbcs_file():
+    text = spec_file([(t, 2.0) for t in range(100, 110)])
+    rows = L.read_spectra(text)
+    assert [t for t, _ in rows] == list(range(100, 110)) and all(4 * math.sqrt(m) == pytest.approx(2.0, abs=0.01) for _, m in rows)
+    assert [t for t, _ in L.read_spectra(text[:-200])] == list(range(101, 110)), "the cut last line is dropped"
+    assert L.read_spectra("") == L.read_spectra("<html>Not found</html>\n") == []
+    assert 4 * math.sqrt(L.read_spectra(line(100, 2.0, at=0.12) + "\n")[0][1]) < 0.01, "an 8 s sea is no long swell"
+    bad = text.replace("2026", "2026")
+    for old, new in ((" 9.999 0.000", " 9.999 999.00"), (" 9.999 0.000", " 9.999 -1.000"), (" 9.999 0.000", " 9.999 nan"), ("(0.038)", "(0.030)")):
+        head, rest = bad.split("\n", 2)[0], bad.split("\n", 2)[1:]
+        assert [t for t, _ in L.read_spectra("\n".join([head, rest[0].replace(old, new)] + rest[1:]))] == list(range(100, 109)), (old, new)
+
+
+def test_a_lone_spike_is_dropped_and_a_rise_is_kept():
+    rows = [(t, 2.0) for t in range(100, 110)]
+    rows[5] = (105, 6.0)
+    assert [t for t, _ in L.read_spectra(spec_file(rows))] == [t for t in range(100, 110) if t != 105]
+    rise = [(100 + k * 0.5, 1.5 + 0.25 * k) for k in range(16)]       # half a metre an hour
+    assert len(L.read_spectra(spec_file(rise))) == 16
+
+
+def test_means_need_two_readings():
+    a, b = [(10.0, 1.0), (11.0, 3.0)], [(10.0, 4.0), (11.0, 4.0)]
+    assert L.mean_at([a], 10.5) == 2.0 and L.mean_at([a, b], 10.5) == 3.0
+    assert L.mean_at([a[:1], b], 10.5) == 4.0 and L.mean_at([a[:1]], 10.5) is None and L.mean_at([a], 30) is None
+
+
+# ------------------------------------------------------------------------------------------------------ the rule
+def buoy(height, newest=22.5, oldest=0.0):
+    out, t = [], newest
+    while t >= oldest:
+        out.append((t, (height / 4) ** 2))
+        t -= 1
+    return out[::-1]
+
+
+def run(own, ups, now=23.0, steps=STEPS, up=None, **kw):
+    up = L.errors(DOC, STEPS, 0, ups, 60) if up is None else up
+    return L.correct(DOC, "51201", steps, 0, own, ups, {}, up, now, **kw)
+
+
+def test_a_buoy_that_agrees_changes_little_and_a_higher_one_lifts_the_next_hours():
+    h = long_height(2.0, 15.0)
+    same, used = run(buoy(h), [buoy(h), buoy(h)])
+    assert used == {"mode": "both", "to": 22.5} and all(abs(a[0] - b[0]) < 0.08 for a, b in zip(same, STEPS))
+    out, _ = run(buoy(1.3 * h), [buoy(1.3 * h), []])
+    got = [s[1][0][0] for s in out]
+    assert 2.3 < got[21] < 2.6 and got[39:] == [2.0] * 21, "the readings' centre is hour 21; nothing from 18 h later"
+    assert max(abs(a - b) for a, b in zip(got[13:], got[14:])) < 0.12, "no step, at the last reading or at the end"
+    assert all(s[1][1] == SWELL[1] for s in out), "the trade-wind sea stays"
+    total, parts = out[21]
+    assert total == pytest.approx(math.sqrt(parts[0][0] ** 2 + parts[1][0] ** 2)) and parts[0][1:] == SWELL[0][1:]
+    held, _ = run(buoy(1.3 * h), [buoy(1.3 * h), []], hold=[0.0] * 60)
+    assert [s[0] for s in held] == pytest.approx([s[0] for s in STEPS]), "a gale: no correction"
+
+
+def test_the_factor_is_held_inside_its_limits():
+    for height, limit in ((20.0, 1.45), (0.1, 0.75)):
+        out, _ = run(buoy(height), [buoy(height)])
+        q = L.long_share(DOC, 15.0)
+        assert out[21][1][0][0] == pytest.approx(2.0 * math.sqrt(1 + q * (limit ** 2 - 1)))
+    south = [(2.0, [(2.0, 15.0, 190, False)])] * 60
+    assert [s[0] for s in run(buoy(9.0), [buoy(9.0)], steps=south)[0]] == [2.0] * 60, "only NW swells"
+
+
+def test_silent_and_stale_buoys():
+    h = 1.3 * long_height(2.0, 15.0)
+    assert run([], [buoy(h), []])[1]["mode"] == "up" and run(buoy(h), [[], []], up={})[1]["mode"] == "own"
+    assert run(buoy(h, newest=19.0), [buoy(h)])[1] == {"mode": "up", "to": 22.5}, "51201 silent for 4 h"
+    assert run(buoy(h), [buoy(h, newest=19.0)])[1]["mode"] == "own"
+    assert run(buoy(h, oldest=20.5), [buoy(h)])[1]["mode"] == "up", "the own buoy just came back: no reading 3 h earlier"
+    for own, ups, now in (([], [[], []], 23.0), (buoy(h), [buoy(h)], 26.0), (buoy(h), [buoy(h)], 20.0)):
+        assert run(own, ups, now) == (STEPS, None), "silent, stale or from the future: the factors alone"
+    gaps = [None if k % 2 else s for k, s in enumerate(STEPS)]
+    out, _ = run(buoy(h), [buoy(h)], steps=gaps)
+    assert [s is None for s in out] == [s is None for s in gaps]
+
+
+def test_the_site_gives_the_tools_numbers():
+    np = pytest.importorskip("numpy")
+    sys.path.insert(0, os.path.join(ROOT, "tools", "calib"))
+    try:
+        import live as T
+    finally:
+        sys.path.pop(0)
+    tp, dr = np.linspace(2, 25, 300), np.linspace(0, 360, 300)
+    assert [L.long_share(DOC, x) for x in tp] == pytest.approx(list(T.long_share(tp)))
+    assert [L.from_nw(x) for x in dr] == pytest.approx(list(T.ramp_d(dr)))
+    rng = np.random.default_rng(1)
+
+    class W:
+        phs, tp, dir = rng.uniform(0, 3, (200, 6)), rng.uniform(5, 22, (200, 6)), rng.uniform(0, 360, (200, 6))
+    W.q, e = T.long_share(W.tp) * T.ramp_d(W.dir), rng.uniform(0, 2, 200)
+    ours = [L.error(DOC, (0, [(W.phs[i, k], W.tp[i, k], W.dir[i, k], False) for k in range(6)]), e[i]) for i in range(200)]
+    assert ours == pytest.approx(list(T.error(W, W.phs, e)[0]))
+    spectrum = [(2.0 / 4) ** 2 / 0.005 if f in (0.063, 0.078) else 0.1 for f in FREQS]
+    text = line(100, 1.0).split(" 9.999 ")[0] + " 9.999 " + " ".join(f"{x:.3f} ({f:.3f})" for x, f in zip(spectrum, FREQS)) + "\n"
+    per = 1 / np.r_[.0375, (T.EDGES[1:-2] + T.EDGES[2:-1]) / 2, .3]
+    assert L.read_spectra(text)[0][1] == pytest.approx(float(T.bands(tuple(FREQS), spectrum) @ T.over_12_5(per)), rel=1e-3)
+    assert (T.LOW, T.HIGH, T.FLOOR, list(T.AGES[:6])) == (*DOC["limits"], DOC["floor"], DOC["ages"])
+
+
+# ------------------------------------------------------------------------------------------------------ /api/forecast
+def hour_of(run_id, h=0):
+    return (datetime.strptime(run_id, "%Y%m%d%H") - L.EPOCH).total_seconds() / 3600 + h
+
+
+@pytest.fixture
+def live(world, monkeypatch):  # noqa: F811
+    """Run A held, with 51101 in it; run A's two earlier runs in the bucket; three buoys 1.35 x GFS's long swell; 10 h
+    into the run."""
+    b, site, _, _, clock = world
+    runs = [(datetime.strptime(RUN_A, "%Y%m%d%H") - timedelta(hours=h)).strftime("%Y%m%d%H") for h in (12, 6)]
+    for r in runs + [RUN_A]:
+        b.put_run(r, {"51201": station_rows(r), "51101": station_rows(r)})
+    files = {}
+
+    def put(now, **heights):
+        clock.t = now * 3600
+        for sid in ("51101", "51001", "51201"):
+            hs = heights.get("b" + sid, 2.2)
+            files[sid] = None if hs is None else spec_file([(math.floor(now) - 0.5 - k, hs) for k in range(26)])
+
+    def get(url, max_bytes, headers, timeout, max_s, session=None, byte_range=None, retry_dropped=False):
+        if "ndbc" in url:
+            sid = url.rsplit("/", 1)[1].split(".")[0]
+            b.asked.append("ndbc " + sid)
+            assert byte_range == (0, A._GFS_LIVE_HEAD - 1)
+            if files.get(sid) is None:
+                raise A.HTTPStatusError(404)
+            return files[sid].encode()[:byte_range[1] + 1]
+        key = url.split("models.test/", 1)[1]
+        b.asked.append(key)
+        if key not in b.objects:
+            raise A.HTTPStatusError(404)
+        return b.objects[key][byte_range[0]:byte_range[1] + 1] if byte_range else b.objects[key]
+    monkeypatch.setattr(A, "_capped_get", get)
+    monkeypatch.setattr(A, "GFS_CALIB", True)
+    monkeypatch.setattr(A, "GFS_CALIB_LIVE", True)
+    monkeypatch.setattr(A, "_GFS_CALIB_DOC", flat(1.2))
+    monkeypatch.setattr(A, "_GFS_LIVE", dict(A._GFS_LIVE, snap=None, asked=0.0, read=0.0, error=None, thread=None, soon=True,
+                                             records=A.OrderedDict()))
+    A._gspec_refresh(A._gspec_root())
+    put(hour_of(RUN_A, 10))
+    return b, site, clock, put
+
+
+def heights(d):
+    return d["graph_data"]["height"]["combined"]
+
+
+def test_checked_the_next_hours_follow_the_buoys(live):
+    b, *_ = live
+    raw, factors = ask("station=51201"), ask("station=51201&calib=1")
+    assert factors["calib_live"] == "" and "calib_live" not in raw, "before the first read: the factors alone"
+    A._gfs_live_refresh()
+    assert A._GFS_LIVE["error"] is None and A._GFS_LIVE["soon"] is False
+    n = len(b.asked)
+    on = ask("station=51201&calib=1")
+    assert len(b.asked) == n, "a visitor's request reads nothing"
+    assert on["calib_live"] == "Live buoys 51101, 51001, 51201 to 11:30 AM"          # 21:30 UTC in Hawaii
+    assert heights(on)[8] != heights(factors)[8] and heights(on)[40:] == heights(factors)[40:]
+    assert on["table_html"] != factors["table_html"] and on["summary_html"] != factors["summary_html"]
+    assert ask("station=51201") == raw, "the unchecked table is untouched"
+    assert "11:30 AM" not in ask("station=51201&calib=1&tz=UTC")["calib_live"]
+
+
+def test_off_or_silent_gives_todays_calibrated_table(live, monkeypatch):
+    b, _, clock, put = live
+    monkeypatch.setattr(A, "GFS_CALIB_LIVE", False)
+    today = ask("station=51201&calib=1")
+    assert "calib_live" not in today and A._gfs_live_tick() is False
+    monkeypatch.setattr(A, "GFS_CALIB_LIVE", True)
+
+    def same(d):
+        d = dict(d)
+        return d.pop("calib_live") == "" and d == today
+    put(hour_of(RUN_A, 10), b51101=None, b51001=None, b51201=None)
+    A._gfs_live_refresh()
+    assert same(ask("station=51201&calib=1")) and A._GFS_LIVE["soon"] is True and "51101" in A._GFS_LIVE["error"]
+    put(hour_of(RUN_A, 10))
+    A._gfs_live_refresh()
+    assert not same(ask("station=51201&calib=1"))
+    clock.t += 4 * 3600                                        # no read since: the readings are stale
+    assert same(ask("station=51201&calib=1"))
+    clock.t -= 4 * 3600
+    monkeypatch.setattr(L, "correct", lambda *a, **k: 1 / 0)
+    A._FORECAST_CACHE.clear()
+    assert same(ask("station=51201&calib=1")), "a failure in the live part: the factors alone"
+
+
+def test_one_silent_buoy_and_the_names_in_the_note(live):
+    *_, put = live
+    for gone, names in ((("b51101",), "51001, 51201"), (("b51201",), "51101, 51001"), (("b51101", "b51001"), "51201")):
+        put(hour_of(RUN_A, 10), **{g: None for g in gone})
+        A._gfs_live_refresh()
+        assert ask("station=51201&calib=1")["calib_live"] == f"Live buoys {names} to 11:30 AM"
+
+
+def test_a_restart_and_a_new_run(live):
+    """After a restart only the newest run is held: the two before it come as single records, once. A new run keeps the
+    errors of the hours before it."""
+    b, site, clock, put = live
+    b.asked.clear()
+    A._gfs_live_refresh()
+    reads = [k for k in b.asked if k.endswith("spectral.bin")]
+    assert len(reads) == 4 and RUN_A not in "".join(reads)
+    A._gfs_live_refresh()
+    assert len([k for k in b.asked if k.endswith("spectral.bin")]) == 4, "kept"
+    start = int(hour_of(RUN_A))
+    assert min(A._GFS_LIVE["snap"]["up"]) == start - 12 and min(A._GFS_LIVE["snap"]["own"]["51201"]) == start - 12
+    b.put_run(RUN_B, {"51201": station_rows(RUN_B), "51101": station_rows(RUN_B)})
+    b.point(RUN_B)
+    put(hour_of(RUN_B, 5))
+    site["run"] = (RUN_B[:8], RUN_B[8:])
+    A._gspec_refresh(A._gspec_root())
+    assert ask("station=51201&calib=1")["graph_header"]["cycle"].endswith("18 UTC")
+    A._gfs_live_refresh()
+    assert ask("station=51201&calib=1")["calib_live"].startswith("Live buoys 51101, 51001, 51201 to")
+    b.objects.clear()
+    A._GFS_LIVE["records"].clear()
+    A._gfs_live_refresh()                                      # the older runs unreadable: what is held still counts
+    assert A._GFS_LIVE["error"] and A._GFS_LIVE["snap"]["up"]
+
+
+def test_the_scheduler_the_version_rule_and_healthz(live, monkeypatch):
+    _, _, clock, _ = live
+    assert A._gfs_live_tick() is True
+    A._GFS_LIVE["thread"].join(10)
+    assert A._gfs_live_tick() is False
+    clock.t += A._GFS_LIVE_S + 1
+    assert A._gfs_live_tick() is True
+    A._GFS_LIVE["thread"].join(10)
+    h = A.app.test_client().get("/healthz").get_json()["gfs"]["live"]
+    assert h["enabled"] and h["stations"] == ["51201"] and h["reading_age_h"]["51201"] == pytest.approx(1.0, abs=0.6) and h["error"] is None
+    monkeypatch.setattr(A, "_GFS_CALIB_DOC", dict(flat(1.2), gfs="v17"))
+    assert A._gfs_live_stations() == [], "weights of another GFS version are not used"
+    monkeypatch.setattr(A, "_GFS_LIVE_DOC", None)
+    assert A._gfs_live_stations() == [] and A._gfs_live_tick() is False
+    json.dumps(A._gfs_live_health())

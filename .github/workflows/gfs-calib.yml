@@ -65,8 +65,15 @@ jobs:
           grep GATE fit.txt > "$R/report.txt"
           verdict=pass
           python tools/calib/refresh_guard.py --data "$RUNNER_TEMP/data" --old "$R/old.json" --new "$R/gfs_calib.json" | tee -a "$R/report.txt" || verdict=fail
+          # the live correction with the new factors, on the last 12 months (its weights are never changed here)
+          L="$RUNNER_TEMP/live"; mkdir -p "$L"
+          if python tools/calib/live.py collect --out "$L" --workers 6 --stations 51201 --days 365; then
+            python tools/calib/live.py check --data "$L" --calib "$R/gfs_calib.json" --weights gfs_calib_live.json | tee -a "$R/report.txt" || verdict=fail
+          else
+            verdict=fail; echo "NO: the live correction could not be judged (a download failed)" >> "$R/report.txt"
+          fi
           cp "$R/gfs_calib.json" gfs_calib.json
-          python -m pytest -q tests/test_gfs_calib.py || { verdict=fail; echo "NO: the site's own tests fail with the new file" >> "$R/report.txt"; }
+          python -m pytest -q tests/test_gfs_calib.py tests/test_gfs_calib_live.py || { verdict=fail; echo "NO: the site's own tests fail with the new file" >> "$R/report.txt"; }
           echo "$verdict" > "$R/verdict"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f   # v6.0.0
         with:

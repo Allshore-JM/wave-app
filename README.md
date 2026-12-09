@@ -2066,6 +2066,16 @@ choice is kept in the browser (`allshore.settings.v1`), never in the address. Th
 and 240; a swell's factor stays within 0.5-1.6 and a wind sea's within 0.8-1.3; the correction
 also fades out as GFS's wind goes from 20 to 24 m/s. A missing or damaged file means no checkbox. `/healthz` -> `gfs.calib` lists the stations.
 
+**The live part: the next hours follow the buoys.** `GFS_CALIB_LIVE=1` (unset = off) and `gfs_calib_live.json` (51201 only:
+51202 and 51205 failed the gate). Every 30 minutes, in the background, the server reads the first 48 KB of NDBC's spectral
+files of 51101, 51001 and 51201 and compares them with what GFS's last three runs said. The error moves the long NW swells
+of the calibrated table: fully at the newest readings, fading out 18 hours after their centre (about 16 hours from now).
+`gfs_calib_live.py`'s header has the rule. The factor stays within 0.75-1.45; one silent side leaves the other's weights; no
+reading in the last 3 hours, or any failure, leaves the factors alone. The line shows "(Live buoys ... to 2:20 PM)" while it
+is in use, and an open calibrated table asks again every 30 minutes. `/healthz` -> `gfs.live`. The quarterly job scores the
+weights with the new factors (`live.py check`) but never changes them; if they no longer help, the factors wait for the owner.
+By hand: `python tools/calib/live.py collect --out DIR`, then `judge --data DIR --factors DIR2 --write gfs_calib_live.json`.
+
 **When NOAA upgrades the GFS.** The factors belong to one major GFS version (`"gfs": "v16"` in the file). Once a day, in the
 background, the server reads NOAA's version folder (`nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/`: `v16.3/`). A new major
 version (v17, planned for late 2027) takes the checkbox away by itself and raw GFS keeps serving; a minor one changes nothing;

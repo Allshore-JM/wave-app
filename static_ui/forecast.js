@@ -333,17 +333,25 @@
   // RECHECK_MAX_MS; an answer gets the interval back. An answer that is itself an error (no table) never waits: it
   // has no run to wait for (77d review P2-1: each such re-ask cost the server a NOAA fetch).
   var RECHECK_SOON_MS = 60 * 1000, RECHECK_LATE_MS = 5 * 60 * 1000, RECHECK_MAX_MS = 10 * 60 * 1000;
+  // A calibrated table that follows the live buoys (calib_live: its note, '' while no buoy can be used) is asked for again
+  // every LIVE_MS, as often as the server reads the buoys (without a note every RECHECK_MAX_MS: the server may have just
+  // started).
+  var LIVE_MS = 30 * 60 * 1000;
   function recheckMs(d) {
+    var split = splitMs(d), live = d && d.calib_on === true && typeof d.calib_live === 'string' && d.table_html ? (d.calib_live ? LIVE_MS : RECHECK_MAX_MS) : 0;
+    return split || live;
+  }
+  function splitMs(d) {
     if (!d || d.model !== 'GFS' || typeof d.split_note !== 'string' || !d.split_note || (d.error && !d.table_html)) return 0;
     return /in progress|arrives shortly/.test(d.split_note) ? RECHECK_SOON_MS : RECHECK_LATE_MS;
   }
   function recheckAfter(d, fails) {
     var ms = recheckMs(d);
-    return ms ? Math.min(RECHECK_MAX_MS, ms * Math.pow(2, Math.min(fails || 0, 10))) : 0;
+    return ms ? Math.min(Math.max(RECHECK_MAX_MS, ms), ms * Math.pow(2, Math.min(fails || 0, 10))) : 0;
   }
   function sameAnswer(a, b) {                       // the same run and the same split: nothing on screen would change
     var ca = a && a.graph_header ? a.graph_header.cycle : null, cb = b && b.graph_header ? b.graph_header.cycle : null;
-    return ca === cb && (a.split || '') === (b.split || '') && (a.split_note || '') === (b.split_note || '');
+    return ca === cb && (a.split || '') === (b.split || '') && (a.split_note || '') === (b.split_note || '') && (a.calib_live || '') === (b.calib_live || '');
   }   // a gap, or a split note: the prior run's table while the new run's analysis runs, or NOAA's split meanwhile (§77, §77c)
   function createLoader(deps, state) {
     var cache = new Map(), seq = 0, ctrl = null;
@@ -1323,6 +1331,10 @@
       });
       if (calib) {
         m.appendChild(doc.createTextNode('  |  ')); m.appendChild(calibLabel(calib.on));
+        if (calib.live) {                                // the buoys the next hours follow; text, never markup
+          var lv = doc.createElement('span'); lv.className = 'fw-calib-live'; lv.textContent = ' (' + calib.live + ')';
+          lv.title = 'The next 16 hours or so of NW swell also follow these buoys'; m.appendChild(lv);
+        }
         if (focused) calibBox.input.focus({ preventScroll: true });
       }
       // the weather's source and licence (plan section 91): the server's own fixed credit line with its links
@@ -1394,7 +1406,7 @@
               if (!landed) { landed = true; notePending.splice(0).forEach(function (m) { note(m, null); }); }   // the notes that waited for a forecast
               if (els.title) els.title.title = label; if (els.cycle) els.cycle.title = els.old ? cyc + ageNote : cyc;
               setMeta(d.graph_header, oldNote + splitNote, d.kind === 'weather' ? d.weather : null, d.kind === 'weather' ? null : d.wind_source,
-                d.calib_available === true ? { on: d.calib_on === true } : null);   // the split note whole on the meta line too (§77c: the bar can cut it on phones)
+                d.calib_available === true ? { on: d.calib_on === true, live: d.calib_on === true && typeof d.calib_live === 'string' ? d.calib_live : '' } : null);   // the split note whole on the meta line too (§77c: the bar can cut it on phones)
               var landing = st.station + '|' + (d.model || st.model);         // once per station (or point) and model, not on a unit / zone change:
               // a model switch at the same station keeps the table's time position (the first row showing under the frozen
               // header stays the first row, by its time): read before the new table replaces the old one

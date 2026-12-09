@@ -2060,8 +2060,12 @@ the bulletins come from the run's bulletin archive:
 
 `GFS_CALIB=1` (unset = off) offers a "Calibration" checkbox after "Time Zone: ..." on the GFS table's line, only at the
 stations in `gfs_calib.json` and only while the site's own spectral split is the table on screen. Checked, the server
-(`/api/forecast?...&calib=1`, `gfs_calib.py`) multiplies each swell's height by a factor read from its period, direction
-and lead hour, and the total, graphs and summary follow. Periods, directions and wind stay GFS's. Off by default; the
+(`/api/forecast?...&calib=1`, `gfs_calib.py`) multiplies each swell's height by a factor read from its GFS height, period,
+direction and lead hour, and the total, graphs and summary follow. Since 2026-12-09 (file format v2) the grid has two size
+steps, GFS swells of 0.6 m and 1.5 m, blended on a log scale between them and held beyond: GFS is nearly right for small
+swells and about 20 % low for swells of 1.25 m and more. A bigger GFS swell never comes out smaller (the file is refused
+otherwise). A station whose held-out test did not improve with sizes (51205) has the same numbers at both sizes. The site
+still reads a v1 file (no sizes), so a rollback is one file. Periods, directions and wind stay GFS's. Off by default; the
 choice is kept in the browser (`allshore.settings.v1`), never in the address. The correction fades out between hours 120
 and 240; a swell's factor stays within 0.5-1.6 and a wind sea's within 0.8-1.3; the correction
 also fades out as GFS's wind goes from 20 to 24 m/s. A missing or damaged file means no checkbox. `/healthz` -> `gfs.calib` lists the stations.
@@ -2077,8 +2081,12 @@ weights with the new factors (`live.py check`) but never changes them; if they n
 By hand: `python tools/calib/live.py collect --out DIR`, then `judge --data DIR --factors DIR2 --write gfs_calib_live.json`.
 
 **The period part.** `GFS_CALIB_PERIOD=1` (unset = off) and `gfs_calib_period.json`. GFS's swells are about half a second
-short at every Hawaii buoy checked, every winter. Checked, 51201's W-N and NE-E swells and the NE-E seas at 51202 and 51205
-get a fixed shift (0.4-0.7 s; whole to day 3, gone by day 6; none for south swells). At 51201 the long NW swells of the next
+short at every Hawaii buoy checked, every winter. Checked, every swell gets a fixed shift read from a grid of its GFS period
+(6 nodes), direction (8) and GFS height (0.5, 1.25, 2.5 m; format v2 since 2026-12-09), fitted to the middle of the errors and
+pulled toward the earlier two-number rule where data are thin; -0.5 to +1.0 s, tapered below 6.5 s, whole to day 3, gone by
+day 6. It mostly adds 0.4-0.7 s to N-NE-E swells and seas, more for bigger swells, and leaves W and south swells about alone.
+The size is GFS's own height, before the height calibration. A station whose grid fails its held-out gate keeps the two
+numbers (one for NW, one for NE-E), which the site also still reads. At 51201 the long NW swells of the next
 16 hours or so also follow the period errors at 51101, 51001 and 51201, from the same 30-minute read. A period moves by -1 to
 +2 s at most; heights never change. `gfs_calib_period.py`'s header has the rule; `/healthz` -> `gfs.period` lists the
 stations. The quarterly job scores it (`period.py check`) and never changes it. By hand, after `collect.py` and `live.py
@@ -2101,6 +2109,7 @@ an unreadable page leaves the last answer standing. `/healthz` -> `gfs.version` 
 - On a computer: `python tools/calib/collect.py --out DIR` (about 7 minutes a station), then
   `python tools/calib/fit.py --data DIR --write gfs_calib.json`. Only stations that pass the held-out gate are written.
 - For v17: change `GFS` in `fit.py` and `FIRST` in `collect.py`, and train on v17 runs only.
+- A change of the file's format or grid (sizes, periods) never publishes by itself: the guard says "rules changed".
 
 ## Forecast points
 

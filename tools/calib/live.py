@@ -196,7 +196,8 @@ class Table:
         self.hs, self.u = z["rec"][:, 0].astype(float), z["rec"][:, 1].astype(float)
         p = z["rec"][:, 2:].reshape(-1, C.PARTS, 4).astype(float)
         self.phs, self.tp, self.dir, self.ws = p[:, :, 0], p[:, :, 1], p[:, :, 2], p[:, :, 3] > 0
-        self.w = F.nodes(self.tp, self.dir)
+        self.w8 = F.nodes(self.tp, self.dir)                                        # F.height_factors takes either grid
+        self.w = F.nodes(self.tp, self.dir, self.phs)
         self.q = long_share(self.tp) * ramp_d(self.dir)
         when = [C.EPOCH + timedelta(hours=int(h)) for h in self.hour]
         self.season = np.array([t.year if t.month >= 8 else t.year - 1 for t in when])

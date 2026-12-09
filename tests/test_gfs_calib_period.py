@@ -22,8 +22,17 @@ NW = [(2.0, 15.0, 320, False)]
 
 def test_the_committed_file_holds_what_passed():
     assert {s: "live" in v for s, v in DOC["stations"].items()} == {"51201": True, "51202": False, "51205": False}
-    assert [DOC["stations"][s]["shift"][0] for s in ("51202", "51205")] == [0, 0], "their NW swells failed the gate"
-    assert all(0.4 <= DOC["stations"][s]["shift"][1] <= 0.7 for s in DOC["stations"]) and DOC["ages"] == [0, 3, 6, 9, 12, 15] and DOC["end"] == 18
+    assert DOC["format"] == "gfs-calib-period-v2" and DOC["sizes"] == [0.5, 1.25, 2.5] and all("grid" in v for v in DOC["stations"].values())
+    assert DOC["ages"] == [0, 3, 6, 9, 12, 15] and DOC["end"] == 18
+    for sid, s in DOC["stations"].items():                   # NE-E trade-wind seas: about +0.4 to +0.7 s, as the two numbers had
+        assert all(0.3 <= P.fixed_of(DOC, s, 8.5, 60, h) <= 0.8 for h in (0.5, 1.25, 2.5)), sid
+        assert all(abs(P.fixed_of(DOC, s, 15, d, h)) <= 0.35 for d in (150, 180, 210) for h in (0.5, 1.25, 2.5)), "south: small"
+
+
+def v1(**stations):
+    """A file of the old format (two numbers a station)."""
+    d = {k: v for k, v in DOC.items() if k not in ("periods", "directions", "sizes")}
+    return dict(d, format="gfs-calib-period-v1", stations=stations)
 
 
 def test_a_damaged_file_is_refused(tmp_path):
@@ -31,11 +40,23 @@ def test_a_damaged_file_is_refused(tmp_path):
                    lambda d: d.update(stations={}), lambda d: d["stations"].update({"../x": {"shift": [0, 0]}}), lambda d: d["stations"]["51201"].update(shift=[0.5]),
                    lambda d: d["stations"]["51201"].update(shift=[1.2, 0.5]), lambda d: d["stations"]["51201"].update(live=None),
                    lambda d: d["stations"]["51201"]["live"].pop("up"), lambda d: d["stations"]["51201"]["live"]["own"].pop(),
-                   lambda d: d["stations"]["51201"]["live"]["both"][1].__setitem__(0, float("nan"))):
+                   lambda d: d["stations"]["51201"]["live"]["both"][1].__setitem__(0, float("nan")),
+                   lambda d: d.pop("sizes"), lambda d: d.update(sizes=[2.5, 1.25, 0.5]), lambda d: d.update(sizes=[0, 1]),
+                   lambda d: d.update(periods=[6, 6, 8]), lambda d: d.update(directions=16),
+                   lambda d: d["stations"]["51201"]["grid"].pop(), lambda d: d["stations"]["51201"]["grid"].__setitem__(5, 1.5),
+                   lambda d: d["stations"]["51201"]["grid"].__setitem__(5, -0.6), lambda d: d["stations"]["51201"].update(shift=[0.4, 0.4]),
+                   lambda d: d["stations"]["51202"].update(grid=None)):
         d = copy.deepcopy(DOC)
         change(d)
         assert P.check(d)
     assert P.check(None) and P.check(DOC) is None
+    old = v1(**{"51201": {"shift": [0.46, 0.42], "live": DOC["stations"]["51201"]["live"]}})
+    assert P.check(old) is None, "the old format still reads (a rollback is one file)"
+    for change in (lambda d: d["stations"]["51201"].update(shift=[1.2, 0.5]), lambda d: d["stations"]["51201"].pop("shift"),
+                   lambda d: d["stations"]["51201"].update(grid=[0.0] * 144), lambda d: d.update(sizes=[1.0])):
+        d = copy.deepcopy(old)
+        change(d)
+        assert P.check(d)
     (tmp_path / "f").write_text("[", encoding="utf-8")
     with pytest.raises(ValueError):
         P.load(str(tmp_path / "f"))
@@ -47,11 +68,39 @@ def test_the_fixed_shift_by_direction_period_and_day():
         [0, 0, 0, .2, .4, .4, .4, .5, .6, .6, .6, .3, 0, 0]
     assert [P.fixed(s, t, 320) for t in (4, 5, 6.5, 20)] == [0, 0, .4, .4]
     assert all(abs(P.fixed(s, 15, d) - P.fixed(s, 15, d + 1)) < 0.05 for d in range(360)), "no jump round the compass"
-    out = P.correct(dict(DOC, stations={"51201": {"shift": list(s)}}), "51201", [(2.5, NW)] * 160 + [None])
+    out = P.correct(v1(**{"51201": {"shift": list(s)}}), "51201", [(2.5, NW)] * 160 + [None])
     tp = [x[1][0][1] for x in out[:160]]
     assert tp[0] == tp[72] == pytest.approx(15.4) and tp[108] == pytest.approx(15.2) and tp[144:] == [15.0] * 16 and out[160] is None
     assert all(x[0] == 2.5 and x[1][0][0] == 2.0 and x[1][0][2:] == (320, False) for x in out[:160])
-    assert P.shifted(s, NW, 0, hold=0.0) == NW, "a gale: GFS's period"
+    assert P.shifted(DOC, {"shift": list(s)}, NW, 0, hold=0.0) == NW, "a gale: GFS's period"
+
+
+def grid_of(fn):
+    """A v2 station entry whose node values are fn(period, direction, size)."""
+    return {"grid": [fn(t, d * 45, z) for z in DOC["sizes"] for t in DOC["periods"] for d in range(8)]}
+
+
+def test_the_grid_by_period_direction_and_size():
+    g = grid_of(lambda t, d, z: {0.5: 0.1, 1.25: 0.4, 2.5: 0.7}[z] + (0.2 if d == 0 else 0.0))
+    at = lambda tp, d, hs: P.fixed_of(DOC, g, tp, d, hs)  # noqa: E731
+    assert [round(at(15, 315, h), 6) for h in (0.2, 0.5, 1.25, 2.5, 6.0)] == [0.1, 0.1, 0.4, 0.7, 0.7], "sizes held beyond the ends"
+    assert at(15, 315, math.sqrt(0.5 * 1.25)) == pytest.approx(0.25), "halfway on the log scale"
+    assert at(15, 0, 1.25) == pytest.approx(0.6) and at(15, 22.5, 1.25) == pytest.approx(0.5) and at(15, 337.5, 1.25) == pytest.approx(0.5)
+    assert [at(t, 315, 1.25) for t in (4, 5, 5.75, 6.5, 25)] == pytest.approx([0, 0, 0.2, 0.4, 0.4]), "short periods tapered, long held"
+    assert all(abs(at(15, d, 1.0) - at(15, d + 1, 1.0)) < 0.02 for d in range(360)), "no jump round the compass"
+    wild = grid_of(lambda t, d, z: 5.0)
+    assert at(15, 0, 1.0) <= 0.7 and P.fixed_of(DOC, wild, 15, 0, 1.0) == P.GRID_HIGH
+
+
+def test_every_swell_takes_its_own_shift_by_gfs_height():
+    g = grid_of(lambda t, d, z: {0.5: 0.0, 1.25: 0.5, 2.5: 1.0}[z])
+    doc = dict(DOC, stations={"51201": g})
+    raw = [(3.0, [(2.5, 15.0, 320, False), (0.5, 12.0, 30, False), (1.0, 8.0, 60, True)])]
+    big = [(3.6, [(3.1, 15.0, 320, False), (0.6, 12.0, 30, False), (1.3, 8.0, 60, True)])]   # the heights after calibration
+    got = P.correct(doc, "51201", big, raw=raw)[0]
+    assert [p[1] for p in got[1]] == pytest.approx([16.0, 12.0, 8.0 + P.fixed_of(doc, g, 8.0, 60, 1.0)]), "sizes are GFS's own"
+    assert [p[0] for p in got[1]] == [3.1, 0.6, 1.3] and got[0] == 3.6, "heights stay"
+    assert P.correct(doc, "51201", big)[0][1][1][1] == pytest.approx(12.0 + P.fixed_of(doc, g, 12.0, 30, 0.6)), "no raw: the steps' own"
 
 
 def bump(tp, height=1.0):
@@ -99,7 +148,7 @@ def test_the_live_part_is_bounded_fades_and_spares_other_swells():
         alone = [a[0] - b[0] for a, b in zip(periods(one, one, *new), fixed)]
         assert 0.6 < alone[20] < 1.1 and max(abs(a - b) for a, b in zip(alone, main)) < most
     assert P.side(DOC, "51201", one, {}, 21.4, 22.0) == ("own", 20) and P.side(DOC, "51202", one, one, 21.4, 22.0) == (None, None)
-    two = P.shifted((0, 0), [(2.0, 16.0, 320, False), (1.0, 12.0, 320, False)], 0, live=1.0)
+    two = P.shifted(DOC, {"shift": [0, 0]}, [(2.0, 16.0, 320, False), (1.0, 12.0, 320, False)], 0, live=1.0)
     assert two[0][1] == 17.0 and 12.1 < two[1][1] < 12.3, "a smaller long swell moves less"
 
 
@@ -120,6 +169,13 @@ def s1(d):
     return d["graph_data"]["period"]["s1"]
 
 
+def expected(raw, hours):
+    """The fixed shift of the test world's main swell (14.2 s from 327 deg) by its GFS height, rounded as the table is."""
+    g = raw["graph_data"]
+    s = DOC["stations"]["51201"]
+    return [14.2 + P.fixed_of(DOC, s, 14.2, g["direction"]["s1"][i], g["height"]["s1"][i] * 0.3048) for i in hours]
+
+
 def test_periods_move_and_nothing_else(period, monkeypatch):
     *_, put = period
     raw = ask("station=51201")
@@ -134,7 +190,7 @@ def test_periods_move_and_nothing_else(period, monkeypatch):
         return on, off
     on, off = both()                                           # before the first read: the fixed shift
     assert everything_but_periods(on) == everything_but_periods(off) and on["table_html"] != off["table_html"]
-    assert s1(off) == s1(raw) and s1(on)[:24] == pytest.approx([14.2 + DOC["stations"]["51201"]["shift"][0]] * 24, abs=0.051) and s1(on)[150] == 14.2
+    assert s1(off) == s1(raw) and s1(on)[:24] == pytest.approx(expected(raw, range(24)), abs=0.051) and s1(on)[150] == 14.2
     fixed = s1(on)
     A._gfs_live_refresh()                                      # the buoys' swell: one band at 15.9 s, 1.7 s over GFS
     assert A._GFS_LIVE["error"] is None
@@ -154,7 +210,7 @@ def test_the_live_half_reads_the_buoys_spectra(period, monkeypatch):
     x = A._GFS_LIVE["snap"]["period_up"]
     assert min(x) == int(hour_of(RUN_A)) - 12 and all(0.4 < v < 1.0 for v in x.values())
     got = s1(ask("station=51201&calib=1"))
-    assert all(15.0 < v < 15.9 for v in got[:9]) and got[30:60] == pytest.approx([14.7] * 30, abs=0.051)
+    assert all(15.0 < v < 15.9 for v in got[:9]) and got[30:60] == pytest.approx(expected(ask("station=51201"), range(30, 60)), abs=0.051)
     assert max(abs(a - b) for a, b in zip(got, got[1:])) <= 0.21, "no step"
 
 

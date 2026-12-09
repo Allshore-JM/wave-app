@@ -1,10 +1,14 @@
-"""The GFS table's calibration: each swell's height times a factor read from its period, its direction and the lead hour.
+"""The GFS table's calibration: each swell's height times a factor read from its GFS height, its period, its direction and
+the lead hour.
 
 The factors come from years of GFS runs against the stations' own buoys (tools/calib: collect.py, fit.py --write), in
 gfs_calib.json. Only the stations in that file can be calibrated: it is the single list. Periods and directions stay
 GFS's. The rule is fit.py's height_factors / apply (tests/test_gfs_calib.py holds the two together):
 
-  - the file holds HEIGHT factors on a grid of periods x 8 directions; their squares (energy) are interpolated;
+  - the file holds HEIGHT factors on a grid of sizes x periods x 8 directions (format v2; v1 has no sizes: the same at every
+    size); their squares (energy) are interpolated, sizes on a log scale between the GFS swell heights in "sizes" and held
+    beyond them. Each size node's energy is at least the one below it / (1 + 2 ln(ratio of the two sizes)), so a bigger
+    GFS swell never comes out smaller than a smaller one;
   - a swell's factor is held inside limits.swell, a wind sea's inside limits.wind_sea;
   - three grids are blended by lead hour and fade to no correction at fade_end;
   - the correction fades out as the hour's GFS wind goes from limits.wind[0] to limits.wind[1] (m/s);
@@ -15,7 +19,8 @@ import json
 import math
 import re
 
-FORMAT = "gfs-calib-v1"
+FORMAT = "gfs-calib-v2"
+FORMATS = ("gfs-calib-v1", FORMAT)
 VERSION_URL = "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/"      # NOAA's folders "prod/" and "v16.3/"
 
 
@@ -33,11 +38,17 @@ def _numbers(v, n=None):
 
 def check(doc):
     """None when doc is a whole factors file, else what is wrong with it."""
-    if not isinstance(doc, dict) or doc.get("format") != FORMAT:
+    if not isinstance(doc, dict) or doc.get("format") not in FORMATS:
         return f"not a {FORMAT} file"
     periods, leads, limits, stations = (doc.get(k) for k in ("periods", "lead_hours", "limits", "stations"))
     if not _numbers(periods) or len(periods) < 2 or any(a >= b for a, b in zip(periods, periods[1:])) or doc.get("directions") != 8:
         return "bad grid"
+    sz = doc.get("sizes")
+    if doc["format"] == FORMAT and (not _numbers(sz) or len(sz) < 2 or sz[0] <= 0 or any(a >= b for a, b in zip(sz, sz[1:]))):
+        return "bad sizes"
+    if doc["format"] != FORMAT and sz is not None:
+        return "sizes in a v1 file"
+    n = len(sizes(doc)) * 8 * len(periods)
     if not _numbers(leads, 3) or not _numbers([doc.get("fade_end")]) or any(
             a >= b for a, b in zip(leads, leads[1:] + [doc["fade_end"]])):
         return "bad lead hours"
@@ -47,9 +58,10 @@ def check(doc):
     if not isinstance(stations, dict) or not stations:
         return "no stations"
     for sid, grids in stations.items():
-        if not isinstance(grids, list) or len(grids) != 3 or any(
-                not _numbers(g, 8 * len(periods)) or min(g) < 0 for g in grids):
+        if not isinstance(grids, list) or len(grids) != 3 or any(not _numbers(g, n) or min(g) < 0 for g in grids):
             return f"bad factors for {sid}"
+        if not ordered(doc, grids):
+            return f"{sid}: a bigger swell would come out smaller"
     if not isinstance(doc.get("gfs"), str) or not re.fullmatch(r"v\d{1,3}", doc["gfs"]):
         return "no GFS version"
     trained = doc.get("trained")
@@ -57,6 +69,34 @@ def check(doc):
             not isinstance(t, dict) or not _numbers([t.get("hours")]) or not re.fullmatch(r"\d{10}", str(t.get("last"))) for t in trained.values()):
         return "bad training record"
     return None
+
+
+def sizes(doc):
+    """The size nodes (m); one node (no size axis) in a v1 file."""
+    return doc.get("sizes") or [1.0]
+
+
+def ordered(doc, grids):
+    """Does every grid keep a bigger GFS swell bigger (see the module text)?"""
+    sz, k = sizes(doc), 8 * len(doc["periods"])
+    for g in grids:
+        for s in range(1, len(sz)):
+            most = 1 + 2 * math.log(sz[s] / sz[s - 1])
+            if any(g[(s - 1) * k + i] ** 2 > most * g[s * k + i] ** 2 + 1e-9 for i in range(k)):
+                return False
+    return True
+
+
+def size_shares(doc, hs):
+    """[(size node, weight)] of a GFS swell height."""
+    sz = sizes(doc)
+    if len(sz) == 1 or hs <= sz[0]:
+        return [(0, 1.0)]
+    if hs >= sz[-1]:
+        return [(len(sz) - 1, 1.0)]
+    i = max(k for k in range(len(sz) - 1) if sz[k] <= hs)
+    a = math.log(hs / sz[i]) / math.log(sz[i + 1] / sz[i])
+    return [(i, 1 - a), (i + 1, a)]
 
 
 def load(path):
@@ -81,15 +121,17 @@ def lead_shares(doc, lead):
     return (0.0, 0.0, 0.0)
 
 
-def factor(doc, grids, shares, tp, direction, wind_sea):
-    """A swell's height factor."""
+def factor(doc, grids, shares, tp, direction, wind_sea, hs=1.0):
+    """A swell's height factor; hs: its GFS height (m)."""
     periods = doc["periods"]
     i = max(0, min(sum(p <= tp for p in periods) - 1, len(periods) - 2))
     a = max(0.0, min(1.0, (tp - periods[i]) / (periods[i + 1] - periods[i])))
     x = (direction % 360) / 45
     j, b = int(x) % 8, x - int(x)
-    corners = ((i * 8 + j, (1 - a) * (1 - b)), (i * 8 + (j + 1) % 8, (1 - a) * b),
-               ((i + 1) * 8 + j, a * (1 - b)), ((i + 1) * 8 + (j + 1) % 8, a * b))
+    k = 8 * len(periods)
+    corners = [(s * k + c, ws * w) for s, ws in size_shares(doc, hs)
+               for c, w in ((i * 8 + j, (1 - a) * (1 - b)), (i * 8 + (j + 1) % 8, (1 - a) * b),
+                            ((i + 1) * 8 + j, a * (1 - b)), ((i + 1) * 8 + (j + 1) % 8, a * b))]
     low, high = doc["limits"]["wind_sea" if wind_sea else "swell"]
     out = 1 - sum(shares)
     for grid, share in zip(grids, shares):
@@ -117,7 +159,7 @@ def calibrate(doc, station_id, steps, winds):
         total, parts = step
         energy, scaled = total ** 2, []
         for hs, tp, direction, wind_sea in parts:
-            f = 1 + (factor(doc, grids, shares, tp, direction, wind_sea) - 1) * hold
+            f = 1 + (factor(doc, grids, shares, tp, direction, wind_sea, hs) - 1) * hold
             energy += (f * f - 1) * hs ** 2
             scaled.append((hs * f, tp, direction, wind_sea))
         out.append((math.sqrt(max(energy, 0.0)), scaled))

@@ -5,7 +5,8 @@
 
 DIR: collect.py's files; DIR2: live.py collect's. The CDIP spectra are read again in their own frequency bins (seconds a
 station). The truth is the buoy's peak, from its 3-hour mean spectrum, among the bins whose waves come from within 50 deg
-of the swell; a peak over 4 s away is another swell and is left out. Every judged hour is predicted from OTHER seasons.
+of the swell; a peak over 4 s away is another swell and is left out. Every judged hour is predicted from OTHER seasons
+(the live part's fixed shift alone is from all of them; without a season it moves by 0.02 s).
 """
 import argparse
 import json
@@ -20,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(os.path.dirname(HERE))]
 import collect as C  # noqa: E402
 import fit as F  # noqa: E402
+import gfs_calib_live as S  # noqa: E402
 import gfs_calib_period as P  # noqa: E402
 import live as L  # noqa: E402
 
@@ -27,6 +29,7 @@ K = 28                                                   # CDIP bins used: to 0.
 SAME = 4.0                                               # s
 NW, NE = (290, 70), (20, 90)                             # sectors judged: from, width (deg)
 GATE_FIXED, GATE_LIVE = 0.95, 0.85
+COLS = {"both": slice(0, 4), "up": slice(1, 4), "own": slice(0, 1)}
 BIG = 2.5                                                # m
 AGES = L.AGES[:6]                                        # gone by 18 h after the readings (plan, 2026-12-08)
 
@@ -115,17 +118,22 @@ class Live:
         T = self.T = L.Table(os.path.join(live, f"table_{sid}.npz"))
         U = L.Table(os.path.join(live, f"table_{L.UP}.npz"))
         O = means(spec[1], spec[2], T.hour)
-        f = list(spec[0])
         hourly = spec[1] // 60 % 60 < 25                 # NDBC, the site's source, posts every second record of a CDIP buoy
         H = means(spec[1][hourly], spec[2][hourly, 0], T.hour)
-        self.own = {(r, h): x for r, h, x in zip(T.run, T.lead, self.errors(T, [(f, H)]))}
+        self.runs, before = {}, {}
+        for r, h, t, x in zip(T.run, T.lead, T.hour, self.errors(T, [(list(spec[0]), H)])):
+            if x is not None:
+                self.runs.setdefault(int(r), {})[int(t)] = x
+                if h < 24:
+                    before[int(t)] = x
+        self.runs, self.before = {r: S.filled(d) for r, d in self.runs.items()}, S.filled(before)
         fu = [.0375] + list((L.EDGES[1:-2] + L.EDGES[2:-1]) / 2)
         ups = []
         for s in (L.UP, L.UP2):
             z = np.load(os.path.join(live, f"buoy_{s}.npz"))
             if len(z["t"]):
                 ups.append((fu, means(z["t"] * 3600, z["e"][:, :len(fu)].astype(float) / .005, U.hour)))
-        self.up = {int(h): x for h, x in zip(U.hour, self.errors(U, ups))}
+        self.up = S.filled({int(h): x for h, x in zip(U.hour, self.errors(U, ups)) if x is not None})
         some, k, n = strongest(T.phs, T.tp, (T.tp >= 9.5) & ~T.ws)
         self.tp, self.hs, A = T.tp[n, k], T.phs[n, k], T.dir[n, k]
         self.d = truth(spec[0], O, self.tp, A, some & (self.hs >= .7) & sector(A, NW), 0, .11)
@@ -138,17 +146,17 @@ class Live:
             out.append(P.error(parts, [(f, list(e[i])) for f, e in buoys if np.isfinite(e[i, 0])]))
         return out
 
-    def rows(self, age, shift):
-        """(table rows, features): the errors less the fixed shift, none = 0, as the site counts them."""
+    def rows(self, age):
+        """(table rows, features) of the hours both sides can speak for: the errors up to the readings' centre."""
         I, X = [], []
         for (r, h), i in self.T.at.items():
-            o = h - age
-            if not 3 <= o <= 21 or not np.isfinite(self.d[i]):
-                continue
-            x = [self.own.get((r, o))] + [self.up.get(r + o - k) for k in P.LAGS]
-            if x[1] is not None:
-                I.append(i)
-                X.append([v - shift if v is not None else 0.0 for v in x])
+            o = r + h - age
+            if 3 <= h - age <= 21 and np.isfinite(self.d[i]):
+                run = self.runs.get(int(r), {})
+                x = [P.recent(lambda t: run.get(t) if t >= r else self.before.get(t), o)] + [P.recent(self.up.get, o - k) for k in P.LAGS]
+                if x[0] is not None and x[1] is not None:
+                    I.append(i)
+                    X.append([v or 0.0 for v in x])
         return np.array(I, int), np.array(X, float).reshape(-1, 1 + len(P.LAGS))
 
 
@@ -185,33 +193,38 @@ def judge(sid, data, live, out=print):
             + ", ".join(f"{k} {v[0]:.2f} -> {v[1]:.2f} (n={v[2]})" for k, v in e.items())
             + f"; within 0.5 s {np.mean(abs(d[c]) <= .5):.0%} -> {np.mean(abs((d - p)[c]) <= .5):.0%}. PERIOD GATE {'PASS' if good else 'FAIL'} {raw_shift[-1]}")
     V = Live(sid, live, spec)
-    T, weights, res = V.T, [], {}
+    T, weights, res = V.T, {m: [] for m in COLS}, {}
     for age in AGES:
-        I, Z = V.rows(age, raw_shift[0])
-        y, s, tr = V.d[I] - raw_shift[0], T.season[I], T.hour[I] < F.EVENT[0]
-        g = np.zeros(len(y))
-        for z in np.unique(s):
-            q = (s != z) & tr & (V.hs[I] >= 1)
-            g[s == z] = Z[s == z] @ solve(Z[q], y[q])
-        weights.append([round(float(v), 3) for v in solve(Z[V.hs[I] >= 1], y[V.hs[I] >= 1])])
+        I, Z = V.rows(age)
+        y, s, tr, big = V.d[I] - raw_shift[0], T.season[I], T.hour[I] < F.EVENT[0], V.hs[I] >= 1
         line = f"{sid} live, clock {age - L.CLOCK:+3d} h:"
-        for n, least in (("1.5+ m", 1.5), (f"{BIG}+ m", BIG)):
-            q = tr & (V.hs[I] >= least)
-            e = res[age, n] = rms(V.d[I][q]), rms(y[q]), rms((y - g)[q])
-            a, b = abs(V.d[I][q]), abs((y - g)[q])
-            line += f" {n} n={q.sum()} now {e[0]:.2f}, shifted {e[1]:.2f}, live {e[2]:.2f} (closer {np.mean(b < a - .1):.0%}, further {np.mean(b > a + .1):.0%});"
-        out(line + f" weights {weights[-1]}")
+        for mode, c in COLS.items():
+            g = np.zeros(len(y))
+            for z in np.unique(s):
+                q = (s != z) & tr & big
+                g[s == z] = Z[s == z][:, c] @ solve(Z[q][:, c], y[q])
+            weights[mode].append([round(float(v), 3) for v in solve(Z[big][:, c], y[big])])
+            for n, least in (("1.5+ m", 1.5), (f"{BIG}+ m", BIG)):
+                q = tr & (V.hs[I] >= least)
+                e = res[mode, age, n] = rms(V.d[I][q]), rms(y[q]), rms((y - g)[q])
+                if mode == "both":
+                    a, b, G = abs(V.d[I][q]), abs((y - g)[q]), g
+                    line += f" {n} n={q.sum()} now {e[0]:.2f}, shifted {e[1]:.2f}, live {e[2]:.2f} (closer {np.mean(b < a - .1):.0%}, further {np.mean(b > a + .1):.0%});"
+                else:
+                    line += f" {mode} only {n} {e[2]:.2f};"
+        out(line + f" weights {weights['both'][-1]}")
         if age in (6, 12) and (~tr).any():
             out("   EVENT " + "; ".join(f"{C.EPOCH + timedelta(hours=int(T.hour[i])):%d/%H}Z {V.tp[i]:.1f} -> {V.tp[i] + raw_shift[0] + v:.1f}, buoy {V.tp[i] + V.d[i]:.1f}"
-                                        for i, v in zip(I[~tr], g[~tr])))
-    good = []
-    for age in AGES:                                   # up to the first age that does not help
-        if any(not res[age, n][2] < min(res[age, n][:2]) for n in ("1.5+ m", f"{BIG}+ m")):
-            break
-        good.append(age)
-    ok = shift[0] > 0 and all(a in good and res[a, "1.5+ m"][2] <= GATE_LIVE * res[a, "1.5+ m"][0] for a in L.GATE_AGES)
-    out(f"{sid} LIVE PERIOD GATE {'PASS' if ok else 'FAIL'}, helps to clock {(good or [0])[-1] - L.CLOCK:+d} h")
-    return {"shift": shift, **({"live": weights[:len(good)]} if ok else {})}
+                                        for i, v in zip(I[~tr], G[~tr])))
+    good = {}
+    for mode in COLS:                                    # up to the first age that does not help
+        good[mode] = next((k for k, age in enumerate(AGES) if any(
+            not res[mode, age, n][2] < min(res[mode, age, n][:2]) for n in ("1.5+ m", f"{BIG}+ m"))), len(AGES))
+        weights[mode] = [w if k < good[mode] else [0.0] * len(w) for k, w in enumerate(weights[mode])]
+    n = good["both"]
+    ok = shift[0] > 0 and all(a in AGES[:n] and res["both", a, "1.5+ m"][2] <= GATE_LIVE * res["both", a, "1.5+ m"][0] for a in L.GATE_AGES)
+    out(f"{sid} LIVE PERIOD GATE {'PASS' if ok else 'FAIL'}, ages that help: {good}")
+    return {"shift": shift, **({"live": {m: w[:n] for m, w in weights.items()}} if ok else {})}
 
 
 def check(data, live, doc, out=print):
@@ -224,7 +237,11 @@ def check(data, live, doc, out=print):
         year = X.D.hour > X.D.hour.max() - 365 * 24
         for name, v, (T, H, A, d) in zip(("NW", "NE-E"), s["shift"], X.side):
             q = np.isfinite(d) & year & (X.D.day <= 1)
-            if v and q.sum() >= 100:
+            if v and q.sum() < 100:
+                if spec[1][-1] > 3600 * (X.D.hour.max() - 24 * 60):      # a buoy long off the air cannot be judged; one that reports can
+                    fine = False
+                    out(f"NO: {sid}: the {name} period shift cannot be judged ({q.sum()} hours)")
+            elif v:
                 a, b = rms(d[q]), rms(d[q] - v)
                 out(f"periods {sid} {name}, last 12 months of data ({q.sum()} hours): GFS {a:.2f} s, shifted {b:.2f}")
                 if not b < a:
@@ -234,17 +251,17 @@ def check(data, live, doc, out=print):
             continue
         V, e = Live(sid, live, spec), []
         for age in L.GATE_AGES:
-            I, Z = V.rows(age, s["shift"][0])
+            I, Z = V.rows(age)
             q = (V.hs[I] >= 1.5) & (V.T.hour[I] > V.T.hour.max() - 365 * 24)
-            g = Z[q] @ np.array(s["live"][doc["ages"].index(age)])
-            e.append(np.c_[V.d[I][q], V.d[I][q] - s["shift"][0] - g])
+            g = Z[q] @ np.array(s["live"]["both"][doc["ages"].index(age)])
+            e.append(np.c_[V.d[I][q], V.d[I][q] - s["shift"][0], V.d[I][q] - s["shift"][0] - g])
         e = np.concatenate(e)
-        a, b = rms(e[:, 0]), rms(e[:, 1])
-        if len(e) < 100 or not b < a:
+        a, f, b = (rms(e[:, k]) for k in range(3))
+        if len(e) < 100 or not b < min(a, f):
             fine = False
-            out(f"NO: {sid}: the live period correction no longer helps or cannot be judged ({len(e)} hours: GFS {a:.2f} s, live {b:.2f})")
+            out(f"NO: {sid}: the live period correction no longer helps or cannot be judged ({len(e)} hours: GFS {a:.2f} s, shifted {f:.2f}, live {b:.2f})")
         else:
-            out(f"live periods {sid}, 1-7 h ahead ({len(e)} hours of 1.5+ m swell): GFS {a:.2f} s, with the live buoys {b:.2f}")
+            out(f"live periods {sid}, 1-7 h ahead ({len(e)} hours of 1.5+ m swell): GFS {a:.2f} s, shifted {f:.2f}, with the live buoys {b:.2f}")
     return fine
 
 
@@ -256,14 +273,18 @@ def main():
     ap.add_argument("--stations", default=",".join(L.TARGETS))
     a = ap.parse_args()
     if a.what == "check":
-        return 0 if check(a.data, a.live, P.load(a.weights)) else 1
+        try:
+            return 0 if check(a.data, a.live, P.load(a.weights)) else 1
+        except Exception as exc:                         # the issue quotes the NO lines
+            print(f"NO: the period part could not be checked: {type(exc).__name__}: {exc}", flush=True)
+            raise
     got = {sid: judge(sid, a.data, a.live) for sid in a.stations.split(",")}
     got = {sid: s for sid, s in got.items() if any(s["shift"])}
     if a.write and got:
-        n = min((len(s["live"]) for s in got.values() if "live" in s), default=1)
+        n = min((len(s["live"]["both"]) for s in got.values() if "live" in s), default=1)
         for s in got.values():
             if "live" in s:
-                s["live"] = s["live"][:n]
+                s["live"] = {m: w[:n] for m, w in s["live"].items()}
         doc = {"format": P.FORMAT, "gfs": F.GFS, "ages": list(AGES[:n]), "end": L.AGES[n], "stations": got}
         with open(a.write, "w", encoding="utf-8", newline="\n") as f:
             json.dump(doc, f, separators=(",", ":"))

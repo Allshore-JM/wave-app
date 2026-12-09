@@ -71,8 +71,8 @@ def load(path):
 
 # ---- the buoys ----
 def read_spectra(text):
-    """[(hours since 1970, m2 over 12.5 s, (frequencies, energy) to 0.12 Hz)], oldest first, of the head of an NDBC data_spec file (newest first; the last
-    line may be cut off, and is dropped). A line that is not a sound spectrum, or stands alone far off its neighbours, is
+    """[(hours since 1970, m2 over 12.5 s, (frequencies, energy) to 0.12 Hz)], oldest first, of the head of an NDBC
+    data_spec file (newest first; the last line may be cut off, and is dropped). A line that is not a sound spectrum, or stands alone far off its neighbours, is
     left out."""
     out = {}
     for line in text.split("\n")[:-1]:
@@ -91,7 +91,8 @@ def read_spectra(text):
         if not 0.1 < 4 * math.sqrt(sum(x * (b - a) for x, a, b in zip(e, lo, hi))) < 25:       # m; a stuck sensor sends zeros
             continue
         n = sum(x < 0.12 for x in f)
-        out[t] = sum(x * (min(b, LONG_HZ) - a) for x, a, b in zip(e, lo, hi) if a < LONG_HZ), (tuple(f[:n]), e[:n])
+        exact = tuple(x - .0005 if round(x * 1000) % 5 == 3 else x for x in f[:n])       # NDBC writes .0425 as .043
+        out[t] = sum(x * (min(b, LONG_HZ) - a) for x, a, b in zip(e, lo, hi) if a < LONG_HZ), (exact, e[:n])
     rows = [(t, m) for t, (m, _) in sorted(out.items())]
 
     def spike(t, m):                                     # far above, or far below, every reading within 2 h

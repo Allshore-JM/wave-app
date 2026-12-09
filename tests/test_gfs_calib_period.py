@@ -30,7 +30,8 @@ def test_a_damaged_file_is_refused(tmp_path):
     for change in (lambda d: d.update(format="x"), lambda d: d.update(gfs=16), lambda d: d.update(ages=[3]), lambda d: d.update(end=15), lambda d: d.pop("end"),
                    lambda d: d.update(stations={}), lambda d: d["stations"].update({"../x": {"shift": [0, 0]}}), lambda d: d["stations"]["51201"].update(shift=[0.5]),
                    lambda d: d["stations"]["51201"].update(shift=[1.2, 0.5]), lambda d: d["stations"]["51201"].update(live=None),
-                   lambda d: d["stations"]["51201"]["live"].pop(), lambda d: d["stations"]["51201"]["live"][1].__setitem__(0, float("nan"))):
+                   lambda d: d["stations"]["51201"]["live"].pop("up"), lambda d: d["stations"]["51201"]["live"]["own"].pop(),
+                   lambda d: d["stations"]["51201"]["live"]["both"][1].__setitem__(0, float("nan"))):
         d = copy.deepcopy(DOC)
         change(d)
         assert P.check(d)
@@ -53,45 +54,51 @@ def test_the_fixed_shift_by_direction_period_and_day():
     assert P.shifted(s, NW, 0, hold=0.0) == NW, "a gale: GFS's period"
 
 
-def test_the_buoys_peak_is_read_as_the_tables():
-    np = pytest.importorskip("numpy")
-    sys.path.insert(0, os.path.join(ROOT, "tools", "model_frames"))
-    from partition2d import _parabolic_peak
-    for tp in (10.6, 12.0, 14.3, 17.4, 19.9):
-        e = [math.exp(-(math.log(f * tp) / 0.08) ** 2) + 1e-6 for f in FREQS]
-        k = int(np.argmax(e))
-        assert P.peak(FREQS, e) == pytest.approx(1 / _parabolic_peak(np.array(FREQS), np.array(e), k)) and abs(P.peak(FREQS, e) - tp) < 0.3
-    sea = [math.exp(-(math.log(f * 7) / 0.2) ** 2) + 1e-6 for f in FREQS]
-    assert P.peak(FREQS, sea) is None, "the foot of a short sea is no peak"
-    assert P.peak(FREQS, [0.0] * len(FREQS)) is None and P.peak([], []) is None
+def bump(tp, height=1.0):
+    return [height * math.exp(-(math.log(f * tp) / 0.08) ** 2) + 1e-6 for f in FREQS]
 
 
 def test_the_error_at_a_buoy():
-    b = [(FREQS, [math.exp(-(math.log(f * 16) / 0.08) ** 2) + 1e-6 for f in FREQS])]
-    x = P.error(NW, b)
-    assert x == pytest.approx(1.0, abs=0.2) and P.error(NW, b * 2) == pytest.approx(x)
-    assert P.error([(2.0, 12.0, 320, False)], b) is None, "4 s apart: another swell"
+    for tp in (14.0, 15.0, 15.5, 16.5):
+        assert P.error(NW, [(FREQS, bump(tp))]) == pytest.approx(tp - 15 - P.USUAL, abs=0.35)
+    b = [(FREQS, bump(16))]
+    assert P.error(NW, b * 2) == pytest.approx(P.error(NW, b)) and P.error(NW, []) is None
+    assert abs(P.error([(2.0, 10.5, 320, False)], b)) < 0.1, "5 s apart: another swell"
     for parts in ([], [(2.0, 15.0, 190, False)], [(0.5, 15.0, 320, False)], [(2.0, 15.0, 320, True)], NW + [(3.0, 15.0, 190, False)]):
-        assert P.error(parts, b) is None
-    assert P.error(NW, []) is None
+        assert P.error(parts, b) == 0
+    assert P.error(NW, [(FREQS, [0.0] * len(FREQS))]) == 0
+
+
+def test_two_close_peaks_do_not_flip_the_error():
+    """January 2025: the buoy's highest peak went 14.3, 16.2, 14.4, 16.0 s from hour to hour."""
+    def two(share):
+        return P.error(NW, [(FREQS, [x + y for x, y in zip(bump(14.2, 1 - share), bump(16.4, share))])])
+    v = [two(k / 100) for k in range(101)]
+    assert v[0] < -0.8 and v[100] > 0.6 and max(abs(a - b) for a, b in zip(v, v[1:])) < 0.1
+    flip = {h: (1.0 if h % 2 else -1.0) for h in range(30)}
+    got = [P.recent(flip.get, h) for h in range(5, 30)]
+    assert max(abs(a - b) for a, b in zip(got, got[1:])) < 0.5 and P.recent({5: 1.0}.get, 7) is None
 
 
 def test_the_live_part_is_bounded_fades_and_spares_other_swells():
-    s = DOC["stations"]["51201"]["shift"][0]
     hours = range(-30, 60)
-    up, own = {h: s + 1.0 for h in hours}, {h: s + 1.0 for h in hours}
+    one, none = {h: 0.8 for h in hours}, {h: 0.0 for h in hours}
     steps = [(3.0, NW + [(1.0, 8.0, 60, True), (1.0, 14.0, 190, False)])] * 60
 
-    def periods(own, up, centre=20):
-        return [[p[1] for p in x[1]] for x in P.correct(DOC, "51201", steps, 0, own, up, centre)]
-    fixed, got = periods({}, {}), periods(own, up)
-    assert fixed == periods(own, up, None) == periods({h: s for h in hours}, {h: s for h in hours}), "nothing known, or the usual error: the fixed shift"
+    def periods(own, up, new_own=21.4, new_up=22.0):
+        return [[p[1] for p in x[1]] for x in P.correct(DOC, "51201", steps, 0, own, up, new_own, new_up)]
+    fixed, got = periods({}, {}), periods(one, one)
+    assert fixed == periods(one, one, None, None) == periods(none, none), "no reading, or the usual error: the fixed shift"
     main = [a[0] - b[0] for a, b in zip(got, fixed)]
-    assert 0.8 < main[20] < 1.1 and main[38:] == [0.0] * 22 and max(abs(a - b) for a, b in zip(main, main[1:])) < 0.2, "no step"
+    assert 0.6 < main[20] < 1.1 and main[38:] == [0.0] * 22 and max(abs(a - b) for a, b in zip(main, main[1:])) < 0.2, "no step"
     assert [x[1:] for x in got] == [x[1:] for x in fixed], "the sea and the south swell keep theirs"
-    for x, limit in ((2.9, P.HIGH), (-2.9, P.LOW)):
-        wild = {h: x * 2 for h in hours}
+    for x, limit in ((5, P.HIGH), (-5, P.LOW)):
+        wild = {h: x for h in hours}
         assert periods(wild, wild)[20][0] == pytest.approx(15 + limit)
+    for new, most in (((None, 22.0), 0.3), ((21.4, None), 0.7)):      # one side silent: the other's own weights (the own buoy's end sooner)
+        alone = [a[0] - b[0] for a, b in zip(periods(one, one, *new), fixed)]
+        assert 0.6 < alone[20] < 1.1 and max(abs(a - b) for a, b in zip(alone, main)) < most
+    assert P.side(DOC, "51201", one, {}, 21.4, 22.0) == ("own", 20) and P.side(DOC, "51202", one, one, 21.4, 22.0) == (None, None)
     two = P.shifted((0, 0), [(2.0, 16.0, 320, False), (1.0, 12.0, 320, False)], 0, live=1.0)
     assert two[0][1] == 17.0 and 12.1 < two[1][1] < 12.3, "a smaller long swell moves less"
 
@@ -140,17 +147,21 @@ def test_periods_move_and_nothing_else(period, monkeypatch):
 
 
 def test_the_live_half_reads_the_buoys_spectra(period, monkeypatch):
-    """The buoys' swell a second longer than GFS's, less at the upstream buoys: the hours near the readings follow."""
-    e = [math.exp(-(math.log(f * 15.4) / 0.08) ** 2) + 1e-4 for f in FREQS]
-    real = L.read_spectra
-    n = sum(f < 0.12 for f in FREQS)
+    """The buoys' swell 1.2 s longer than GFS's: the hours near the readings follow, the later ones keep the fixed shift."""
+    e, real, n = bump(15.4), L.read_spectra, sum(f < 0.12 for f in FREQS)
     monkeypatch.setattr(L, "read_spectra", lambda text: [(t, m, (tuple(FREQS[:n]), e[:n])) for t, m, _ in real(text)])
     A._gfs_live_refresh()
     x = A._GFS_LIVE["snap"]["period_up"]
-    assert min(x) == int(hour_of(RUN_A)) - 12 and all(1.0 < v < 1.4 for v in x.values())
+    assert min(x) == int(hour_of(RUN_A)) - 12 and all(0.4 < v < 1.0 for v in x.values())
     got = s1(ask("station=51201&calib=1"))
-    assert all(15.0 < v < 15.5 for v in got[:9]) and got[30:60] == pytest.approx([14.7] * 30, abs=0.051)
+    assert all(15.0 < v < 15.9 for v in got[:9]) and got[30:60] == pytest.approx([14.7] * 30, abs=0.051)
     assert max(abs(a - b) for a, b in zip(got, got[1:])) <= 0.21, "no step"
+
+
+def test_ndbcs_rounded_frequencies_are_restored():
+    body = " ".join(f"1.000 ({x:.3f})" for x in FREQS)
+    rows = L.read_spectra("\n".join(["#YY  MM DD hh mm Sep_Freq"] + [f"2026 12 08 {h:02d} 00 9.999 {body}" for h in (5, 4, 3)] + [""]))
+    assert rows and rows[0][2][0][:3] == pytest.approx((.0325, .0375, .0425)) and rows[0][2][0][-1] == .11
 
 
 def test_a_failure_the_version_rule_and_healthz(period, monkeypatch):

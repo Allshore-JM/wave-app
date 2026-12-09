@@ -277,7 +277,7 @@ def judge(sid, data, live, out=print):
     fixed_ok = (grid is not None or shift[0] > 0) and sid in LIVE_STATIONS
     V = Live(sid, live, spec)
     T, weights, res = V.T, {m: [] for m in COLS}, {}
-    base = V.base(frame, entry) if grid is not None else V.base({}, {"shift": raw_shift})
+    base = V.base(frame, entry)                         # what the site and check() add before the live part
     for age in AGES:
         I, Z = V.rows(age)
         y, s, tr, big = V.d[I] - base[I], T.season[I], T.hour[I] < F.EVENT[0], V.hs[I] >= 1
@@ -321,7 +321,7 @@ def check(data, live, doc, out=print):
         year = X.D.hour > X.D.hour.max() - 365 * 24
         if "grid" in s:                                  # the grid: every main swell of the first two days
             E = Every(X.D, spec)
-            q = E.ok & (E.day <= 1) & (E.hour > X.D.hour.max() - 365 * 24)
+            q = np.isfinite(E.d) & (E.day <= 1) & (E.hour > X.D.hour.max() - 365 * 24)   # E.ok drops the hours after EVENT (training)
             p = np.array([P.fixed_of(doc, s, t, a, h) for t, a, h in zip(E.T[q], E.A[q], E.H[q])])
             if q.sum() < 100:
                 if spec[1][-1] > 3600 * (X.D.hour.max() - 24 * 60):

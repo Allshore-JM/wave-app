@@ -34,6 +34,12 @@ NEW_HOURS = 100                  # fewer unseen hours than this say nothing
 NAMES = "N NE E SE S SW W NW".split()
 
 
+def same_at_every_size(doc, grids):
+    """Does a station's file give every size the same factors (fit.py found no gain from sizes)?"""
+    k = 8 * len(doc["periods"])
+    return all(g[i] == g[s * k + i] for g in grids for s in range(1, len(gfs_calib.sizes(doc))) for i in range(k))
+
+
 def check(old, new, data, version):
     """(may it publish?, the report's lines). data: {station: fit.Data}; version: NOAA's newest (major, minor) or None."""
     bad, lines = [], []
@@ -47,6 +53,9 @@ def check(old, new, data, version):
         return False, lines + [f"NO: {b}" for b in bad]           # a new format or grid is the owner's to publish
     if set(old["stations"]) != set(new["stations"]):
         bad.append(f"the stations changed: {', '.join(sorted(old['stations']))} -> {', '.join(sorted(new['stations']))}")
+    for sid in sorted(set(old["stations"]) & set(new["stations"])):
+        if same_at_every_size(new, old["stations"][sid]) != same_at_every_size(new, new["stations"][sid]):
+            bad.append(f"{sid}: the size axis was switched {'off' if same_at_every_size(new, new['stations'][sid]) else 'on'}")
     judged = 0
     today = max((D.hour.max() for D in data.values()), default=0)
     for sid in sorted(set(old["stations"]) & set(new["stations"])):

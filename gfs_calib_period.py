@@ -206,7 +206,11 @@ def correct(doc, station, steps, start=0, own=None, up=None, newest_own=None, ne
         if step is not None:
             hour = start + lead
             live = live_part(doc, station, own or {}, up or {}, mode, min(hour, centre), max(0, hour - centre)) if mode else 0.0
-            own_hs = raw[lead][1] if raw and lead < len(raw) and raw[lead] and len(raw[lead][1]) == len(step[1]) else step[1]
+            own_hs = step[1]
+            if raw:                                      # GFS's own heights: the same parts in the same order (calibrate keeps them)
+                if lead >= len(raw) or not raw[lead] or len(raw[lead][1]) != len(step[1]):
+                    raise ValueError(f"GFS's own steps do not match the calibrated ones at lead {lead}")
+                own_hs = raw[lead][1]
             step = (step[0], shifted(doc, s, step[1], lead, live, hold[lead] if hold else 1.0, [p[0] for p in own_hs]))
         out.append(step)
     return out

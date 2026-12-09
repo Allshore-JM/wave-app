@@ -204,7 +204,7 @@ def all_factors(value, sid="51201"):
 def one_factor(value, grids=(0, 1, 2)):
     def change(d):
         for g in grids:
-            d["stations"]["51201"][g][3] = value             # 6 s from SE, small swells: no hour here uses it
+            d["stations"]["51201"][g][3] = d["stations"]["51201"][g][NG // 2 + 3] = value   # 6 s from SE, both sizes: no hour here uses it
     return change
 
 
@@ -219,6 +219,9 @@ def test_the_guard_lets_small_moves_through(guard):
     ("rules changed", dict(change=lambda d: d["limits"].update(swell=[0.5, 2.0]))),
     ("rules changed", dict(change=lambda d: d.update(extra=1))),
     ("rules changed", dict(change=lambda d: d.update(sizes=[0.5, 1.5]))),
+    ("size axis was switched on", dict(change=lambda d: d["stations"]["51201"][0].__setitem__(3, 1.25))),
+    ("size axis was switched off", dict(old_change=lambda d: d["stations"]["51201"][0].__setitem__(3, 1.25),
+                                        change=lambda d: d["stations"]["51201"][0].__setitem__(3, 1.2))),
     ("stations changed", dict(change=lambda d: (d["stations"].pop("51205"), d["trained"].pop("51205")))),
     ("stations changed", dict(change=lambda d: (d["stations"].update({"51208": d["stations"]["51201"]}),
                                                 d["trained"].update({"51208": d["trained"]["51201"]})))),

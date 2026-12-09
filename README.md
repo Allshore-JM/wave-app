@@ -2065,7 +2065,8 @@ direction and lead hour, and the total, graphs and summary follow. Since 2026-12
 steps, GFS swells of 0.6 m and 1.5 m, blended on a log scale between them and held beyond: GFS is nearly right for small
 swells and about 20 % low for swells of 1.25 m and more. A bigger GFS swell never comes out smaller (the file is refused
 otherwise). A station whose held-out test did not improve with sizes (51205) has the same numbers at both sizes. The site
-still reads a v1 file (no sizes), so a rollback is one file. Periods, directions and wind stay GFS's. Off by default; the
+still reads a v1 file (no sizes). The live weights in `gfs_calib_live.json` and `gfs_calib_period.json` were trained
+on these factors and grids, so a rollback restores all three files together (or reverts the commit), or unsets the flags. Periods, directions and wind stay GFS's. Off by default; the
 choice is kept in the browser (`allshore.settings.v1`), never in the address. The correction fades out between hours 120
 and 240; a swell's factor stays within 0.5-1.6 and a wind sea's within 0.8-1.3; the correction
 also fades out as GFS's wind goes from 20 to 24 m/s. A missing or damaged file means no checkbox. `/healthz` -> `gfs.calib` lists the stations.
@@ -2086,7 +2087,8 @@ short at every Hawaii buoy checked, every winter. Checked, every swell gets a fi
 pulled toward the earlier two-number rule where data are thin; -0.5 to +1.0 s, tapered below 6.5 s, whole to day 3, gone by
 day 6. It mostly adds 0.4-0.7 s to N-NE-E swells and seas, more for bigger swells, and leaves W and south swells about alone.
 The size is GFS's own height, before the height calibration. A station whose grid fails its held-out gate keeps the two
-numbers (one for NW, one for NE-E), which the site also still reads. At 51201 the long NW swells of the next
+numbers (one for NW, one for NE-E), which the site also still reads. A station switching its size axis on or off at a
+quarterly retraining waits for the owner (refresh_guard). At 51201 the long NW swells of the next
 16 hours or so also follow the period errors at 51101, 51001 and 51201, from the same 30-minute read. A period moves by -1 to
 +2 s at most; heights never change. `gfs_calib_period.py`'s header has the rule; `/healthz` -> `gfs.period` lists the
 stations. The quarterly job scores it (`period.py check`) and never changes it. By hand, after `collect.py` and `live.py

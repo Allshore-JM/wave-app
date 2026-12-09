@@ -2708,7 +2708,9 @@ A 2026-11-26 survey of Japan, New Zealand, the South Pacific and Chile (plan sec
 join the layer as four providers in `buoy_sources.py`. Japan's NOWPHAS and Hiratsuka tower and Chile's SHOA buoys need
 permission first (requested 2026-11-26), so nothing reads them yet.
 - **New Zealand councils' Hilltop servers** (`HilltopWaveProvider`, source `HILLTOP`): Greater Wellington
-  (`hilltop.gw.govt.nz`, Baring Head South, CC BY 4.0) and Tasman (`envdata.tasman.govt.nz`, Tuatea buoy in Tasman Bay).
+  (`hilltop.gw.govt.nz`, Baring Head South, CC BY 4.0) and Tasman (`envdata.tasman.govt.nz`, Tuatea buoy in Tasman Bay, CC BY 4.0
+  by the council's reply of 2026-12-09; a request every 30 min is fine by them). Tasman's other buoys (Tasman Bay,
+  Golden Bay, Golden Bay Mohua, Fairway Beacon) last reported 2023-2025 and come back by themselves if they report again.
   Each server's site list is read every 6 h: a site whose name says wave or buoy, with a position, not an "-Offline"
   copy, and with a wave height in its measurement list (units checked). Every 30 min each live site's last day
   (`GetData ... TimeInterval=P1D`) of height, period, direction FROM, Hmax and water / sea temperature is read and joined

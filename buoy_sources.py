@@ -4098,8 +4098,11 @@ HILLTOP_COUNCILS = (
     {"key": "gw", "url": "https://hilltop.gw.govt.nz/data.hts", "name": "Greater Wellington Regional Council",
      "page": "https://www.gw.govt.nz/environment/environmental-data/", "licence": " (CC BY 4.0)"},
     {"key": "tdc", "url": "https://envdata.tasman.govt.nz/data.hts", "name": "Tasman District Council",
-     "page": "https://envdata.tasman.govt.nz/", "licence": ""},
+     "page": "https://envdata.tasman.govt.nz/", "licence": " (CC BY 4.0)"},
 )
+# Tasman's licence: the council's reply of 2026-12-09 (Matt Mclarin, Tasman District Council): CC BY 4.0 with the
+# council credited as the source; raw data with no promise of availability; a request every 30 minutes is fine, and
+# the council may block use if its server is overloaded.
 # Northland Regional Council (https://hilltop.nrc.govt.nz/data.hts: Bay of Islands Wave Buoy, with a true peak period
 # and peak direction) is left out: its buoy has been quiet since 2026-08-22 and its server's chain ends at GoDaddy TLS
 # Root CA - R1, which Python reaches only through chain_tls.py's pinned cross-sign (a host added there needs the

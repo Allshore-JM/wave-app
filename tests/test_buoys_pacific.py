@@ -153,7 +153,7 @@ def test_hilltop_provider_on_real_answers():
     assert "Greater Wellington" in d["attribution_text"] and "CC BY 4.0" in d["attribution_text"]
     assert len(d["recent"]) >= 24 and d["recent"][0] == o      # newest first; a day thinned to <= 48 rows (_recent_window)
     t = p.detail(st[1]["local_id"])
-    assert "Tasman District Council" in t["attribution_text"] and "CC BY" not in t["attribution_text"]
+    assert "Tasman District Council" in t["attribution_text"] and "CC BY 4.0" in t["attribution_text"]
     # Tuatea's "Max Wave Height" series ended 2025-06-06: its day of old values joins no reading of today
     assert t["latest"]["hmax_m"] is None and all(o["hmax_m"] is None for o in t["recent"])
 

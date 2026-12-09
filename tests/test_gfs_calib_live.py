@@ -64,21 +64,21 @@ def test_a_damaged_file_is_refused(tmp_path):
 def test_reading_ndbcs_file():
     text = spec_file([(t, 2.0) for t in range(100, 110)])
     rows = L.read_spectra(text)
-    assert [t for t, _ in rows] == list(range(100, 110)) and all(4 * math.sqrt(m) == pytest.approx(2.0, abs=0.01) for _, m in rows)
-    assert [t for t, _ in L.read_spectra(text[:-200])] == list(range(101, 110)), "the cut last line is dropped"
+    assert [t for t, *_ in rows] == list(range(100, 110)) and all(4 * math.sqrt(m) == pytest.approx(2.0, abs=0.01) for _, m, _ in rows)
+    assert [t for t, *_ in L.read_spectra(text[:-200])] == list(range(101, 110)), "the cut last line is dropped"
     assert L.read_spectra("") == L.read_spectra("<html>Not found</html>\n") == []
     assert 4 * math.sqrt(L.read_spectra(line(100, 2.0, at=0.12) + "\n")[0][1]) < 0.01, "an 8 s sea is no long swell"
     assert L.read_spectra(spec_file([(100, 0.0)])) == [], "a stuck sensor's zeros are no reading"
     bad = text
     for old, new in ((" 9.999 0.000", " 9.999 999.00"), (" 9.999 0.000", " 9.999 -1.000"), (" 9.999 0.000", " 9.999 nan"), ("1970 ", "99999999999999999999 "), ("(0.038)", "(0.030)")):
         head, rest = bad.split("\n", 2)[0], bad.split("\n", 2)[1:]
-        assert [t for t, _ in L.read_spectra("\n".join([head, rest[0].replace(old, new)] + rest[1:]))] == list(range(100, 109)), (old, new)
+        assert [t for t, *_ in L.read_spectra("\n".join([head, rest[0].replace(old, new)] + rest[1:]))] == list(range(100, 109)), (old, new)
 
 
 def test_a_lone_spike_is_dropped_and_a_rise_is_kept():
     rows = [(t, 2.0) for t in range(100, 110)]
     rows[5] = (105, 6.0)
-    assert [t for t, _ in L.read_spectra(spec_file(rows))] == [t for t in range(100, 110) if t != 105]
+    assert [t for t, *_ in L.read_spectra(spec_file(rows))] == [t for t in range(100, 110) if t != 105]
     rise = [(100 + k * 0.5, 1.5 + 0.25 * k) for k in range(16)]       # half a metre an hour
     assert len(L.read_spectra(spec_file(rise))) == 16
 

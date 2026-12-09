@@ -23,6 +23,7 @@ import point_forecast
 import gfs_bulletins
 import gfs_calib                  # the GFS table's calibration factors (the Calibration checkbox)
 import gfs_calib_live             # ... and their live part: the next hours follow the buoys
+import gfs_calib_period           # ... and their period part
 import sky
 import tide_global              # plain json / math at import: numpy only on a worldwide window (tide_global._prep)
 import tide_sources
@@ -585,7 +586,7 @@ def ecmwf_notice():
 # The page's own client module (the forecast window, plan section 25): always served (not behind
 # the overlay flag, never under /overlay/), immutable at a versioned URL like the overlay assets.
 # ---------------------------------------------------------------------------------------------
-UI_ASSET_VERSION = "1.36.3"                 # bump on every change to static_ui/* (immutable URLs)
+UI_ASSET_VERSION = "1.36.4"                 # bump on every change to static_ui/* (immutable URLs)
 _UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static_ui")
 _UI_ASSETS = {"forecast.js": "application/javascript", "graticule.js": "application/javascript", "logo.png": "image/png",
               "tools.js": "application/javascript", "livelist.js": "application/javascript", "tides.js": "application/javascript",
@@ -3702,6 +3703,14 @@ try:
 except (OSError, ValueError) as _exc:
     _GFS_LIVE_DOC = None
     logging.getLogger(__name__).warning("GFS calibration: gfs_calib_live.json not used: %r", _exc)
+# The period part (gfs_calib_period.py): GFS's swells are about half a second short. GFS_CALIB_PERIOD=1 turns it on; its
+# live half uses the readings above.
+GFS_CALIB_PERIOD = os.environ.get("GFS_CALIB_PERIOD", "0") == "1"
+try:
+    _GFS_PERIOD_DOC = gfs_calib_period.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gfs_calib_period.json"))
+except (OSError, ValueError) as _exc:
+    _GFS_PERIOD_DOC = None
+    logging.getLogger(__name__).warning("GFS calibration: gfs_calib_period.json not used: %r", _exc)
 _GFS_LIVE = {"snap": None, "asked": 0.0, "read": 0.0, "error": None, "thread": None, "soon": True,
              "records": OrderedDict()}         # soon: the last read gave nothing to use
 _GFS_LIVE_S, _GFS_LIVE_RETRY_S = 1800, 300
@@ -3822,6 +3831,34 @@ def _gfs_live_stations():
     return [s for s in _gfs_calib_stations() if s in _GFS_LIVE_DOC["stations"]]
 
 
+def _gfs_period_stations():
+    """The stations whose calibrated table has its periods corrected now."""
+    if not (GFS_CALIB_PERIOD and _GFS_PERIOD_DOC) or _GFS_PERIOD_DOC["gfs"] != (_GFS_CALIB_DOC or {}).get("gfs"):
+        return []
+    return [s for s in _gfs_calib_stations() if s in _GFS_PERIOD_DOC["stations"]]
+
+
+def _gfs_period_errors(steps, start, buoys, to):
+    """{hour: s} GFS's main long NW swell is too short at the buoys (rows of readings)."""
+    return gfs_calib_period.errors(steps, start, lambda h: [x for x in (gfs_calib_live.spectrum_at(r, h) for r in buoys) if x], to)
+
+
+def _gfs_period_apply(station_id, run_dt, raw, dec, live, hold):
+    """The calibrated table with its periods corrected; raw: GFS's own table (the errors are measured on it)."""
+    doc, start, own, up, centre = _GFS_PERIOD_DOC, 0, {}, {}, None
+    if live and "live" in doc["stations"][station_id]:
+        snap, start = live["snap"], int((run_dt - gfs_calib_live.EPOCH).total_seconds() // 3600)
+        mine, ups = snap["rows"].get(station_id) or [], [snap["rows"][s] for s in _GFS_LIVE_DOC["upstream"]]
+        new_own = gfs_calib_live.fresh(mine, live["now"])
+        new_up = max((t for t in (gfs_calib_live.fresh(r, live["now"]) for r in ups) if t is not None), default=None)
+        centre = math.floor(min(t for t in (new_own, new_up) if t is not None) - 1)
+        own = dict(snap["period_own"].get(station_id) or {})
+        if new_own is not None:
+            own.update(_gfs_period_errors(raw, start, [mine], math.floor(new_own)))
+        own, up = gfs_calib_live.filled(own), gfs_calib_live.filled(snap["period_up"])
+    return gfs_calib_period.correct(doc, station_id, dec, start, own, up, centre, hold)
+
+
 def _gfs_live_steps(root, run, station_id):
     """A station's decoded table of a run: held, else its record alone from the bucket (after a restart only the newest
     run is held). The few read that way are kept."""
@@ -3863,7 +3900,7 @@ def _gfs_live_refresh():
     root = _gspec_root()
     with _GSPEC_LOCK:
         newest = max(_GSPEC["runs"]) if _GSPEC["runs"] else None
-    up, own = {}, {s: {} for s in stations}
+    up, own, period_up, period_own = {}, {s: {} for s in stations}, {}, {s: {} for s in stations}
     if newest is None:
         errors.append("no GFS spectral run held yet")
     else:
@@ -3875,13 +3912,15 @@ def _gfs_live_refresh():
                 try:
                     steps = _gfs_live_steps(root, run.strftime("%Y%m%d%H"), sid)
                     buoys = [rows[s] for s in doc["upstream"]] if sid == doc["upstream"][0] else [rows[sid]]
+                    if GFS_CALIB_PERIOD:
+                        (period_own[sid] if sid in own else period_up).update(_gfs_period_errors(steps[:48], start, buoys, start + 47))
                     if sid in own:
                         steps = gfs_calib.calibrate(_GFS_CALIB_DOC, sid, steps[:48], [])
                     (own[sid] if sid in own else up).update(gfs_calib_live.errors(doc, steps[:48], start, buoys, start + 47))
                 except Exception as exc:     # noqa: BLE001 - fewer hours; the rule falls back by itself
                     errors.append(f"{sid} {run:%Y%m%d%H}: {type(exc).__name__}: {exc}"[:150])
     version = "-".join([newest or ""] + [f"{r[-1][0]:.2f}" if r else "" for r in rows.values()])
-    _GFS_LIVE["snap"] = {"version": version, "rows": rows, "up": up, "own": own}
+    _GFS_LIVE["snap"] = {"version": version, "rows": rows, "up": up, "own": own, "period_up": period_up, "period_own": period_own}
     why = "; ".join(errors)[:600] or None
     if why and why != _GFS_LIVE["error"]:      # one buoy off the air for weeks: said once
         logger.warning("GFS calibration, live part: %s", why)
@@ -4167,12 +4206,18 @@ def _parse_gfs_spectral_uncached(station_id: str, target_tz_name: str | None, ru
     live_note = None
     if calib:                                              # GFS's own wind, as the factors were trained (never RRFS's)
         winds = [_wind_row_cells_2(gfs_wind, run_dt + timedelta(hours=h))[0] for h in range(len(dec))]
+        raw, hold = dec, [gfs_calib.wind_hold(_GFS_CALIB_DOC, w) for w in winds]
         dec = gfs_calib.calibrate(_GFS_CALIB_DOC, station_id, dec, winds)
         if live:
             try:
-                dec, live_note = _gfs_live_apply(station_id, run_dt, dec, live, [gfs_calib.wind_hold(_GFS_CALIB_DOC, w) for w in winds], local_tz)
+                dec, live_note = _gfs_live_apply(station_id, run_dt, dec, live, hold, local_tz)
             except Exception as exc:         # noqa: BLE001 - the factors alone stand
                 logger.warning("GFS calibration, live part: %s not corrected: %r", station_id, exc)
+        if station_id in _gfs_period_stations():           # last: every height above is read with GFS's own periods
+            try:
+                dec = _gfs_period_apply(station_id, run_dt, raw, dec, live, hold)
+            except Exception as exc:         # noqa: BLE001 - GFS's periods stand
+                logger.warning("GFS calibration, periods: %s not corrected: %r", station_id, exc)
     wind = _with_rrfs_station(station_id, gfs_wind)
     rows = gspec_rows(dec, run_dt, local_tz, wind)
     if not rows:
@@ -8061,7 +8106,8 @@ def healthz():
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "gfs": {"bulletins": _bull_health(), "winds": _gfs_winds_health(), "run": _run_health(),
                 "spectral": _gspec_health(),      # sections 53 and 77: reported only
-                "calib": _gfs_calib_stations(), "version": _gfs_version_health(), "live": _gfs_live_health()},
+                "calib": _gfs_calib_stations(), "version": _gfs_version_health(), "live": _gfs_live_health(),
+                "period": _gfs_period_stations()},
         "wind": _wind_health(now),                # the wind feeds (section 39): reported, never part of `ok`
         "tls": _tls_health(),                     # section 57: the trust list in use; reported only
         "nwps": _nwps_health(),                   # section 59: the NWPS tables' pointer; reported only

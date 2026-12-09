@@ -1303,7 +1303,7 @@
     function calibLabel(on) {
       if (!calibBox) {
         var l = doc.createElement('label'), c = doc.createElement('input');
-        l.className = 'fw-calib'; l.title = 'Adjusts GFS swell heights using past buoy readings';
+        l.className = 'fw-calib'; l.title = 'Adjusts GFS swell heights and periods using past buoy readings';
         c.type = 'checkbox'; c.id = 'fwCalib';
         c.addEventListener('change', function () { 
           state.calib = !!c.checked; saveSettings({ calib: state.calib });

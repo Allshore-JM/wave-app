@@ -101,6 +101,8 @@ def test_every_swell_takes_its_own_shift_by_gfs_height():
     assert [p[1] for p in got[1]] == pytest.approx([16.0, 12.0, 8.0 + P.fixed_of(doc, g, 8.0, 60, 1.0)]), "sizes are GFS's own"
     assert [p[0] for p in got[1]] == [3.1, 0.6, 1.3] and got[0] == 3.6, "heights stay"
     assert P.correct(doc, "51201", big)[0][1][1][1] == pytest.approx(12.0 + P.fixed_of(doc, g, 12.0, 30, 0.6)), "no raw: the steps' own"
+    with pytest.raises(ValueError):
+        P.correct(doc, "51201", big, raw=[(3.0, raw[0][1][:2])])
 
 
 def bump(tp, height=1.0):

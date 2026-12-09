@@ -276,7 +276,9 @@ class World:
 def judge(sid, data, factors, out=print):
     """(the station's weights {mode: [per age]}, the ages that help) when the gate passes, else (None, ages)."""
     D = F.Data(os.path.join(factors, f"{sid}.npz"))
-    W = World(sid, data, lambda s: [g for g, _ in F.fit_leads(D, D.season != s)])       # factors from the other seasons
+    # factors from the other seasons, sized as fit.py writes them for 51201 (judge: SIZE AXIS USED); a station without
+    # the size axis would need size=False here
+    W = World(sid, data, lambda s: [g for g, _ in F.fit_leads(D, D.season != s)])
     T, raw = W.T, W.raw_nw
     before = np.array([raw[T.at[(r, h - 12)]] if (r, h - 12) in T.at else 99 for r, h in zip(T.run, T.lead)])
     out(f"== {sid}: total height error, ft (factors alone / both / up only / own only); B, W = hours better, worse by > 0.3 ft")

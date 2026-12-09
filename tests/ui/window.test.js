@@ -2057,3 +2057,21 @@ test('Calibration: the box shows what the numbers are, not what was asked; unche
   c.checked = false; c.dispatch('change'); await settle();
   assert.equal(r.fs_.calls.length, n + 1, 'the kept raw table is the 12 UTC run: asked again'); assert.equal(r.fs_.param(r.fs_.last(), 'calib'), null);
 });
+
+test('Calibration: the live buoys in use are named after the box; an open calibrated table is asked for again every 30 min and changes quietly', async () => {
+  const b = boot({ local: { 'allshore.settings.v1': { calib: true } } }); await settle();
+  const note = () => { const n = b.doc.getElementById('forecastMeta').children.find((c) => c.className === 'fw-calib-live'); return n ? n.textContent : null; };
+  b.fs_.last().release(CAL(true, { calib_live: 'Live buoys 51101, 51201 to 2:20 PM' })); await settle();
+  assert.equal(note(), ' (Live buoys 51101, 51201 to 2:20 PM)');
+  assert.deepEqual(b.timers.live().map((x) => x.ms), [1800000]);
+  b.timers.fire(); await settle(); assert.equal(b.fs_.param(b.fs_.last(), 'calib'), '1');
+  b.fs_.last().release(CAL(true, { calib_live: 'Live buoys 51101, 51201 to 2:50 PM' })); await settle();
+  assert.equal(note(), ' (Live buoys 51101, 51201 to 2:50 PM)'); assert.equal(calBox(b).checked, true);
+  b.timers.fire(); await settle(); b.fs_.last().release(CAL(true, { calib_live: '' })); await settle();
+  assert.equal(note(), null, 'no buoy in use: no note'); assert.deepEqual(b.timers.live().map((x) => x.ms), [600000]);
+  const c = calBox(b); c.checked = false; c.dispatch('change'); await settle();
+  b.fs_.last().release(CAL(false)); await settle(); assert.equal(b.timers.live().length, 0, 'the raw table is not asked for again');
+  const I = load(fakeWindow())._internals;
+  assert.equal(I.recheckMs(CAL(true)), 0, 'a calibrated table without the live part'); assert.equal(I.recheckMs(CAL(true, { calib_live: 'x', model: 'GFS', split_note: NOTE_SOON })), 60000);
+  assert.deepEqual([0, 3].map((n) => I.recheckAfter(CAL(true, { calib_live: 'x' }), n)), [1800000, 1800000]);
+});

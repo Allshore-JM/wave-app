@@ -22,6 +22,7 @@ import buoy_sources
 import point_forecast
 import gfs_bulletins
 import gfs_calib                  # the GFS table's calibration factors (the Calibration checkbox)
+import gfs_calib_live             # ... and their live part: the next hours follow the buoys
 import sky
 import tide_global              # plain json / math at import: numpy only on a worldwide window (tide_global._prep)
 import tide_sources
@@ -584,7 +585,7 @@ def ecmwf_notice():
 # The page's own client module (the forecast window, plan section 25): always served (not behind
 # the overlay flag, never under /overlay/), immutable at a versioned URL like the overlay assets.
 # ---------------------------------------------------------------------------------------------
-UI_ASSET_VERSION = "1.36.2"                 # bump on every change to static_ui/* (immutable URLs)
+UI_ASSET_VERSION = "1.36.3"                 # bump on every change to static_ui/* (immutable URLs)
 _UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static_ui")
 _UI_ASSETS = {"forecast.js": "application/javascript", "graticule.js": "application/javascript", "logo.png": "image/png",
               "tools.js": "application/javascript", "livelist.js": "application/javascript", "tides.js": "application/javascript",
@@ -3692,6 +3693,20 @@ except Exception as _exc:                    # noqa: BLE001 - the raw table stan
 # background; a new major version takes the checkbox away by itself. Unreadable: the last answer stands.
 _GFS_VERSION = {"now": None, "asked": 0.0, "read": 0.0, "error": None, "thread": None}
 _GFS_VERSION_S, _GFS_VERSION_RETRY_S = 86400, 900
+# The live part (gfs_calib_live.py): every 30 min, in the background, the heads of NDBC's spectral files of the upstream
+# buoys and of the calibrated station's own. GFS_CALIB_LIVE=1 turns it on; without it, or with the buoys silent, the
+# checkbox gives the factors alone.
+GFS_CALIB_LIVE = os.environ.get("GFS_CALIB_LIVE", "0") == "1"
+try:
+    _GFS_LIVE_DOC = gfs_calib_live.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gfs_calib_live.json"))
+except (OSError, ValueError) as _exc:
+    _GFS_LIVE_DOC = None
+    logging.getLogger(__name__).warning("GFS calibration: gfs_calib_live.json not used: %r", _exc)
+_GFS_LIVE = {"snap": None, "asked": 0.0, "read": 0.0, "error": None, "thread": None, "soon": True,
+             "records": OrderedDict()}         # soon: the last read gave nothing to use
+_GFS_LIVE_S, _GFS_LIVE_RETRY_S = 1800, 300
+_GFS_LIVE_HEAD = 48 * 1024                     # bytes: 30 h or more of readings (the files are newest first)
+_GFS_LIVE_RUNS = 3                             # the newest run and the two before it: the errors of the last day
 GFSSPEC_PREFIX = "gfswave/spectral/v1"
 GFSSPEC_FORMAT = "gfsspec-v1"
 _GSPEC_STEPS = 385
@@ -3798,6 +3813,124 @@ def _gfs_version_health():
     return {"factors": doc.get("gfs"), "trained_to": {s: t["last"] for s, t in doc.get("trained", {}).items()},
             "now": "v%d.%d" % v["now"] if v["now"] else None,
             "age_s": round(time.time() - v["read"]) if v["read"] else None, "error": v["error"]}
+
+
+def _gfs_live_stations():
+    """The stations whose calibrated table follows the buoys now (the factors' own rules come first)."""
+    if not (GFS_CALIB_LIVE and _GFS_LIVE_DOC) or _GFS_LIVE_DOC["gfs"] != (_GFS_CALIB_DOC or {}).get("gfs"):
+        return []
+    return [s for s in _gfs_calib_stations() if s in _GFS_LIVE_DOC["stations"]]
+
+
+def _gfs_live_steps(root, run, station_id):
+    """A station's decoded table of a run: held, else its record alone from the bucket (after a restart only the newest
+    run is held). The few read that way are kept."""
+    with _GSPEC_LOCK:
+        table = _GSPEC["runs"].get(run)
+    if table:
+        slot = table["stations"][station_id]
+        return _gspec_decode(table["body"][slot * _GSPEC_RECORD:(slot + 1) * _GSPEC_RECORD])
+    kept = _GFS_LIVE["records"]
+    if (run, station_id) not in kept:
+        index = json.loads(_points_fetch(f"{root}/{GFSSPEC_PREFIX}/{run}/index.json", _GSPEC_MAX["index"]).decode("utf-8"))
+        if index.get("format") != GFSSPEC_FORMAT or index.get("run") != run or index.get("record_bytes") != _GSPEC_RECORD:
+            raise ValueError("not a gfsspec-v1 index of this run")
+        a = index["stations"][station_id] * _GSPEC_RECORD
+        kept[run, station_id] = _capped_get(f"{root}/{GFSSPEC_PREFIX}/{run}/spectral.bin", _GSPEC_RECORD, None, _POINT_FETCH_TIMEOUT,
+                                            _POINT_FETCH_MAX_S, byte_range=(a, a + _GSPEC_RECORD - 1), retry_dropped=True)
+        while len(kept) > 8:
+            kept.popitem(last=False)
+    return _gspec_decode(kept[run, station_id])
+
+
+def _gfs_live_refresh():
+    """One read of the buoys and the errors of GFS's last runs at them (the background thread's work; tests call it)."""
+    doc, stations, errors = _GFS_LIVE_DOC, _gfs_live_stations(), []
+    rows = {}
+    for sid in doc["upstream"] + stations:
+        try:
+            head = _capped_get(f"{NDBC_REALTIME_DIR}{sid}.data_spec", _GFS_LIVE_HEAD, {"Accept-Encoding": "identity"}, _FAR_FETCH_TIMEOUT,
+                               _FAR_FETCH_MAX_S, byte_range=(0, _GFS_LIVE_HEAD - 1))
+            rows[sid] = gfs_calib_live.read_spectra(head.decode("ascii", "replace"))
+        except Exception as exc:             # noqa: BLE001 - the other buoys still count
+            rows[sid] = []
+            errors.append(f"{sid}: {type(exc).__name__}: {exc}"[:150])
+    root = _gspec_root()
+    with _GSPEC_LOCK:
+        newest = max(_GSPEC["runs"]) if _GSPEC["runs"] else None
+    up, own = {}, {s: {} for s in stations}
+    if newest is None:
+        errors.append("no GFS spectral run held yet")
+    else:
+        last = datetime.strptime(newest, "%Y%m%d%H")
+        for back in range(_GFS_LIVE_RUNS - 1, -1, -1):                   # oldest first: an hour keeps its newest run's error
+            run = last - timedelta(hours=6 * back)
+            start = int((run - gfs_calib_live.EPOCH).total_seconds() // 3600)
+            for sid in [doc["upstream"][0]] + stations:                  # the two upstream buoys lie 13 km apart: one table
+                try:
+                    steps = _gfs_live_steps(root, run.strftime("%Y%m%d%H"), sid)
+                    buoys = [rows[s] for s in doc["upstream"]] if sid == doc["upstream"][0] else [rows[sid]]
+                    if sid in own:
+                        steps = gfs_calib.calibrate(_GFS_CALIB_DOC, sid, steps[:48], [])
+                    (own[sid] if sid in own else up).update(gfs_calib_live.errors(doc, steps[:48], start, buoys, start + 47))
+                except Exception as exc:     # noqa: BLE001 - fewer hours; the rule falls back by itself
+                    errors.append(f"{sid} {run:%Y%m%d%H}: {type(exc).__name__}: {exc}"[:150])
+    version = "-".join([newest or ""] + [f"{r[-1][0]:.2f}" if r else "" for r in rows.values()])
+    _GFS_LIVE["snap"] = {"version": version, "rows": rows, "up": up, "own": own}
+    why = "; ".join(errors)[:600] or None
+    if why and why != _GFS_LIVE["error"]:      # one buoy off the air for weeks: said once
+        logger.warning("GFS calibration, live part: %s", why)
+    _GFS_LIVE.update(read=time.time(), error=why, soon=newest is None or not any(rows.values()))
+
+
+def _gfs_live_tick() -> bool:
+    """One pass of the live scheduler: the buoys read in their own daemon thread when due. True when one was started."""
+    v, now = _GFS_LIVE, time.time()
+    if not _gfs_live_stations() or now - v["asked"] < (_GFS_LIVE_RETRY_S if v["soon"] else _GFS_LIVE_S) \
+            or (v["thread"] and v["thread"].is_alive()):
+        return False
+    with _GSPEC_LOCK:
+        if not _GSPEC["runs"]:                 # just started: wait for the first table
+            return False
+    v["asked"] = now
+    v["thread"] = threading.Thread(target=_gfs_live_refresh, name="gfs-live", daemon=True)
+    v["thread"].start()
+    return True
+
+
+def _gfs_live_for(station_id):
+    """The readings a table of this station may use now, None without any: {"key": for the cache, "now", "snap"}. The key
+    names the buoys still fresh, so a table built on a buoy that fell silent since is built again."""
+    snap = _GFS_LIVE["snap"]
+    if snap is None or station_id not in _gfs_live_stations():
+        return None
+    now = time.time() / 3600
+    live = [s for s in _GFS_LIVE_DOC["upstream"] + [station_id] if gfs_calib_live.fresh(snap["rows"].get(s), now) is not None]
+    return {"key": snap["version"] + "|" + ",".join(live), "now": now, "snap": snap, "buoys": live} if live else None
+
+
+def _gfs_live_apply(station_id, run_dt, dec, live, hold, tz):
+    """(the calibrated table following the buoys, the note by the checkbox), or (dec, None)."""
+    snap, doc = live["snap"], _GFS_LIVE_DOC
+    out, used = gfs_calib_live.correct(
+        doc, station_id, dec, int((run_dt - gfs_calib_live.EPOCH).total_seconds() // 3600), snap["rows"].get(station_id) or [],
+        [snap["rows"][s] for s in doc["upstream"]], snap["own"].get(station_id) or {}, snap["up"], live["now"], hold)
+    if used is None:
+        return dec, None
+    names = [s for s in live["buoys"] if used["mode"] == "both" or (s == station_id) == (used["mode"] == "own")]
+    at = (gfs_calib_live.EPOCH + timedelta(hours=used["to"])).replace(tzinfo=UTC).astimezone(tz)
+    return out, f"Live buoys {', '.join(names)} to {at.strftime('%I:%M %p').lstrip('0')}"
+
+
+class _CalibratedTable(tuple):
+    """parse_bull()'s 6-tuple of a calibrated table, with the note on the live buoys it follows."""
+    live_note = None
+
+
+def _gfs_live_health():
+    v, snap, now = _GFS_LIVE, _GFS_LIVE["snap"], time.time()
+    return {"enabled": GFS_CALIB_LIVE, "stations": _gfs_live_stations(), "age_s": round(now - v["read"]) if v["read"] else None,
+            "error": v["error"], "reading_age_h": {s: round(now / 3600 - r[-1][0], 1) if r else None for s, r in (snap or {"rows": {}})["rows"].items()}}
 
 
 def _gspec_run_ok(r) -> bool:
@@ -3995,7 +4128,7 @@ def _gspec_split_note(spectral_run, site_run) -> str:
     return "Swell split: NOAA's (ours arrives shortly)" if shortly else "Swell split: NOAA's"
 
 
-def _parse_gfs_spectral_uncached(station_id: str, target_tz_name: str | None, run: str, calib: bool = False):
+def _parse_gfs_spectral_uncached(station_id: str, target_tz_name: str | None, run: str, calib: bool = False, live=None):
     rec = _gspec_held_for(station_id)[1] if _gspec_held_for(station_id)[0] == run else None
     if rec is None:
         with _GSPEC_LOCK:                              # the run was let go between the choice and the build
@@ -4026,9 +4159,15 @@ def _parse_gfs_spectral_uncached(station_id: str, target_tz_name: str | None, ru
     run_dt = datetime.strptime(run, "%Y%m%d%H")
     # the wind of THIS run (the winds product publishes it minutes before the spectral one); {} on failure
     gfs_wind = _gfs_wind_kept(station_id, run[:8], run[8:])                              # keep-last: section 108
+    live_note = None
     if calib:                                              # GFS's own wind, as the factors were trained (never RRFS's)
-        dec = gfs_calib.calibrate(_GFS_CALIB_DOC, station_id, dec,
-                                  [_wind_row_cells_2(gfs_wind, run_dt + timedelta(hours=h))[0] for h in range(len(dec))])
+        winds = [_wind_row_cells_2(gfs_wind, run_dt + timedelta(hours=h))[0] for h in range(len(dec))]
+        dec = gfs_calib.calibrate(_GFS_CALIB_DOC, station_id, dec, winds)
+        if live:
+            try:
+                dec, live_note = _gfs_live_apply(station_id, run_dt, dec, live, [gfs_calib.wind_hold(_GFS_CALIB_DOC, w) for w in winds], local_tz)
+            except Exception as exc:         # noqa: BLE001 - the factors alone stand
+                logger.warning("GFS calibration, live part: %s not corrected: %r", station_id, exc)
     wind = _with_rrfs_station(station_id, gfs_wind)
     rows = gspec_rows(dec, run_dt, local_tz, wind)
     if not rows:
@@ -4036,7 +4175,9 @@ def _parse_gfs_spectral_uncached(station_id: str, target_tz_name: str | None, ru
     location_str = (f"Location : {station_id} ({_fmt_latlon(lat, lon)})" if lat is not None and lon is not None
                     else f"Location : {station_id}")
     cycle_str = f"Cycle : {run[:8]} {run[8:]} UTC"          # the bulletin's own form (pageCycle, the overlay's run tail)
-    return cycle_str, location_str, None, rank_rows(rows), effective_tz_name, None
+    data = _CalibratedTable((cycle_str, location_str, None, rank_rows(rows), effective_tz_name, None))
+    data.live_note = live_note
+    return data
 
 
 def _drop_old_bull(station_id, tz, site_run):
@@ -4091,8 +4232,9 @@ def parse_gfs_spectral(station_id: str, target_tz_name: str | None = None, calib
     tz = target_tz_name or ""
     prior = _gspec_prior_note(spectral_run, site_run) if spectral_run is not None and site_run is not None else None
     if spectral_run is not None and (site_run is None or spectral_run >= site_run or prior):
-        key = (station_id, tz, "GFSC" if calib else "GFSS", spectral_run, site_run or "") + _rrfs_key()
-        data = _forecast_singleflight(key, lambda: _parse_gfs_spectral_uncached(station_id, target_tz_name, spectral_run, calib))
+        live = _gfs_live_for(station_id) if calib else None          # new readings: a new key, so a new table
+        key = (station_id, tz, "GFSC" if calib else "GFSS", spectral_run, site_run or "") + ((live["key"],) if live else ()) + _rrfs_key()
+        data = _forecast_singleflight(key, lambda: _parse_gfs_spectral_uncached(station_id, target_tz_name, spectral_run, calib, live))
         if data and not data[-1]:
             with _GSPEC_LOCK:
                 _GSPEC["spectral"] += 1
@@ -5526,6 +5668,9 @@ def compute_forecast_payload(station: str, tz: str | None, unit: str, model: str
                 if GFS_CALIB:                                  # our split only: the factors belong to it
                     out["calib_available"] = listed and split == "spectral" and data[3] is not None
                     out["calib_on"] = out["calib_available"] and calib
+                    out.pop("calib_live", None)
+                    if out["calib_on"] and station in _gfs_live_stations():       # the note, "" while no buoy can be used
+                        out["calib_live"] = getattr(data, "live_note", None) or ""
                 if note:
                     out["split_note"] = note
                 else:
@@ -7656,6 +7801,10 @@ def _live_tick(providers=None):
     except Exception as exc:
         logger.warning("GFS version: scheduler pass failed: %s", exc)
     try:
+        _gfs_live_tick()                          # the buoys the calibrated table follows, every 30 min
+    except Exception as exc:
+        logger.warning("GFS calibration, live part: scheduler pass failed: %s", exc)
+    try:
         _alerts_tick()                            # the NWS coastal hazards read in the background (plan section 90)
     except Exception as exc:
         logger.warning("coastal alerts: scheduler pass failed: %s", exc)
@@ -7903,7 +8052,7 @@ def healthz():
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "gfs": {"bulletins": _bull_health(), "winds": _gfs_winds_health(), "run": _run_health(),
                 "spectral": _gspec_health(),      # sections 53 and 77: reported only
-                "calib": _gfs_calib_stations(), "version": _gfs_version_health()},
+                "calib": _gfs_calib_stations(), "version": _gfs_version_health(), "live": _gfs_live_health()},
         "wind": _wind_health(now),                # the wind feeds (section 39): reported, never part of `ok`
         "tls": _tls_health(),                     # section 57: the trust list in use; reported only
         "nwps": _nwps_health(),                   # section 59: the NWPS tables' pointer; reported only

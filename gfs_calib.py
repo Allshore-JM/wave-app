@@ -98,14 +98,19 @@ def factor(doc, grids, shares, tp, direction, wind_sea):
     return out
 
 
+def wind_hold(doc, wind):
+    """The share of the correction kept in the hour's GFS wind (m/s; None = unknown)."""
+    calm, strong = doc["limits"]["wind"]
+    return 1.0 if wind is None else max(0.0, min(1.0, (strong - wind) / (strong - calm)))
+
+
 def calibrate(doc, station_id, steps, winds):
     """The station's decoded table ([(total m, [(hs m, tp s, dir FROM, wind_sea) ...]) or None] by lead hour) with every
     height calibrated. winds: the GFS wind (m/s, or None when unknown) by lead hour."""
-    grids, (calm, strong), out = doc["stations"][station_id], doc["limits"]["wind"], []
+    grids, out = doc["stations"][station_id], []
     for lead, step in enumerate(steps):
         shares = lead_shares(doc, lead)
-        wind = winds[lead] if lead < len(winds) else None
-        hold = 1.0 if wind is None else max(0.0, min(1.0, (strong - wind) / (strong - calm)))
+        hold = wind_hold(doc, winds[lead] if lead < len(winds) else None)
         if step is None or not any(shares) or not hold:
             out.append(step)
             continue

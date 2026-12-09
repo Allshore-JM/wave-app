@@ -1,7 +1,10 @@
 """The live part of the GFS calibration: train and judge the weights that let the next hours' NW swells follow the buoys.
 
   python tools/calib/live.py collect --out DIR [--workers 10]     # 3-hourly GFS tables and the buoys' spectra
-  python tools/calib/live.py judge --data DIR --factors DIR2      # held-out tests; DIR2: collect.py's files (the factors)
+  python tools/calib/live.py judge --data DIR --factors DIR2 [--write gfs_calib_live.json]
+                                                                  # held-out tests and the gate; DIR2: collect.py's files
+  python tools/calib/live.py check --data DIR --calib gfs_calib.json --weights gfs_calib_live.json
+                                                                  # do the committed weights still help? (exit 0 = yes)
 
 GFS's error in the long NW swell at 51101 / 51001 reaches Oahu and Maui half a day later; the error at the target buoy
 itself lasts a few hours. Both are read as x = share x ln(buoy height / table height) of the energy over 12.5 s: the
@@ -9,10 +12,11 @@ buoy's from its spectrum, the table's as each swell's energy x the share of it t
 period); `share` is the part of the table's that comes from the NW (270 over N to 40 deg, whole from 290 to 10). The long
 NW energy of the calibrated table is then multiplied by exp(2 weights . x). Weights belong to an "age": hours from the
 newest usable readings' centre to the forecast hour. Buoy values are means over 3 h: that centre is about CLOCK h behind
-the clock.
+the clock. The site's side is gfs_calib_live.py. The quarterly job runs `check` on the last 12 months (collect --days 365).
 """
 import argparse
 import gzip
+import json
 import math
 import os
 import sys
@@ -23,9 +27,10 @@ import numpy as np
 import requests
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE, os.path.dirname(os.path.dirname(HERE))]
 import collect as C  # noqa: E402
 import fit as F  # noqa: E402
+import gfs_calib_live  # noqa: E402
 
 NDBC = "https://www.ndbc.noaa.gov/data"
 UP, UP2 = "51101", "51001"                               # 13 km apart: 51001's readings count as 51101's
@@ -35,6 +40,7 @@ AGES = (0, 3, 6, 9, 12, 15, 18)
 LOW, HIGH = 0.75, 1.45                                   # the live height factor is held in here
 FLOOR = 0.3                                              # m: long waves below this count as this
 RIDGE = 0.002
+GATE, GATE_AGES = 0.85, (3, 6, 9)                       # 1.5+ m swells: the error falls to this share at these ages
 SHARE_T = (8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)
 SHARE = (0, .01, .03, .10, .23, .45, .63, .73, .82, .88, .95, .97)
 FIRST = datetime(2021, 4, 1)
@@ -97,11 +103,11 @@ def lines_data_spec(text, rec):
             rec[datetime(*map(int, p[:5]))] = bands(tuple(float(x) for x in p[7::2]), p[6::2])
 
 
-def ndbc_buoy(sid):
+def ndbc_buoy(sid, first):
     """(hours since 1970, energy per band) from NDBC: the year files, this year's months, the last 45 days."""
     rec, now = {}, datetime.now(timezone.utc).replace(tzinfo=None)
     with requests.Session() as s:
-        for y in range(FIRST.year, now.year):
+        for y in range(first.year, now.year):
             b = C.get(s, f"{NDBC}/historical/swden/{sid}w{y}.txt.gz", tries=3)
             lines_swden(gzip.decompress(b).decode() if b else "", rec)
         for m in range(1, now.month):
@@ -119,18 +125,20 @@ def cdip_buoy(sid):
     return t / 3600.0, m[:, 0].astype(np.float32)
 
 
-def collect(out, workers):
-    for sid in (UP, UP2) + TARGETS:
-        t, e = cdip_buoy(sid) if sid in C.STATIONS else ndbc_buoy(sid)
+def collect(out, workers, targets=TARGETS, days_back=None):
+    now = datetime.now(timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
+    first = FIRST if not days_back else (now - timedelta(days=days_back)).replace(hour=0)
+    for sid in (UP, UP2) + tuple(targets):
+        t, e = cdip_buoy(sid) if sid in C.STATIONS else ndbc_buoy(sid, first)
         np.savez_compressed(os.path.join(out, f"buoy_{sid}.npz"), t=t, e=e)
         print(f"{sid}: {len(t)} spectra to {C.EPOCH + timedelta(hours=float(t[-1]))}, last Hs {4 * math.sqrt(e[-1].sum()):.1f} m", flush=True)
-    days, d, i = [], FIRST, 0
-    while d <= datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=7):
+    days, d, i = [], first, 0
+    while d <= now - timedelta(hours=7):
         if d.month >= 10 or d.month <= 4 or i % 2 == 0:
             days.append(d)
         d, i = d + timedelta(days=1), i + 1
     with ProcessPoolExecutor(workers) as ex:
-        for sid in (UP,) + TARGETS:
+        for sid in (UP,) + tuple(targets):
             hours = list(range(0, 24 if sid == UP else 42, 3))
             rows = [r for rs in ex.map(run_rows, [(sid, d, hours) for d in days], chunksize=4) for r in rs]
             np.savez_compressed(os.path.join(out, f"table_{sid}.npz"), lead=[r[0] for r in rows], hour=[r[1] for r in rows],
@@ -224,64 +232,132 @@ def samples(T, own, up_at, age):
     return np.array(I)[ok], X[ok], (np.array([T.hour[i] for i in I])[ok] - age)
 
 
+class World:
+    """A station's table hours, the errors at both buoys and the observed heights. grids_of(season): the factor grids
+    (energy) the season's table is calibrated with."""
+
+    def __init__(self, sid, data, grids_of):
+        self.T = T = Table(os.path.join(data, f"table_{sid}.npz"))
+        U = Table(os.path.join(data, f"table_{UP}.npz"))
+        own = Buoy([os.path.join(data, f"buoy_{sid}.npz")], [over_12_5]).at(T.hour)
+        up = Buoy([os.path.join(data, f"buoy_{s}.npz") for s in (UP, UP2)], [over_12_5]).at(U.hour)
+        self.up_at = {int(h): x for h, x in zip(U.hour, error(U, U.phs, up[:, 0])[0])}
+        self.obs = 4 * np.sqrt(own[:, -1])
+        self.phs, self.tot = np.full(T.phs.shape, np.nan), np.full(len(T.hs), np.nan)
+        for s in np.unique(T.season):
+            q = T.season == s
+            f = F.height_factors(T, grids_of(s))
+            self.phs[q] = (T.phs * f)[q]
+            self.tot[q] = np.sqrt(np.maximum(T.hs ** 2 + ((f ** 2 - 1) * T.phs ** 2).sum(1), 0))[q]
+        self.x = error(T, self.phs, own[:, 0])[0]
+        self.raw_nw = np.sqrt((T.phs ** 2 * T.q).sum(1))             # GFS's long NW swell, m
+        self.cal_nw = np.sqrt((self.phs ** 2 * T.q).sum(1))
+
+    def rows(self, age):
+        I, X, at = samples(self.T, self.x, self.up_at, age)
+        ok = np.isfinite(self.x[I]) & np.isfinite(self.obs[I])
+        return I[ok], X[ok], at[ok]
+
+    def total(self, I, g):
+        """Total heights after the ln height factors g: only the long NW share of each swell is scaled."""
+        f2 = np.clip(np.exp(g), LOW, HIGH) ** 2
+        return np.sqrt(np.maximum(self.tot[I] ** 2 + (f2 - 1) * self.cal_nw[I] ** 2, 0))
+
+    def weight(self, I):
+        return (np.minimum(self.cal_nw[I], 3) + .05) ** 2
+
+
 def judge(sid, data, factors, out=print):
-    ft = 3.28084
+    """(the station's weights {mode: [per age]}, the ages that help) when the gate passes, else (None, ages)."""
     D = F.Data(os.path.join(factors, f"{sid}.npz"))
-    T, U = Table(os.path.join(data, f"table_{sid}.npz")), Table(os.path.join(data, f"table_{UP}.npz"))
-    own_b = Buoy([os.path.join(data, f"buoy_{sid}.npz")], [over_12_5]).at(T.hour)
-    up_b = Buoy([os.path.join(data, f"buoy_{s}.npz") for s in (UP, UP2)], [over_12_5]).at(U.hour)
-    xu, _ = error(U, U.phs, up_b[:, 0])
-    up_at = {int(h): x for h, x in zip(U.hour, xu)}
-    ev = T.hour >= F.EVENT[0]
-    obs = 4 * np.sqrt(own_b[:, -1])
-    phs, tot = np.full(T.phs.shape, np.nan), np.full(len(T.hs), np.nan)
-    for s in np.unique(T.season):                        # the factors from the other seasons
-        q = T.season == s
-        f = F.height_factors(T, [g for g, _ in F.fit_leads(D, D.season != s)])
-        phs[q] = (T.phs * f)[q]
-        tot[q] = np.sqrt(np.maximum(T.hs ** 2 + ((f ** 2 - 1) * T.phs ** 2).sum(1), 0))[q]
-    x, nw = error(T, phs, own_b[:, 0])
-    long_raw = np.sqrt((T.phs ** 2 * T.q).sum(1))
-    long_cal = np.sqrt((phs ** 2 * T.q).sum(1))
-    out(f"== {sid}: total height error, ft (factors now / both / up only / own only); B, W = share of hours better, worse by > 0.3 ft")
-    res = {}
+    W = World(sid, data, lambda s: [g for g, _ in F.fit_leads(D, D.season != s)])       # factors from the other seasons
+    T, raw = W.T, W.raw_nw
+    before = np.array([raw[T.at[(r, h - 12)]] if (r, h - 12) in T.at else 99 for r, h in zip(T.run, T.lead)])
+    out(f"== {sid}: total height error, ft (factors alone / both / up only / own only); B, W = hours better, worse by > 0.3 ft")
+    res, weights = {}, {m: [] for m in MODES}
     for age in AGES:
-        I, X, at = samples(T, x, up_at, age)
-        ok = np.isfinite(x[I]) & np.isfinite(obs[I])
-        I, X, at = I[ok], X[ok], at[ok]
-        y, w, s, tr = x[I], (np.minimum(long_cal[I], 3) + .05) ** 2, T.season[I], ~ev[I]
-        P = {}
+        I, X, at = W.rows(age)
+        y, w, s, tr, P = W.x[I], W.weight(I), T.season[I], T.hour[I] < F.EVENT[0], {}
         for m, c in MODES.items():
             g = np.zeros(len(I))
             for z in np.unique(s):
-                g[s == z] = X[s == z][:, c] @ solve(X[(s != z) & tr][:, c], y[(s != z) & tr], w[(s != z) & tr])
-            f2 = np.clip(np.exp(g), LOW, HIGH) ** 2      # only the long NW share of each swell is scaled
-            P[m] = np.sqrt(np.maximum(tot[I] ** 2 + (f2 - 1) * (T.q[I] * phs[I] ** 2).sum(1), 0))
+                q = (s != z) & tr
+                g[s == z] = X[s == z][:, c] @ solve(X[q][:, c], y[q], w[q])
+            P[m] = W.total(I, g)
+            weights[m].append([round(float(v), 3) for v in solve(X[:, c], y, w)])
         line = f" clock {age - CLOCK:+3d} h"
-        for name, q in (("all", tr), ("GFS NW swell 1.5+ m", tr & (long_raw[I] >= 1.5)), ("2.5+ m", tr & (long_raw[I] >= 2.5)),
-                        ("rising 1+ m", tr & (long_raw[I] >= 1.0) & (long_raw[I] > 1.5 * np.array([long_raw[T.at[(T.run[i], T.lead[i] - 12)]] if (T.run[i], T.lead[i] - 12) in T.at else 99 for i in I])))):
-            b, o = tot[I][q], obs[I][q]
-            e = [F.rmse(v, o) * ft for v in [b] + [P[m][q] for m in MODES]]
+        for name, q in (("all", tr), ("1.5+ m", tr & (raw[I] >= 1.5)), ("2.5+ m", tr & (raw[I] >= 2.5)),
+                        ("rising 1+ m", tr & (raw[I] >= 1.0) & (raw[I] > 1.5 * before[I]))):
+            b, o = W.tot[I][q], W.obs[I][q]
+            e = res[age, name] = [F.rmse(v, o) * 3.28084 for v in [b] + [P[m][q] for m in MODES]]
             B = [(abs(P["both"][q] - o) < abs(b - o) - .1).mean(), (abs(P["both"][q] - o) > abs(b - o) + .1).mean()]
             line += f" | {name} n={q.sum()}/{len(np.unique(at[q] // 96))} " + " / ".join(f"{v:.2f}" for v in e) + f" B{B[0]:.0%} W{B[1]:.0%}"
-            res[age, name] = e
         out(line)
         q = ~tr & (T.hour[I] % 6 == 0)
-        out("     EVENT " + "; ".join(f"{C.EPOCH + timedelta(hours=int(T.hour[i])):%d/%H}Z {obs[i] * ft:.1f}: {tot[i] * ft:.1f}->{p * ft:.1f}" for i, p in zip(I[q], P["both"][q])))
-        out("     weights " + str(np.round(solve(X[tr], y[tr], w[tr]), 2)))
-    return res
+        if q.any():
+            out("     EVENT " + "; ".join(f"{C.EPOCH + timedelta(hours=int(T.hour[i])):%d/%H}Z {W.obs[i] * 3.28084:.1f}: {W.tot[i] * 3.28084:.1f}->{p * 3.28084:.1f}"
+                                          for i, p in zip(I[q], P["both"][q])))
+    good = []
+    for age in AGES:                                     # up to the first age that does not help
+        if any(res[age, n][1] >= res[age, n][0] for n in ("1.5+ m", "2.5+ m")):
+            break
+        good.append(age)
+    ok = all(a in good and res[a, "1.5+ m"][1] <= GATE * res[a, "1.5+ m"][0] for a in GATE_AGES)
+    for k, m in enumerate(MODES, 1):                     # a side alone stops where it alone no longer helps
+        bad = [i for i, a in enumerate(AGES) if any(res[a, n][k] >= res[a, n][0] for n in ("1.5+ m", "2.5+ m"))]
+        for i in range(bad[0] if bad else len(AGES), len(AGES)):
+            weights[m][i] = [0.0] * len(weights[m][i])
+    out(f" LIVE GATE {sid}: {'PASS' if ok else 'FAIL'}, helps to clock {(good or [0])[-1] - CLOCK:+d} h")
+    return {m: v[:len(good)] for m, v in weights.items()} if ok else None, good
+
+
+def check(data, calib, doc, out=print):
+    """The committed weights on the collected hours (the quarterly job: the last 12 months) with the given factors."""
+    fine = True
+    for sid, modes in doc["stations"].items():
+        W = World(sid, data, lambda s: [np.array(g) ** 2 for g in calib["stations"][sid]])
+        b, p, o = [], [], []
+        for age in GATE_AGES:
+            I, X, _ = W.rows(age)
+            q = W.raw_nw[I] >= 1.5
+            b, p, o = b + [W.tot[I][q]], p + [W.total(I, X @ np.array(modes["both"][doc["ages"].index(age)]))[q]], o + [W.obs[I][q]]
+        b, p, o = map(np.concatenate, (b, p, o))
+        if len(o) < 100:
+            out(f"live correction {sid}: only {len(o)} hours of 1.5+ m swell with every buoy: not judged")
+            continue
+        eb, ep = F.rmse(b, o), F.rmse(p, o)
+        out(f"live correction {sid}, 1-7 h ahead ({len(o)} hours of 1.5+ m swell): factors alone {eb:.3f} m, with the live buoys {ep:.3f}")
+        if ep >= eb:
+            fine = False
+            out(f"NO: {sid}: the live correction (gfs_calib_live.json) no longer helps; GFS_CALIB_LIVE=0 in Render turns it off")
+    return fine
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("what", choices=("collect", "judge", "check"))
+    for k in ("--out", "--data", "--factors", "--calib", "--weights", "--write"):
+        ap.add_argument(k)
+    ap.add_argument("--workers", type=int, default=10)
+    ap.add_argument("--stations", default=",".join(TARGETS))
+    ap.add_argument("--days", type=int)
+    a = ap.parse_args()
+    if a.what == "collect":
+        collect(a.out, a.workers, a.stations.split(","), a.days)
+    elif a.what == "check":
+        return 0 if check(a.data, json.load(open(a.calib, encoding="utf-8")), gfs_calib_live.load(a.weights)) else 1
+    else:
+        good = {sid: judge(sid, a.data, a.factors) for sid in a.stations.split(",")}
+        good = {sid: v for sid, v in good.items() if v[0]}
+        if a.write and good:
+            n = min(len(ages) for _, ages in good.values())
+            doc = {"format": gfs_calib_live.FORMAT, "gfs": F.GFS, "upstream": [UP, UP2], "ages": list(AGES[:n]),
+                   "end": AGES[n] if n < len(AGES) else AGES[-1] + 3, "limits": [LOW, HIGH], "floor": FLOOR,
+                   "share": [list(v) for v in zip(SHARE_T, SHARE)], "stations": {s: {m: w[:n] for m, w in v[0].items()} for s, v in good.items()}}
+            with open(a.write, "w", encoding="utf-8", newline="\n") as f:
+                json.dump(doc, f, separators=(",", ":"))
+    return 0
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=("collect", "judge"))
-    ap.add_argument("--out")
-    ap.add_argument("--data")
-    ap.add_argument("--factors")
-    ap.add_argument("--workers", type=int, default=10)
-    a = ap.parse_args()
-    if a.what == "collect":
-        collect(a.out, a.workers)
-    else:
-        for sid in TARGETS:
-            judge(sid, a.data, a.factors)
+    sys.exit(main())

@@ -67,7 +67,7 @@ jobs:
           python tools/calib/refresh_guard.py --data "$RUNNER_TEMP/data" --old "$R/old.json" --new "$R/gfs_calib.json" | tee -a "$R/report.txt" || verdict=fail
           # the live correction with the new factors, on the last 12 months (its weights are never changed here)
           L="$RUNNER_TEMP/live"; mkdir -p "$L"
-          if python tools/calib/live.py collect --out "$L" --workers 6 --stations 51201 --days 365; then
+          if python tools/calib/live.py collect --out "$L" --workers 6 --stations 51201,51202 --days 365; then
             python tools/calib/live.py check --data "$L" --calib "$R/gfs_calib.json" --weights gfs_calib_live.json | tee -a "$R/report.txt" || verdict=fail
             python tools/calib/period.py check --data "$RUNNER_TEMP/data" --live "$L" --weights gfs_calib_period.json | tee -a "$R/report.txt" || verdict=fail
           else

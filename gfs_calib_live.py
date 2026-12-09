@@ -11,13 +11,23 @@ stations that passed its gate). The rule, the same in both places (tests/test_gf
     .. c - 12 (upstream) with the weights of its age, hour - c; the weights end at `end`. An hour up to c is its own centre;
   - exp(weights . x), held inside `limits`, multiplies the height of the long NW share of the hour's swells;
   - short holes in x are filled (`filled`). One silent side: the other's weights alone. No reading in the last STALE_H hours on either side: no correction.
+
+The short part (format v2, stations with "rest" weights; plan 2026-12-09): the same for the energy UNDER 12.5 s, any
+direction (trade-wind sea, short and mid swells), from the station's own buoy alone:
+
+  - x_rest = ln(buoy height / table height) of that energy. Buoy: its whole energy less the long part (the same readings).
+    Table: total squared less each swell's long share;
+  - its centre is one hour before the own buoy's newest reading; an hour takes x_rest at c and c - 3 with the "rest"
+    weights of its age (a constant first); exp(...), held inside `rest_limits`, multiplies the height of the short share of
+    every swell (and of the energy no swell holds). A station may have the short part alone.
 """
 import json
 import math
 import re
 from datetime import datetime
 
-FORMAT = "gfs-calib-live-v1"
+FORMAT = "gfs-calib-live-v2"
+FORMATS = ("gfs-calib-live-v1", FORMAT)
 LONG_HZ = 0.08                                           # 12.5 s
 HALF_H = 1.5
 STALE_H = 3.0
@@ -33,7 +43,7 @@ def _numbers(v, n):
 
 def check(doc):
     """None when doc is a whole weights file, else what is wrong with it."""
-    if not isinstance(doc, dict) or doc.get("format") != FORMAT:
+    if not isinstance(doc, dict) or doc.get("format") not in FORMATS:
         return f"not a {FORMAT} file"
     ages, limits, sh, st = (doc.get(k) for k in ("ages", "limits", "share", "stations"))
     if not isinstance(ages, list) or not ages or not _numbers(ages + [doc.get("end")], len(ages) + 1) or ages[0] != 0 or any(
@@ -51,10 +61,18 @@ def check(doc):
         return "no upstream buoys"
     if not isinstance(st, dict) or not st or any(not re.fullmatch(r"\d{5}", s) for s in st):
         return "no stations"
+    v2 = doc["format"] == FORMAT
+    if v2 and (not _numbers(doc.get("rest_limits"), 2) or not 0 < doc["rest_limits"][0] <= 1 <= doc["rest_limits"][1] <= 2):
+        return "bad limits"
     for sid, modes in st.items():
-        if not isinstance(modes, dict) or set(modes) != set(MODES) or any(
+        if not isinstance(modes, dict):
+            return f"bad weights for {sid}"
+        want = {m: n for m, n in MODES.items() if not v2 or m in modes}
+        if v2 and "rest" in modes:
+            want["rest"] = 3
+        if not want or set(modes) != set(want) or (v2 and 0 < len(set(MODES) & set(modes)) < len(MODES)) or any(
                 not isinstance(modes[m], list) or len(modes[m]) != len(ages) or any(not _numbers(w, n) for w in modes[m])
-                for m, n in MODES.items()):
+                for m, n in want.items()):
             return f"bad weights for {sid}"
     return None
 
@@ -71,7 +89,7 @@ def load(path):
 
 # ---- the buoys ----
 def read_spectra(text):
-    """[(hours since 1970, m2 over 12.5 s, (frequencies, energy) to 0.12 Hz)], oldest first, of the head of an NDBC
+    """[(hours since 1970, m2 over 12.5 s, (frequencies, energy) to 0.12 Hz, m2 in all)], oldest first, of the head of an NDBC
     data_spec file (newest first; the last line may be cut off, and is dropped). A line that is not a sound spectrum, or stands alone far off its neighbours, is
     left out."""
     out = {}
@@ -88,24 +106,25 @@ def read_spectra(text):
             continue
         mid = [(a + b) / 2 for a, b in zip(f, f[1:])]
         lo, hi = [2 * f[0] - mid[0]] + mid, mid + [2 * f[-1] - mid[-1]]
-        if not 0.1 < 4 * math.sqrt(sum(x * (b - a) for x, a, b in zip(e, lo, hi))) < 25:       # m; a stuck sensor sends zeros
+        whole = sum(x * (b - a) for x, a, b in zip(e, lo, hi))
+        if not 0.1 < 4 * math.sqrt(whole) < 25:          # m; a stuck sensor sends zeros
             continue
         n = sum(x < 0.12 for x in f)
         exact = tuple(x - .0005 if round(x * 1000) % 5 == 3 else x for x in f[:n])       # NDBC writes .0425 as .043
-        out[t] = sum(x * (min(b, LONG_HZ) - a) for x, a, b in zip(e, lo, hi) if a < LONG_HZ), (exact, e[:n])
-    rows = [(t, m) for t, (m, _) in sorted(out.items())]
+        out[t] = sum(x * (min(b, LONG_HZ) - a) for x, a, b in zip(e, lo, hi) if a < LONG_HZ), (exact, e[:n]), whole
+    rows = [(t, m) for t, (m, *_) in sorted(out.items())]
 
     def spike(t, m):                                     # far above, or far below, every reading within 2 h
         h, near = 4 * math.sqrt(m), [4 * math.sqrt(v) for s, v in rows if s != t and abs(s - t) <= 2]
         return len(near) >= 2 and (h > max(1.6 * max(near), max(near) + 0.5) or h < min(min(near) / 1.6, min(near) - 0.5))
-    return [(t, m, out[t][1]) for t, m in rows if not spike(t, m)]
+    return [(t, m, out[t][1], out[t][2]) for t, m in rows if not spike(t, m)]
 
 
-def mean_at(buoys, hour):
-    """The buoys' mean long energy (m2) around an hour, from those with at least 2 readings; None without any."""
+def mean_at(buoys, hour, part=1):
+    """The buoys' mean long energy (m2; part=3: all of it) around an hour, from those with at least 2 readings; None without any."""
     got = []
     for rows in buoys:
-        v = [r[1] for r in rows if hour - HALF_H <= r[0] <= hour + HALF_H]
+        v = [r[part] for r in rows if hour - HALF_H <= r[0] <= hour + HALF_H]
         if len(v) >= 2:
             got.append(sum(v) / len(v))
     return sum(got) / len(got) if got else None
@@ -144,6 +163,28 @@ def error(doc, step, energy):
         whole, nw = whole + e, nw + e * from_nw(direction)
     floor = doc["floor"]
     return nw / max(whole, 1e-6) * math.log(max(4 * math.sqrt(energy), floor) / max(math.sqrt(whole), floor))
+
+
+def rest_error(doc, step, whole, long):
+    """x_rest of one table hour and the own buoy's whole and long energy (m2); None without any of them."""
+    if step is None or whole is None or long is None:
+        return None
+    table = step[0] ** 2 - sum(hs * hs * long_share(doc, tp) for hs, tp, _, _ in step[1])
+    buoy = 16 * (whole - long)
+    floor = doc["floor"]
+    return math.log(max(math.sqrt(max(buoy, 0.0)), floor) / max(math.sqrt(max(table, 1e-4)), floor))
+
+
+def rest_errors(doc, steps, start, rows, to):
+    """{hour: x_rest} of a table that starts at hour `start`, up to hour `to`; rows: the own buoy's readings."""
+    out = {}
+    for lead, step in enumerate(steps):
+        if start + lead > to:
+            break
+        x = rest_error(doc, step, mean_at([rows], start + lead, 3), mean_at([rows], start + lead))
+        if x is not None:
+            out[start + lead] = x
+    return out
 
 
 def errors(doc, steps, start, buoys, to):
@@ -185,45 +226,77 @@ def _gain(doc, station, own, up, centre, age, own_ok, up_ok):
     return nodes[i] + (nodes[i + 1] - nodes[i]) * (age - ages[i]) / (ages[i + 1] - ages[i]), mode
 
 
+def _rest_gain(doc, station, xr, centre, age):
+    """ln height factor of the short part an hour `age` after its centre; None without the readings."""
+    x = [xr.get(centre - k) for k in OWN_LAGS]
+    if None in x:
+        return None
+    if age >= doc["end"]:
+        return 0.0
+    low, high = (math.log(v) for v in doc["rest_limits"])
+    nodes = [max(low, min(high, sum(w * v for w, v in zip(ws, [1.0] + x)))) for ws in doc["stations"][station]["rest"]] + [0.0]
+    ages = doc["ages"] + [doc["end"]]
+    i = max(k for k in range(len(doc["ages"])) if ages[k] <= age)
+    return nodes[i] + (nodes[i + 1] - nodes[i]) * (age - ages[i]) / (ages[i + 1] - ages[i])
+
+
 def fresh(rows, now):
     """The newest reading's hour when it is recent enough to use, else None."""
     return rows[-1][0] if rows and -0.5 <= now - rows[-1][0] <= STALE_H else None
 
 
-def correct(doc, station, steps, start, own_rows, up_rows, own_before, up, now, hold=None):
-    """(the calibrated steps with the live correction, {"buoys": mode, "to": the hour of the newest reading used}) or
-    (steps, None) when no buoy side can be used. start: the table's first hour; own_rows: the station buoy's readings;
-    up_rows: each upstream buoy's; own_before: {hour: x} of hours before `start` (older runs); up: {hour: x} upstream;
-    now: the clock; hold: the share of the correction kept, by lead (strong wind)."""
+def correct(doc, station, steps, start, own_rows, up_rows, own_before, up, now, hold=None, rest_before=None):
+    """(the calibrated steps with the live correction, {"mode": the buoy sides used, "to": the hour of the newest reading
+    used}) or (steps, None) when no buoy side can be used. start: the table's first hour; own_rows: the station buoy's
+    readings; up_rows: each upstream buoy's; own_before: {hour: x} of hours before `start` (older runs); up: {hour: x}
+    upstream; now: the clock; hold: the share of the correction kept, by lead (strong wind); rest_before: {hour: x_rest}
+    of hours before `start` (the short part)."""
+    weights = doc["stations"][station]
     newest_own = fresh(own_rows, now)
     newest_up = max((t for t in (fresh(r, now) for r in up_rows) if t is not None), default=None)
-    own = dict(own_before)
-    if newest_own is not None:
-        own.update(errors(doc, steps, start, [own_rows], math.floor(newest_own)))
-    own, up = filled(own), filled(up)
-    for own_ok, up_ok in ((True, True), (False, True), (True, False)):       # both, else upstream alone, else the own buoy
-        sides = [t for t, ok in ((newest_own, own_ok), (newest_up, up_ok)) if ok]
-        if None in sides:
-            continue
-        centre = math.floor(min(sides) - 1)
-        mode = _gain(doc, station, own, up, centre, 0, own_ok, up_ok)[1]
-        if mode == ("both" if own_ok and up_ok else "up" if up_ok else "own"):
-            break
-    else:
+    mode = None
+    if "both" in weights:                                # the long NW part
+        own = dict(own_before)
+        if newest_own is not None:
+            own.update(errors(doc, steps, start, [own_rows], math.floor(newest_own)))
+        own, up = filled(own), filled(up)
+        for own_ok, up_ok in ((True, True), (False, True), (True, False)):   # both, else upstream alone, else the own buoy
+            sides = [t for t, ok in ((newest_own, own_ok), (newest_up, up_ok)) if ok]
+            if None in sides:
+                continue
+            centre = math.floor(min(sides) - 1)
+            mode = _gain(doc, station, own, up, centre, 0, own_ok, up_ok)[1]
+            if mode == ("both" if own_ok and up_ok else "up" if up_ok else "own"):
+                break
+            mode = None
+    rest = None
+    if "rest" in weights and newest_own is not None:     # the short part
+        xr = dict(rest_before or {})
+        xr.update(rest_errors(doc, steps, start, own_rows, math.floor(newest_own)))
+        xr, rc = filled(xr), math.floor(newest_own - 1)
+        if _rest_gain(doc, station, xr, rc, 0) is not None:
+            rest = xr
+    if mode is None and rest is None:
         return steps, None
     out = []
     for lead, step in enumerate(steps):
-        hour = start + lead
-        if step is None or hour - centre >= doc["end"]:
+        hour, h = start + lead, (hold[lead] if hold else 1.0)
+        g = r = 0.0
+        if mode is not None and hour - centre < doc["end"]:
+            g = _gain(doc, station, own, up, min(hour, centre), max(0, hour - centre), own_ok, up_ok)[0]
+        if rest is not None and hour - rc < doc["end"]:
+            r = _rest_gain(doc, station, rest, min(hour, rc), max(0, hour - rc)) or 0.0     # hours before the readings: none
+        if step is None or (g == 0.0 and r == 0.0):
             out.append(step)
             continue
-        g = _gain(doc, station, own, up, min(hour, centre), max(0, hour - centre), own_ok, up_ok)[0]
-        k = math.exp(2 * g * (hold[lead] if hold else 1.0)) - 1
+        k, j = math.exp(2 * g * h) - 1, math.exp(2 * r * h) - 1
         total, parts = step
-        energy, scaled = total ** 2, []
-        for hs, tp, direction, wind_sea in parts:
-            q = k * long_share(doc, tp) * from_nw(direction)
-            energy += q * hs ** 2
-            scaled.append((hs * math.sqrt(1 + q), tp, direction, wind_sea))
-        out.append((math.sqrt(max(energy, 0.0)), scaled))
-    return out, {"mode": mode, "to": min(sides)}
+        shares = [long_share(doc, tp) for _, tp, _, _ in parts]
+        nw = sum(hs * hs * q * from_nw(d) for (hs, _, d, _), q in zip(parts, shares))
+        short = max(total ** 2 - sum(hs * hs * q for (hs, *_), q in zip(parts, shares)), 1e-4)  # what no long swell holds (the tool's floor)
+        out.append((math.sqrt(max(total ** 2 + k * nw + j * short, 0.0)),
+                    [(hs * math.sqrt(1 + k * q * from_nw(d) + j * (1 - q)), tp, d, ws) for (hs, tp, d, ws), q in zip(parts, shares)]))
+    own_used = mode in ("both", "own") or rest is not None
+    up_used = mode in ("both", "up")
+    used = [t for t, ok in ((newest_own, own_used), (newest_up, up_used)) if ok]
+    return out, {"mode": "both" if own_used and up_used else "own" if own_used else "up", "to": min(used)}

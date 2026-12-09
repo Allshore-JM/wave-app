@@ -2071,14 +2071,20 @@ choice is kept in the browser (`allshore.settings.v1`), never in the address. Th
 and 240; a swell's factor stays within 0.5-1.6 and a wind sea's within 0.8-1.3; the correction
 also fades out as GFS's wind goes from 20 to 24 m/s. A missing or damaged file means no checkbox. `/healthz` -> `gfs.calib` lists the stations.
 
-**The live part: the next hours follow the buoys.** `GFS_CALIB_LIVE=1` (unset = off) and `gfs_calib_live.json` (51201 only:
-51202 and 51205 failed the gate). Every 30 minutes, in the background, the server reads the first 48 KB of NDBC's spectral
-files of 51101, 51001 and 51201 and compares them with what GFS's last three runs said. The error moves the long NW swells
-of the calibrated table: fully at the newest readings, fading out 18 hours after their centre (about 16 hours from now).
+**The live part: the next hours follow the buoys.** `GFS_CALIB_LIVE=1` (unset = off) and `gfs_calib_live.json` (format v2
+since 2026-12-09). Every 30 minutes, in the background, the server reads the first 48 KB of NDBC's spectral files of 51101,
+51001 and each live station's own buoy (51201, 51202) and compares them with what GFS's last three runs said. Two parts:
+- the long NW part (51201 only; 51202 and 51205 failed its gate): the error moves the long NW swells (energy over 12.5 s) of
+  the calibrated table: fully at the newest readings, fading out 18 hours after their centre (about 16 hours from now);
+- the short part (51201 and 51202): the station's own buoy alone moves everything under 12.5 s (trade-wind sea, short and
+  mid-period swells, any direction) the same way, held within 0.75-1.35. Held out, total-height error 1 h ahead 0.58 -> 0.42
+  ft at 51201 and 0.62 -> 0.45 ft at 51202. 51205 can be added when its buoy returns (off the air since 2026-10-13).
 `gfs_calib_live.py`'s header has the rule. The factor stays within 0.75-1.45; one silent side leaves the other's weights; no
-reading in the last 3 hours, or any failure, leaves the factors alone. The line shows "(Live buoys ... to 2:20 PM)" while it
+reading in the last 3 hours, or any failure, leaves the factors alone. The line shows "(Live buoys ... to 2:20 PM)" ("Live
+buoy 51202 ..." for one) while it
 is in use, and an open calibrated table asks again every 30 minutes. `/healthz` -> `gfs.live`. The quarterly job scores the
-weights with the new factors (`live.py check`) but never changes them; if they no longer help, the factors wait for the owner.
+weights with the new factors (`live.py check`, both parts) but never changes them; if they no longer help, the factors wait for
+the owner. A station buoy off the air for 30 days or more skips the short part's check rather than blocking the factors.
 By hand: `python tools/calib/live.py collect --out DIR`, then `judge --data DIR --factors DIR2 --write gfs_calib_live.json`.
 
 **The period part.** `GFS_CALIB_PERIOD=1` (unset = off) and `gfs_calib_period.json`. GFS's swells are about half a second
@@ -2088,8 +2094,9 @@ pulled toward the earlier two-number rule where data are thin; -0.5 to +1.0 s, t
 day 6. It mostly adds 0.4-0.7 s to N-NE-E swells and seas, more for bigger swells, and leaves W and south swells about alone.
 The size is GFS's own height, before the height calibration. A station whose grid fails its held-out gate keeps the two
 numbers (one for NW, one for NE-E), which the site also still reads. A station switching its size axis on or off at a
-quarterly retraining waits for the owner (refresh_guard). At 51201 the long NW swells of the next
-16 hours or so also follow the period errors at 51101, 51001 and 51201, from the same 30-minute read. A period moves by -1 to
+quarterly retraining waits for the owner (refresh_guard). At 51201 and 51202 the long NW swells of the next
+16 hours or so also follow the period errors at 51101, 51001 and the station's own buoy, from the same 30-minute read (51202
+since 2026-12-09: swells 1.5 m+ 1.20 -> 0.94 s 1 h ahead). A period moves by -1 to
 +2 s at most; heights never change. `gfs_calib_period.py`'s header has the rule; `/healthz` -> `gfs.period` lists the
 stations. The quarterly job scores it (`period.py check`) and never changes it. By hand, after `collect.py` and `live.py
 collect`: `python tools/calib/period.py judge --data DIR2 --live DIR --write gfs_calib_period.json`.

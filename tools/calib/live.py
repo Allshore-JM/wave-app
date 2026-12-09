@@ -41,6 +41,9 @@ LOW, HIGH = 0.75, 1.45                                   # the live height facto
 FLOOR = 0.3                                              # m: long waves below this count as this
 RIDGE = 0.002
 GATE, GATE_AGES = 0.85, (3, 6, 9)                       # 1.5+ m swells: the error falls to this share at these ages
+REST_LOW, REST_HIGH = 0.75, 1.35                         # the short part's height factor is held in here (plan 2026-12-09)
+REST_GATE, REST_GATE_AGES = 0.90, (3, 6)                 # all hours: the error falls to this share at these ages
+REST_TARGETS = ("51201", "51202")                        # 51205's buoy is off the air since 2026-10-13: added when it returns
 SHARE_T = (8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)
 SHARE = (0, .01, .03, .10, .23, .45, .63, .73, .82, .88, .95, .97)
 FIRST = datetime(2021, 4, 1)
@@ -212,6 +215,11 @@ def error(T, phs, obs_long):
     return nw * np.log(np.maximum(4 * np.sqrt(obs_long), FLOOR) / np.maximum(np.sqrt(e), FLOOR)), nw
 
 
+def rest_error(table, buoy):
+    """x_rest: ln(buoy height / table height) of the energy under 12.5 s (both in Hs squared)."""
+    return np.log(np.maximum(np.sqrt(np.maximum(buoy, 0)), FLOOR) / np.maximum(np.sqrt(table), FLOOR))
+
+
 MODES = {"both": slice(0, 8), "up": [0, 3, 4, 5, 6, 7], "own": [0, 1, 2]}
 
 
@@ -258,6 +266,9 @@ class World:
         self.x = error(T, self.phs, own[:, 0])[0]
         self.raw_nw = np.sqrt((T.phs ** 2 * T.q).sum(1))             # GFS's long NW swell, m
         self.cal_nw = np.sqrt((self.phs ** 2 * T.q).sum(1))
+        # the short part: everything under 12.5 s (trade-wind sea, short and mid swells, any direction), table and buoy
+        self.rest_tab = np.maximum(self.tot ** 2 - (self.phs ** 2 * long_share(T.tp)).sum(1), 1e-4)
+        self.xr = rest_error(self.rest_tab, 16 * (own[:, -1] - own[:, 0]))
 
     def rows(self, age):
         I, X, at = samples(self.T, self.x, self.up_at, age)
@@ -279,6 +290,7 @@ def judge(sid, data, factors, out=print):
     # factors from the other seasons, sized as fit.py writes them for 51201 (judge: SIZE AXIS USED); a station without
     # the size axis would need size=False here
     W = World(sid, data, lambda s: [g for g, _ in F.fit_leads(D, D.season != s)])
+    W.long_g = {}
     T, raw = W.T, W.raw_nw
     before = np.array([raw[T.at[(r, h - 12)]] if (r, h - 12) in T.at else 99 for r, h in zip(T.run, T.lead)])
     out(f"== {sid}: total height error, ft (factors alone / both / up only / own only); B, W = hours better, worse by > 0.3 ft")
@@ -292,6 +304,8 @@ def judge(sid, data, factors, out=print):
                 q = (s != z) & tr
                 g[s == z] = X[s == z][:, c] @ solve(X[q][:, c], y[q], w[q])
             P[m] = W.total(I, g)
+            if m == "both":
+                W.long_g[age] = dict(zip(I.tolist(), g.tolist()))
             weights[m].append([round(float(v), 3) for v in solve(X[:, c], y, w)])
         line = f" clock {age - CLOCK:+3d} h"
         for name, q in (("all", tr), ("1.5+ m", tr & (raw[I] >= 1.5)), ("2.5+ m", tr & (raw[I] >= 2.5)),
@@ -316,7 +330,68 @@ def judge(sid, data, factors, out=print):
         for i in range(bad[0] if bad else len(AGES), len(AGES)):
             weights[m][i] = [0.0] * len(weights[m][i])
     out(f" LIVE GATE {sid}: {'PASS' if ok else 'FAIL'}, helps to clock {(good or [0])[-1] - CLOCK:+d} h")
-    return {m: v[:len(good)] for m, v in weights.items()} if ok else None, good
+    rest, rest_good = judge_rest(sid, W, ok, out) if sid in REST_TARGETS else (None, [])
+    return ({m: v[:len(good)] for m, v in weights.items()} if ok else None, good), (rest, rest_good)
+
+
+def rest_rows(W, age):
+    """(forecast rows, features [1, x_rest at the centre, 3 h before]) of the hours the own buoy can speak for."""
+    T, out = W.T, []
+    for r in np.unique(T.run):
+        for o in range(3, 24, 3):
+            i, a, b = T.at.get((r, o + age)), T.at.get((r, o)), T.at.get((r, o - 3))
+            if None not in (i, a, b) and np.isfinite([W.xr[a], W.xr[b], W.xr[i], W.obs[i]]).all():
+                out.append((i, W.xr[a], W.xr[b]))
+    I = np.array([x[0] for x in out], int)
+    return I, np.c_[np.ones(len(I)), np.array([x[1:] for x in out], float).reshape(-1, 2)]
+
+
+def rest_total(W, I, g_long, g_rest):
+    """Total heights with the long NW part (g_long, ln) and the short part (g_rest, ln) applied."""
+    f2 = np.clip(np.exp(g_long), LOW, HIGH) ** 2
+    r2 = np.clip(np.exp(g_rest), REST_LOW, REST_HIGH) ** 2
+    return np.sqrt(np.maximum(W.tot[I] ** 2 + (f2 - 1) * W.cal_nw[I] ** 2 + (r2 - 1) * W.rest_tab[I], 0))
+
+
+def judge_rest(sid, W, with_long, out=print):
+    """(weights per age of the short part, the ages that help) when its gate passes, else (None, ages). The base is what the
+    site shows without it: the factors, and the live long NW part where the station has one (held out, W.long_g). W.long_g
+    holds the long part's "both" rows only; hours without upstream readings get none there, where the site would use the own
+    buoy's long weights: the gate's base is then a little worse than the site's on those hours (review 2026-12-09, accepted:
+    it shifts the score, never the site's numbers)."""
+    T, res, weights = W.T, {}, []
+    out(f"== {sid} short part (under 12.5 s, the own buoy): total height error, ft: without / with; B, W = hours better, worse by > 0.3 ft")
+    for age in AGES:
+        I, X = rest_rows(W, age)
+        y, w, s, tr = W.xr[I], np.minimum(W.rest_tab[I], 9) + .05, T.season[I], T.hour[I] < F.EVENT[0]
+        g = np.zeros(len(I))
+        for z in np.unique(s):
+            q = (s != z) & tr
+            g[s == z] = X[s == z] @ solve(X[q], y[q], w[q])
+        weights.append([round(float(v), 3) for v in solve(X[tr], y[tr], w[tr])])
+        gl = np.array([W.long_g.get(age, {}).get(int(i), 0.0) for i in I]) if with_long else np.zeros(len(I))
+        base, new = rest_total(W, I, gl, np.zeros(len(I))), rest_total(W, I, gl, g)
+        line = f" clock {age - CLOCK:+3d} h"
+        for name, q in (("all", tr), ("total 2+ m", tr & (W.tot[I] >= 2)), ("total 3+ m", tr & (W.tot[I] >= 3)),
+                        ("May-Sep", tr & (T.month[I] >= 5) & (T.month[I] <= 9)), ("Oct-Apr", tr & ((T.month[I] >= 10) | (T.month[I] <= 4))),
+                        ("NW swell 1.5+ m", tr & (W.raw_nw[I] >= 1.5))):
+            o = W.obs[I][q]
+            e = res[age, name] = [F.rmse(base[q], o) * 3.28084, F.rmse(new[q], o) * 3.28084]
+            B, Wr = (abs(new[q] - o) < abs(base[q] - o) - .0914).mean(), (abs(new[q] - o) > abs(base[q] - o) + .0914).mean()
+            line += f" | {name} n={q.sum()} {e[0]:.2f} / {e[1]:.2f} B{B:.0%} W{Wr:.0%}"
+        out(line)
+        q = ~tr & (T.hour[I] % 6 == 0)
+        if q.any() and age in (3, 6):
+            out("     EVENT " + "; ".join(f"{C.EPOCH + timedelta(hours=int(T.hour[i])):%d/%H}Z {W.obs[i] * 3.28084:.1f}: {b * 3.28084:.1f}->{p * 3.28084:.1f}"
+                                          for i, b, p in zip(I[q], base[q], new[q])))
+    good = []
+    for age in AGES:                                     # up to the first age where any group is worse, or all hours not better
+        if not res[age, "all"][1] < res[age, "all"][0] or any(res[k][1] > res[k][0] + 0.005 for k in res if k[0] == age):
+            break
+        good.append(age)
+    ok = all(a in good and res[a, "all"][1] <= REST_GATE * res[a, "all"][0] for a in REST_GATE_AGES)
+    out(f" SHORT PART GATE {sid}: {'PASS' if ok else 'FAIL'}, helps to clock {(good or [0])[-1] - CLOCK:+d} h")
+    return (weights[:len(good)] if ok else None), good
 
 
 def check(data, calib, doc, out=print):
@@ -324,6 +399,10 @@ def check(data, calib, doc, out=print):
     fine = True
     for sid, modes in doc["stations"].items():
         W = World(sid, data, lambda s: [np.array(g) ** 2 for g in calib["stations"][sid]])
+        if "rest" in modes:
+            fine = check_rest(sid, W, modes["rest"], doc, data, out) and fine
+        if "both" not in modes:
+            continue
         b, p, o = [], [], []
         for age in GATE_AGES:
             I, X, _ = W.rows(age)
@@ -342,6 +421,30 @@ def check(data, calib, doc, out=print):
     return fine
 
 
+def check_rest(sid, W, weights, doc, data, out=print):
+    """The short part's committed weights at 1-4 h ahead: it must still lower the error of total height. A buoy off the air
+    for 30 days or more is skipped (nothing to apply it with), not a no; too few hours otherwise is a no."""
+    b, p, o = [], [], []
+    for age in REST_GATE_AGES:
+        I, X = rest_rows(W, age)
+        g = X @ np.array(weights[doc["ages"].index(age)])
+        b, p, o = b + [W.tot[I]], p + [rest_total(W, I, np.zeros(len(I)), g)], o + [W.obs[I]]
+    b, p, o = map(np.concatenate, (b, p, o))
+    if len(o) < 100:
+        t = np.load(os.path.join(data, f"buoy_{sid}.npz"))["t"]
+        if not len(t) or t.max() < W.T.hour.max() - 30 * 24:        # hours since 1970
+            out(f"short part {sid}: skipped, its buoy is off the air")
+            return True
+        out(f"NO: {sid}: the short part of the live correction could not be judged: only {len(o)} hours")
+        return False
+    eb, ep = F.rmse(b, o), F.rmse(p, o)
+    out(f"short part {sid}, 1-4 h ahead ({len(o)} hours): factors alone {eb:.3f} m, with its buoy {ep:.3f}")
+    if not ep < eb:
+        out(f"NO: {sid}: the short part of the live correction (gfs_calib_live.json) no longer helps; GFS_CALIB_LIVE=0 in Render turns it off")
+        return False
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=("collect", "judge", "check"))
@@ -356,13 +459,19 @@ def main():
     elif a.what == "check":
         return 0 if check(a.data, json.load(open(a.calib, encoding="utf-8")), gfs_calib_live.load(a.weights)) else 1
     else:
-        good = {sid: judge(sid, a.data, a.factors) for sid in a.stations.split(",")}
-        good = {sid: v for sid, v in good.items() if v[0]}
-        if a.write and good:
-            n = min(len(ages) for _, ages in good.values())
+        got = {sid: judge(sid, a.data, a.factors) for sid in a.stations.split(",")}
+        good = {sid: v[0] for sid, v in got.items() if v[0][0]}
+        short = {sid: v[1] for sid, v in got.items() if v[1][0]}
+        if a.write and (good or short):
+            n = min([len(ages) for _, ages in good.values()] or [len(ages) for _, ages in short.values()])
+            pad = lambda w, k: [x for x in w[:n]] + [[0.0] * k] * (n - len(w[:n]))      # noqa: E731 - zero past the ages that help
+            stations = {s: {m: w[:n] for m, w in v[0].items()} for s, v in good.items()}
+            for s, (w, _) in short.items():
+                stations.setdefault(s, {})["rest"] = pad(w, 3)
             doc = {"format": gfs_calib_live.FORMAT, "gfs": F.GFS, "upstream": [UP, UP2], "ages": list(AGES[:n]),
                    "end": AGES[n] if n < len(AGES) else AGES[-1] + 3, "limits": [LOW, HIGH], "floor": FLOOR,
-                   "share": [list(v) for v in zip(SHARE_T, SHARE)], "stations": {s: {m: w[:n] for m, w in v[0].items()} for s, v in good.items()}}
+                   "rest_limits": [REST_LOW, REST_HIGH],
+                   "share": [list(v) for v in zip(SHARE_T, SHARE)], "stations": dict(sorted(stations.items()))}
             with open(a.write, "w", encoding="utf-8", newline="\n") as f:
                 json.dump(doc, f, separators=(",", ":"))
     return 0

@@ -5,18 +5,21 @@ so the site and the proof cannot differ. Heights are never touched, and the heig
 
   - fixed: a swell's period grows by its station's shift for the direction it comes from (one number for NW, one for NE-E,
     a straight line between, none from the south), whole from 6.5 s up, none at 5 s; whole to day 3, gone by day 6;
-  - live (stations with weights): how far GFS's main long NW swell was off at the buoys, less the fixed shift: at the
-    station's own buoy at the readings' centre c, at the upstream buoys at c, c - 6 and c - 12. Times the weights of an
-    hour's age (hour - c), it is added to the long NW swells: whole for the hour's main one, less for smaller ones. An
-    error that is missing or over 3 s (GFS and the buoy see different swells) counts as none.
+  - live (stations with weights): how much more than usual GFS's main long NW swell is short at the buoys, a mean over the
+    last 6 hours (a buoy's peak can flip between two close swells): at the station's own buoy at the readings' centre c, at
+    the upstream buoys at c, c - 6 and c - 12. Times the weights of an hour's age (hour - c), it is added to the long NW
+    swells: whole for the hour's main one, less for smaller ones. With one side silent, the other side's own weights.
 """
 import json
 import math
 import re
 
 FORMAT = "gfs-calib-period-v1"
-NEAR = 3.0                                               # s: further apart, the two are not the same swell
-LONG_HZ = 0.1
+USUAL = 0.46                                             # s: GFS's usual error for NW swells, at every buoy checked
+NEAR, FAR = 1.8, 3.5                                     # s: buoy energy counts whole / not at all this far from where GFS's swell belongs
+LONG_HZ = 0.105
+MEMORY = (2, 2, 2, 1, 1, 1)                              # weights of an hour and the five before it
+MODES = {"both": 4, "up": 3, "own": 1}                   # weights an age
 LAGS = (0, 6, 12)                                        # hours, upstream
 FULL_H, END_H = 72.0, 144.0
 LOW, HIGH = -1.0, 2.0                                    # s: fixed + live is held in here
@@ -42,7 +45,8 @@ def check(doc):
     for sid, s in doc["stations"].items():
         if not re.fullmatch(r"\d{5}", sid) or not isinstance(s, dict) or not _numbers(s.get("shift"), 2) or not all(0 <= x <= 1 for x in s["shift"]):
             return f"bad shifts for {sid}"
-        if "live" in s and (not isinstance(s["live"], list) or len(s["live"]) != len(ages) or not all(_numbers(w, 1 + len(LAGS)) for w in s["live"])):
+        if "live" in s and (not isinstance(s["live"], dict) or not all(
+                isinstance(s["live"].get(m), list) and len(s["live"][m]) == len(ages) and all(_numbers(w, n) for w in s["live"][m]) for m, n in MODES.items())):
             return f"bad weights for {sid}"
     return None
 
@@ -85,31 +89,28 @@ def main_swell(parts):
     return best[1:] if best and best[1] >= 0.7 and (best[3] - 280) % 360 <= 100 else None
 
 
-def peak(freqs, e):
-    """The period of a spectrum's highest peak over 10 s: a parabola through its top three bins in log-log, as the table's
-    periods are made (partition2d._parabolic_peak); None without one."""
-    low = [k for k, f in enumerate(freqs) if f <= LONG_HZ]
-    k = max(low, key=lambda i: e[i], default=0)
-    if not 0 < k < len(e) - 1 or e[k] <= 0 or e[k] < e[k + 1] or e[k - 1] <= 0 or e[k + 1] <= 0:
-        return None
-    (a, b, c), (p, q, r) = ([math.log(v) for v in x[k - 1:k + 2]] for x in (freqs, e))
-    s, t = (q - p) / (b - a), (r - q) / (c - b)
-    bend = (t - s) / (c - a)
-    top = b if bend >= 0 else (a + b) / 2 - s / (2 * bend)
-    return math.exp(-max(a, min(c, top)))
+def off(tp, freqs, e):
+    """How much longer than usual (s) a buoy's swell is than GFS's at tp: the mean distance of its energy, cubed so that the
+    peak decides, from where GFS's swell belongs. Energy far from there is another swell; when that is the higher one, the
+    answer goes to 0. No cut anywhere: a small change of the spectrum is a small change here."""
+    top = got = sum_ = 0.0
+    for f, v in zip(freqs, e):
+        if f <= LONG_HZ and v > 0:
+            x, w = 1 / f - tp - USUAL, v ** 3 / f
+            top = max(top, w)
+            w *= max(0.0, min(1.0, (FAR - abs(x)) / (FAR - NEAR)))
+            got, sum_ = got + w, sum_ + w * x
+    return sum_ / max(got, top / 2) if top else 0.0
 
 
 def error(parts, buoys):
-    """How much longer (s) the buoys' main long swell is than the table hour's: the mean over buoys ([(freqs, energy)]);
-    None without one, or when they do not see the same swell."""
-    m = main_swell(parts)
-    if m is None:
+    """The mean of off() over the buoys ([(freqs, energy)]); 0 without a main long NW swell, None without a reading."""
+    if not buoys:
         return None
-    x = [p - m[1] for p in (peak(f, e) for f, e in buoys) if p is not None and abs(p - m[1]) < NEAR]
-    return sum(x) / len(x) if x else None
+    m = main_swell(parts)
+    return sum(off(m[1], f, e) for f, e in buoys) / len(buoys) if m else 0.0
 
 
-# ---- the table ----
 def errors(steps, start, spectra, to):
     """{hour: error} of a table that starts at hour `start`, up to hour `to`. spectra(hour): the buoys' [(freqs, energy)]."""
     out = {}
@@ -120,27 +121,46 @@ def errors(steps, start, spectra, to):
     return out
 
 
-def correct(doc, station, steps, start=0, own=None, up=None, centre=None, hold=None):
-    """The table's steps with their new periods. centre: the hour the readings stand for (None = the fixed shifts alone);
-    an hour up to it takes its own errors."""
+def recent(get, hour):
+    """The mean error of an hour and the five before it; None with less than half of them. get: hour -> error or None."""
+    v = [(w, x) for w, x in ((w, get(hour - k)) for k, w in enumerate(MEMORY)) if x is not None]
+    n = sum(w for w, _ in v)
+    return sum(w * x for w, x in v) / n if 2 * n >= sum(MEMORY) else None
+
+
+# ---- the table ----
+def side(doc, station, own, up, newest_own, newest_up):
+    """(mode, centre) the live part can use now, (None, None) without. newest_*: the newest fresh reading's hour or None."""
+    if "live" in doc["stations"][station]:
+        for mode, times in (("both", (newest_own, newest_up)), ("up", (newest_up,)), ("own", (newest_own,))):
+            if None not in times:
+                centre = math.floor(min(times) - 1)
+                if (mode == "up" or recent(own.get, centre) is not None) and (mode == "own" or recent(up.get, centre) is not None):
+                    return mode, centre
+    return None, None
+
+
+def live_part(doc, station, own, up, mode, centre, age):
+    """The live shift (s) of an hour `age` after the readings' centre. own, up: {hour: error}."""
+    if age >= doc["end"]:
+        return 0.0
+    z = ([recent(own.get, centre)] if mode != "up" else []) + ([recent(up.get, centre - k) for k in LAGS] if mode != "own" else [])
+    nodes = [(a, sum(w * (v or 0.0) for w, v in zip(ws, z))) for a, ws in zip(doc["ages"], doc["stations"][station]["live"][mode])]
+    return _line(age, nodes + [(doc["end"], 0.0)])
+
+
+def correct(doc, station, steps, start=0, own=None, up=None, newest_own=None, newest_up=None, hold=None):
+    """The table's steps with their new periods; without usable readings the fixed shifts alone. An hour up to the readings'
+    centre takes its own errors."""
+    mode, centre = side(doc, station, own or {}, up or {}, newest_own, newest_up)
     s, out = doc["stations"][station], []
     for lead, step in enumerate(steps):
         if step is not None:
             hour = start + lead
-            live = 0.0 if centre is None else live_part(doc, station, own, up, min(hour, centre), max(0, hour - centre))
+            live = live_part(doc, station, own or {}, up or {}, mode, min(hour, centre), max(0, hour - centre)) if mode else 0.0
             step = (step[0], shifted(s["shift"], step[1], lead, live, hold[lead] if hold else 1.0))
         out.append(step)
     return out
-
-
-def live_part(doc, station, own, up, centre, age):
-    """The live shift (s) of an hour `age` after the readings' centre. own, up: {hour: error}."""
-    s = doc["stations"][station]
-    if age >= doc["end"] or "live" not in s:
-        return 0.0
-    z = [x - s["shift"][0] if x is not None else 0.0 for x in [own.get(centre)] + [up.get(centre - k) for k in LAGS]]
-    nodes = [(a, sum(w * v for w, v in zip(ws, z))) for a, ws in zip(doc["ages"], s["live"])] + [(doc["end"], 0.0)]
-    return _line(age, nodes)
 
 
 def shifted(shift, parts, lead, live=0.0, hold=1.0):

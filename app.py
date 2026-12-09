@@ -3944,18 +3944,17 @@ def _gfs_period_errors(steps, start, buoys, to):
 
 def _gfs_period_apply(station_id, run_dt, raw, dec, live, hold):
     """The calibrated table with its periods corrected; raw: GFS's own table (the errors are measured on it)."""
-    doc, start, own, up, centre = _GFS_PERIOD_DOC, 0, {}, {}, None
+    doc, start, own, up, new_own, new_up = _GFS_PERIOD_DOC, 0, {}, {}, None, None
     if live and "live" in doc["stations"][station_id]:
         snap, start = live["snap"], int((run_dt - gfs_calib_live.EPOCH).total_seconds() // 3600)
         mine, ups = snap["rows"].get(station_id) or [], [snap["rows"][s] for s in _GFS_LIVE_DOC["upstream"]]
         new_own = gfs_calib_live.fresh(mine, live["now"])
         new_up = max((t for t in (gfs_calib_live.fresh(r, live["now"]) for r in ups) if t is not None), default=None)
-        centre = math.floor(min(t for t in (new_own, new_up) if t is not None) - 1)
         own = dict(snap["period_own"].get(station_id) or {})
         if new_own is not None:
             own.update(_gfs_period_errors(raw, start, [mine], math.floor(new_own)))
         own, up = gfs_calib_live.filled(own), gfs_calib_live.filled(snap["period_up"])
-    return gfs_calib_period.correct(doc, station_id, dec, start, own, up, centre, hold)
+    return gfs_calib_period.correct(doc, station_id, dec, start, own, up, new_own, new_up, hold)
 
 
 def _gfs_live_steps(root, run, station_id):
@@ -4011,11 +4010,12 @@ def _gfs_live_refresh():
                 try:
                     steps = _gfs_live_steps(root, run.strftime("%Y%m%d%H"), sid)
                     buoys = [rows[s] for s in doc["upstream"]] if sid == doc["upstream"][0] else [rows[sid]]
-                    if GFS_CALIB_PERIOD:
-                        (period_own[sid] if sid in own else period_up).update(_gfs_period_errors(steps[:48], start, buoys, start + 47))
+                    raw = steps = steps[:48]
                     if sid in own:
-                        steps = gfs_calib.calibrate(_GFS_CALIB_DOC, sid, steps[:48], [])
-                    (own[sid] if sid in own else up).update(gfs_calib_live.errors(doc, steps[:48], start, buoys, start + 47))
+                        steps = gfs_calib.calibrate(_GFS_CALIB_DOC, sid, steps, [])
+                    (own[sid] if sid in own else up).update(gfs_calib_live.errors(doc, steps, start, buoys, start + 47))
+                    if GFS_CALIB_PERIOD:     # last: a failure here leaves the heights theirs
+                        (period_own[sid] if sid in own else period_up).update(_gfs_period_errors(raw, start, buoys, start + 47))
                 except Exception as exc:     # noqa: BLE001 - fewer hours; the rule falls back by itself
                     errors.append(f"{sid} {run:%Y%m%d%H}: {type(exc).__name__}: {exc}"[:150])
     version = "-".join([newest or ""] + [f"{r[-1][0]:.2f}" if r else "" for r in rows.values()])

@@ -10,7 +10,7 @@ stations that passed its gate). The rule, the same in both places (tests/test_gf
   - the readings' centre c is one hour before the newest reading. A later hour takes x at c, c - 3 (own buoy) and c, c - 3
     .. c - 12 (upstream) with the weights of its age, hour - c; the weights end at `end`. An hour up to c is its own centre;
   - exp(weights . x), held inside `limits`, multiplies the height of the long NW share of the hour's swells;
-  - one silent side: the other's weights alone. No reading in the last STALE_H hours on either side: no correction.
+  - short holes in x are filled (`filled`). One silent side: the other's weights alone. No reading in the last STALE_H hours on either side: no correction.
 """
 import json
 import math
@@ -82,13 +82,13 @@ def read_spectra(text):
         try:
             t = (datetime(*map(int, p[:5])) - EPOCH).total_seconds() / 3600
             e, f = [float(x) for x in p[6::2]], [float(x) for x in p[7::2]]
-        except ValueError:
+        except (ValueError, OverflowError):
             continue
         if not all(0 <= x < 900 for x in e) or any(a >= b for a, b in zip(f, f[1:])) or f[0] <= 0 or f[0] > 0.05 or f[-1] < 0.3:
             continue
         mid = [(a + b) / 2 for a, b in zip(f, f[1:])]
         lo, hi = [2 * f[0] - mid[0]] + mid, mid + [2 * f[-1] - mid[-1]]
-        if 4 * math.sqrt(sum(x * (b - a) for x, a, b in zip(e, lo, hi))) > 25:
+        if not 0.1 < 4 * math.sqrt(sum(x * (b - a) for x, a, b in zip(e, lo, hi))) < 25:       # m; a stuck sensor sends zeros
             continue
         out[t] = sum(x * (min(b, LONG_HZ) - a) for x, a, b in zip(e, lo, hi) if a < LONG_HZ)
     rows = sorted(out.items())
@@ -149,6 +149,18 @@ def errors(doc, steps, start, buoys, to):
     return out
 
 
+def filled(xs):
+    """{hour: x} with short holes closed: a straight line between hours up to 6 apart, the last x kept for 2 more hours
+    (else a missed reading would switch a side off each time a lag lands on it, and the table would zigzag)."""
+    out, known = dict(xs), sorted(xs)
+    for a, b in zip(known, known[1:]):
+        if b - a <= 6:
+            out.update({h: xs[a] + (xs[b] - xs[a]) * (h - a) / (b - a) for h in range(a + 1, b)})
+    if known:
+        out.update({known[-1] + k: xs[known[-1]] for k in (1, 2)})
+    return out
+
+
 def _gain(doc, station, own, up, centre, age, own_ok, up_ok):
     """(ln height factor, mode) of an hour `age` after the readings' centre; (0, None) when neither side has them."""
     a = [own.get(centre - k) for k in OWN_LAGS] if own_ok else [None]
@@ -179,6 +191,7 @@ def correct(doc, station, steps, start, own_rows, up_rows, own_before, up, now, 
     own = dict(own_before)
     if newest_own is not None:
         own.update(errors(doc, steps, start, [own_rows], math.floor(newest_own)))
+    own, up = filled(own), filled(up)
     for own_ok, up_ok in ((True, True), (False, True), (True, False)):       # both, else upstream alone, else the own buoy
         sides = [t for t, ok in ((newest_own, own_ok), (newest_up, up_ok)) if ok]
         if None in sides:

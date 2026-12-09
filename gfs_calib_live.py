@@ -71,7 +71,7 @@ def load(path):
 
 # ---- the buoys ----
 def read_spectra(text):
-    """[(hours since 1970, m2 over 12.5 s)], oldest first, of the head of an NDBC data_spec file (newest first; the last
+    """[(hours since 1970, m2 over 12.5 s, (frequencies, energy) to 0.12 Hz)], oldest first, of the head of an NDBC data_spec file (newest first; the last
     line may be cut off, and is dropped). A line that is not a sound spectrum, or stands alone far off its neighbours, is
     left out."""
     out = {}
@@ -90,23 +90,31 @@ def read_spectra(text):
         lo, hi = [2 * f[0] - mid[0]] + mid, mid + [2 * f[-1] - mid[-1]]
         if not 0.1 < 4 * math.sqrt(sum(x * (b - a) for x, a, b in zip(e, lo, hi))) < 25:       # m; a stuck sensor sends zeros
             continue
-        out[t] = sum(x * (min(b, LONG_HZ) - a) for x, a, b in zip(e, lo, hi) if a < LONG_HZ)
-    rows = sorted(out.items())
+        n = sum(x < 0.12 for x in f)
+        out[t] = sum(x * (min(b, LONG_HZ) - a) for x, a, b in zip(e, lo, hi) if a < LONG_HZ), (tuple(f[:n]), e[:n])
+    rows = [(t, m) for t, (m, _) in sorted(out.items())]
 
     def spike(t, m):                                     # far above, or far below, every reading within 2 h
         h, near = 4 * math.sqrt(m), [4 * math.sqrt(v) for s, v in rows if s != t and abs(s - t) <= 2]
         return len(near) >= 2 and (h > max(1.6 * max(near), max(near) + 0.5) or h < min(min(near) / 1.6, min(near) - 0.5))
-    return [(t, m) for t, m in rows if not spike(t, m)]
+    return [(t, m, out[t][1]) for t, m in rows if not spike(t, m)]
 
 
 def mean_at(buoys, hour):
     """The buoys' mean long energy (m2) around an hour, from those with at least 2 readings; None without any."""
     got = []
     for rows in buoys:
-        v = [m for t, m in rows if hour - HALF_H <= t <= hour + HALF_H]
+        v = [r[1] for r in rows if hour - HALF_H <= r[0] <= hour + HALF_H]
         if len(v) >= 2:
             got.append(sum(v) / len(v))
     return sum(got) / len(got) if got else None
+
+
+def spectrum_at(rows, hour):
+    """(frequencies, the mean energy) of a buoy around an hour, from at least 2 readings; None without (the period part)."""
+    v = [r[2] for r in rows if hour - HALF_H <= r[0] <= hour + HALF_H]
+    v = [e for f, e in v if f == v[-1][0]]
+    return (next(r[2][0] for r in rows[::-1] if r[0] <= hour + HALF_H), [sum(x) / len(v) for x in zip(*v)]) if len(v) >= 2 else None
 
 
 # ---- the table ----

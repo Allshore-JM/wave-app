@@ -2076,6 +2076,14 @@ is in use, and an open calibrated table asks again every 30 minutes. `/healthz` 
 weights with the new factors (`live.py check`) but never changes them; if they no longer help, the factors wait for the owner.
 By hand: `python tools/calib/live.py collect --out DIR`, then `judge --data DIR --factors DIR2 --write gfs_calib_live.json`.
 
+**The period part.** `GFS_CALIB_PERIOD=1` (unset = off) and `gfs_calib_period.json`. GFS's swells are about half a second
+short at every Hawaii buoy checked, every winter. Checked, 51201's W-N and NE-E swells and the NE-E seas at 51202 and 51205
+get a fixed shift (0.4-0.7 s; whole to day 3, gone by day 6; none for south swells). At 51201 the long NW swells of the next
+16 hours or so also follow the period errors at 51101, 51001 and 51201, from the same 30-minute read. A period moves by -1 to
++2 s at most; heights never change. `gfs_calib_period.py`'s header has the rule; `/healthz` -> `gfs.period` lists the
+stations. The quarterly job scores it (`period.py check`) and never changes it. By hand, after `collect.py` and `live.py
+collect`: `python tools/calib/period.py judge --data DIR2 --live DIR --write gfs_calib_period.json`.
+
 **When NOAA upgrades the GFS.** The factors belong to one major GFS version (`"gfs": "v16"` in the file). Once a day, in the
 background, the server reads NOAA's version folder (`nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/`: `v16.3/`). A new major
 version (v17, planned for late 2027) takes the checkbox away by itself and raw GFS keeps serving; a minor one changes nothing;

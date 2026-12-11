@@ -47,6 +47,11 @@ _aws_slow_until = [0.0]
 # (Retry-After honoured, capped). A read still throttled there after the whole ladder raises Throttled, a NotReady: the
 # job exits 3 and the next tick (10 min) starts again, with no failure record and no back-off.
 THROTTLE_CODES = (429, 503)
+# A DROPPED connection is throttling too (2026-12-09 to 12-11: four builds failed right after the release with
+# "RemoteDisconnected('Remote end closed connection without response')" from data.ecmwf.int while the mirror answered
+# "503 Slow Down"; each was a failure mail and an hour's back-off, and each run built fine on the retry). A reset or
+# aborted connection gets the throttle ladder, then Throttled; a refused connection, DNS error or timeout stays an error.
+DROPPED = (ConnectionResetError, ConnectionAbortedError)    # http.client.RemoteDisconnected is a ConnectionResetError
 THROTTLE_WAITS_S = (5, 10, 20, 30, 45, 60)      # pauses between throttled tries of one read (~170 s in all)
 RETRY_AFTER_MAX_S = 60
 OTHER_WAITS_S = (2, 4)                          # pauses between tries of any other transport error
@@ -181,28 +186,40 @@ def _retry_after(err):
         return None
 
 
+def _dropped(err):
+    """True for a connection the server reset or closed (also when urllib wraps it in a URLError)."""
+    return isinstance(err, DROPPED) or (isinstance(err, urllib.error.URLError) and isinstance(err.reason, DROPPED))
+
+
 def _request(url, rng=None, other_tries=None, throttle_waits=THROTTLE_WAITS_S):
-    """GET with ECMWF's retry policy: 403/404 -> NotReady at once; 429/503 -> retried after `throttle_waits` (or the
-    server's Retry-After), then Throttled (no waits: Throttled at the first 429/503); any other HTTP or transport error ->
+    """GET with ECMWF's retry policy: 403/404 -> NotReady at once; 429/503 or a dropped connection -> retried after
+    `throttle_waits` (or the server's Retry-After), then Throttled (no waits: Throttled at the first one); any other HTTP
+    or transport error ->
     `other_tries` tries (default len(OTHER_WAITS_S) + 1), then TransportError."""
     other_tries = len(OTHER_WAITS_S) + 1 if other_tries is None else other_tries
     throttled = others = 0
     while True:
+        busy = wait = None
         try:
             return _open(url, rng)
         except urllib.error.HTTPError as e:
             if e.code in (403, 404):
                 raise F.NotReady(f"{e.code} {url}") from None
             if e.code in THROTTLE_CODES:
-                if throttled >= len(throttle_waits):
-                    raise Throttled(f"{url}: HTTP {e.code} (throttled) after {throttled + 1} tries") from None
-                wait = _retry_after(e)
-                time.sleep(throttle_waits[throttled] if wait is None else wait)
-                throttled += 1
-                continue
-            last = f"HTTP {e.code}"
+                busy, wait = f"HTTP {e.code} (throttled)", _retry_after(e)
+            else:
+                last = f"HTTP {e.code}"
         except Exception as e:                       # noqa: BLE001 - timeouts, resets, DNS
-            last = repr(e)
+            if _dropped(e):
+                busy = f"{e!r} (connection dropped)"
+            else:
+                last = repr(e)
+        if busy is not None:
+            if throttled >= len(throttle_waits):
+                raise Throttled(f"{url}: {busy} after {throttled + 1} tries") from None
+            time.sleep(throttle_waits[throttled] if wait is None else wait)
+            throttled += 1
+            continue
         others += 1
         if others >= other_tries:
             raise F.TransportError(f"{url}: {last} after {others} tries")

@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 from datetime import datetime, timedelta, timezone
 
 import numpy as np
@@ -822,7 +823,12 @@ def test_a_read_throttled_through_the_ladder_is_throttled_a_not_ready(monkeypatc
 
 
 def test_other_errors_keep_the_short_ladder_and_404_is_not_ready_at_once(monkeypatch):
-    sleeps, _ = _script(monkeypatch, [500, ConnectionResetError("x"), 500])
+    import socket
+    sleeps, _ = _script(monkeypatch, [500, ConnectionRefusedError("x"), socket.timeout("t")])
+    with pytest.raises(F.TransportError, match="after 3 tries"):
+        EF._request("https://h/x")
+    assert sleeps == [2, 4]
+    sleeps, _ = _script(monkeypatch, [500, urllib.error.URLError(OSError("dns")), 500])
     with pytest.raises(F.TransportError, match="after 3 tries"):
         EF._request("https://h/x")
     assert sleeps == [2, 4]
@@ -830,6 +836,49 @@ def test_other_errors_keep_the_short_ladder_and_404_is_not_ready_at_once(monkeyp
     with pytest.raises(F.NotReady):
         EF._request("https://h/x")
     assert sleeps == [] and len(calls) == 1
+
+
+def test_a_dropped_connection_gets_the_throttle_ladder_then_is_throttled_not_a_failure(monkeypatch):
+    # 2026-12-09 to 12-11: four builds failed right after the release on RemoteDisconnected from data.ecmwf.int (each a
+    # failure mail and an hour's back-off); a dropped connection is the server being busy, like a 429 / 503.
+    import http.client
+    drop = http.client.RemoteDisconnected("Remote end closed connection without response")
+    sleeps, calls = _script(monkeypatch, [drop, ConnectionAbortedError("a"), 503, (206, b"ok")])
+    assert EF._request("https://h/x") == (206, b"ok")
+    assert sleeps == [5, 10, 20] and len(calls) == 4
+    sleeps, calls = _script(monkeypatch, [drop] * 7)
+    with pytest.raises(EF.Throttled, match="connection dropped") as e:
+        EF._request("https://h/x")
+    assert not isinstance(e.value, F.TransportError)
+    assert sleeps == list(EF.THROTTLE_WAITS_S) and len(calls) == 7
+    sleeps, calls = _script(monkeypatch, [urllib.error.URLError(ConnectionResetError("r"))] * 7)   # wrapped by urllib
+    with pytest.raises(EF.Throttled):
+        EF._request("https://h/x")
+    assert len(calls) == 7
+
+
+def test_a_dropped_mirror_read_goes_to_data_ecmwf_int_at_once_and_the_mirror_rests(monkeypatch):
+    import http.client
+    sleeps, calls = _script(monkeypatch, [http.client.RemoteDisconnected("x"), (206, b"ok")])
+    clock = [5000.0]
+    monkeypatch.setattr(EF.time, "monotonic", lambda: clock[0])
+    assert EF._get("x", rng="bytes=0-1") == (206, b"ok")
+    assert sleeps == [] and [c.split("/")[2] for c in calls] == ["ecmwf-forecasts.s3.eu-central-1.amazonaws.com", "data.ecmwf.int"]
+    assert EF._aws_slow_until[0] == 5000.0 + EF.AWS_THROTTLE_COOLDOWN_S and EF._aws_down_until[0] == 0.0
+
+
+def test_a_build_whose_reads_keep_dropping_exits_3_without_a_failure_record(monkeypatch, ecmwf_offline):
+    import http.client
+    monkeypatch.setattr(EF, "latest_complete_run", lambda: RUN)
+    c = FakeClient(); _env(monkeypatch, c)
+    monkeypatch.setattr(EF.time, "sleep", lambda s: None)
+
+    def dropped(url, rng=None, timeout=60):
+        raise http.client.RemoteDisconnected("Remote end closed connection without response")
+    monkeypatch.setattr(EF, "_open", dropped)
+    monkeypatch.setattr(EF, "fetch_records", lambda run_dt, step, stream, params: EF._get("x.grib2", rng="bytes=0-1"))
+    assert X.main([]) == 3
+    assert P.failed_key("2026101412", EPRE) not in c.objects and P.notready_key("2026101412", EPRE) in c.objects
 
 
 def test_a_throttled_mirror_read_goes_to_data_ecmwf_int_at_once_and_the_mirror_rests(monkeypatch):

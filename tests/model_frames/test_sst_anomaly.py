@@ -136,7 +136,7 @@ def _build(shift=None, required=False, with_anom=True):
 def test_the_anomaly_tiers_sit_beside_the_temperature_on_the_same_cells():
     man, stats, seen = _build(shift=ConstShift(0.0))
     an = man["anomaly"]
-    assert an["range"] == [-8.0, 8.0] and an["units"] == "degC" and an["baseline"]["name"] == "1991-2020"
+    assert an["range"] == [-12.0, 12.0] and an["units"] == "degC" and an["baseline"]["name"] == "1991-2020"
     assert an["tier0"]["key"] == "sst/v1/20261014/B1/anom/t0.png" and an["tier0"]["key"] in seen
     assert an["tier0"]["grid"] == man["tier0"]["grid"]
     for t, ta in zip(man["tiers"], an["tiers"]):

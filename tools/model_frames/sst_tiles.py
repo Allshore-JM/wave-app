@@ -36,7 +36,7 @@ COAST_PX = 3                          # MUR's land values used within this many 
 FILL_PASSES = 2                       # rings of the coastal mean fill at t2 (0.01 deg)
 NODE_FILL = 1                         # rings of the node fill at t1 / t0
 RANGE = (-2.0, 35.0)                  # t0's fixed code range, degrees C (the client's legend)
-ANOM_RANGE = (-8.0, 8.0)              # the anomaly's t0 code range, degrees C (the client's legend is -5..5; the readout to +-8)
+ANOM_RANGE = (-12.0, 12.0)            # the anomaly's t0 code range, degrees C (the client's legend is -10..10; the readout to +-12; owner, 2026-12-17: +8.6 C off Peru)
 SST_OFF = 25.0                        # degrees C at raw 0: analysed_sst (kelvin = raw * 0.001 + 298.15)
 ANOM_OFF = 0.0                        # ... sst_anomaly (kelvin difference = raw * 0.001)
 MASK_SEA, MASK_LAND = 1, 2

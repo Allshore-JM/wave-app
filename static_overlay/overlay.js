@@ -139,8 +139,9 @@
     hs: [[0, 0], [0.5, 0.08], [1, 0.17], [2, 0.33], [3, 0.47], [4, 0.58], [6, 0.72], [9, 0.87], [12, 1]],
     // sea surface temperature: 15-30 C (the surf's water) takes 56 % of the scale, the cold end and the hottest seas the rest
     sst: [[-2, 0], [5, 0.14], [10, 0.22], [15, 0.3], [20, 0.48], [25, 0.68], [30, 0.86], [35, 1]],
-    // the SST anomaly: -5..5 C (-9..+9 F) keeps 60 % of the bar as before the wider scale; 5-10 C (9-18 F) the outer 20 % a side
-    ssta: [[-10, 0], [-5, 0.2], [0, 0.5], [5, 0.8], [10, 1]]
+    // the SST anomaly (owner, 2026-12-17, G102-1: more contrast near zero): -2..2 C (+-3.6 F) takes 40 % of the bar,
+    // -5..5 C (+-9 F) 64 %, 5-10 C (9-18 F) the outer 18 % a side (+9 F at 82 %: clear of the "+18 °F" top at 320 px)
+    ssta: [[-10, 0], [-5, 0.18], [-2, 0.3], [0, 0.5], [2, 0.7], [5, 0.82], [10, 1]]
   };
   // Wider scales chosen by the manifest's legend (plan section 27): a run whose legend is exactly [0, top] uses
   // these knots, colours and ticks; any other legend uses KNOTS / RAMPS / TICKS (stretched to it). The wave-height
@@ -167,7 +168,7 @@
     'wind|US': [0, 20, 40], 'wind|Metric': [0, 25, 50, 75],
     'jet|US': [60, 100, 150], 'jet|Metric': [100, 150, 200, 250, 300],   // plan section 106: 50-200 kt = 58-230 mph / 93-370 km/h
     'sst|US': [40, 50, 60, 70, 80], 'sst|Metric': [0, 5, 10, 15, 20, 25],
-    'ssta|US': [-18, -9, -3, 0, 3, 9], 'ssta|Metric': [-10, -5, -2, 0, 2, 5],   // + the signed top ("+18 °F" / "+10 °C"); +-9 F / +-5 C at 20 % / 80 %
+    'ssta|US': [-18, -9, -4, 0, 4, 9], 'ssta|Metric': [-10, -5, -2, 0, 2, 5],   // + the signed top ("+18 °F" / "+10 °C"); +-9 F / +-5 C at 18 % / 82 %
     'radar|US': [10, 20, 30, 40, 50], 'radar|Metric': [10, 20, 30, 40, 50]
   };
   // ---- sea surface temperature (plan section 44) ----

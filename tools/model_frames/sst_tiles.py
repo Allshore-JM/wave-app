@@ -265,14 +265,21 @@ def cell_name(lat0, lon0):
 def mask_like(anom, val, band=1000):
     """IN PLACE on `anom` (north-up raw int16 sst_anomaly): the anomaly keeps a value exactly where the value grid `val`
     (value_grid's output for the same day) has one, and takes val's FILLABLE / NONE everywhere else, so both layers
-    are drawn over the same water and filled over the same coast. A valued pixel whose anomaly is missing is NONE."""
+    are drawn over the same water and filled over the same coast. A valued pixel whose anomaly is missing (MUR's fill,
+    or an impossible value at or below RAW_MIN, i.e. under -30 deg C) becomes FILLABLE: the cells' coastal fill gives it
+    its neighbours' mean where they have one. -> the number of such pixels."""
     if anom.shape != val.shape:
         raise ValueError("anomaly and sst shapes differ")
+    missing = 0
     for b0 in range(0, val.shape[0], band):
         v, a = val[b0:b0 + band], anom[b0:b0 + band]
         a[v <= FILLABLE] = v[v <= FILLABLE]
-        if np.any(a[(v > FILLABLE) & (a != NONE)] <= RAW_MIN):
-            raise ValueError("an anomaly value below the expected floor (raw <= %d)" % RAW_MIN)
+        gap = (v > FILLABLE) & (a <= RAW_MIN)
+        n = int(gap.sum())
+        if n:
+            a[gap] = FILLABLE
+            missing += n
+    return missing
 
 
 def apply_shift(anom, geo, shift, lat0, lon0, res, band=600):

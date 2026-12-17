@@ -398,8 +398,13 @@ def anomaly_problem(f, shape):
 
 
 def read_day(path, day):
-    """The job's reader: the temperature, the mask and the anomaly."""
-    return read_mur(path, day, anomaly=True)
+    """The job's reader: the temperature, the mask and the anomaly; when the file has no usable anomaly, a 4th item
+    says why (main hands it to build, which records it in the stats and the run summary)."""
+    said = []
+    out = read_mur(path, day, anomaly=True, log=said.append)
+    for m in said:
+        print(m)
+    return out + ("; ".join(said),) if out[2] is None else out
 
 
 # ---------------------------------------------------------------- the build
@@ -512,7 +517,7 @@ def _cut(val, geo, day, build_id, uploads, pool, off, rng, product=None, keep_t1
 
 
 def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=None, source=None, shift=None,
-          shift_required=False):
+          shift_required=False, shift_why=None, anomaly_note=None):
     """Tiles of one day from its north-up [sst, mask] or [sst, mask, anomaly] -> the manifest (pointer not written).
     The list is emptied (the caller keeps no reference, so the mask's ~650 MB go once the value grid is made: G31a F8)
     and the arrays are turned into value grids in place. The lattice follows the arrays (MUR: 100 pixels per degree).
@@ -520,7 +525,9 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
     The anomaly (the SST layer's "Anomalies" box), when the day has one: MUR's sst_anomaly on the temperature's own
     pixels, moved onto NOAA's 1991-2020 normal by `shift` (sst_shift.Shift); the manifest's "anomaly" block lists its
     tiers. Without a shift it is left out when `shift_required` (a live run: the site shows one baseline only), else
-    built against MUR's own 2003-2014 average and labelled so (dry runs, tests)."""
+    built against MUR's own 2003-2014 average and labelled so (dry runs, tests). The anomaly is optional: any failure
+    on its side leaves it out with a note (stats["notes"], stats["anomaly_missing"]) and the temperature is published.
+    `shift_why`: why there is no shift (sst_shift.load_status); `anomaly_note`: why the file has no anomaly."""
     sst, mask = arrays[0], arrays[1]
     anom = arrays[2] if len(arrays) > 2 else None
     arrays.clear()
@@ -534,30 +541,50 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
     del mask
     stats = {"day": day, "pixels": counts, "tiers": {}}
     notes = []
+
+    def leave_out(why, kind):
+        notes.append("anomaly left out: " + why)
+        stats["anomaly_missing"] = kind
+
+    if anomaly_note:
+        leave_out(anomaly_note, "file")
     if anom is not None and shift is None and shift_required:
-        notes.append("anomaly left out: no 1991-2020 baseline shift in the bucket (run the sst-shift workflow)")
+        if shift_why and shift_why != "absent":
+            leave_out(f"the 1991-2020 baseline shift could not be read ({shift_why}); the next run tries again", "shift")
+        else:
+            leave_out("no 1991-2020 baseline shift in the bucket (run the sst-shift workflow)", "shift")
         anom = None
     if anom is not None:
-        T.mask_like(anom, sst)
-        if shift is not None:
-            d, slat0, slon0, sres, zeroed = shift.at(day)
-            smin, smax = T.apply_shift(anom, geo, d, slat0, slon0, sres)
-            stats["anomaly_shift"] = {"min_c": None if smin is None else round(smin, 3),
-                                      "max_c": None if smax is None else round(smax, 3), "zeroed_cells": zeroed}
-            baseline = dict(shift.baseline)
-        else:
-            baseline = {"years": [2003, 2014], "name": "2003-2014", "source": "MUR's own day-of-year average (sst_anomaly)",
-                        "credit": "Baseline: MUR 2003-2014 average"}
+        try:
+            missing = T.mask_like(anom, sst)
+            if shift is not None:
+                d, slat0, slon0, sres, zeroed = shift.at(day)
+                smin, smax = T.apply_shift(anom, geo, d, slat0, slon0, sres)
+                stats["anomaly_shift"] = {"min_c": None if smin is None else round(smin, 3),
+                                          "max_c": None if smax is None else round(smax, 3), "zeroed_cells": zeroed}
+                baseline = dict(shift.baseline)
+            else:
+                baseline = {"years": [2003, 2014], "name": "2003-2014",
+                            "source": "MUR's own day-of-year average (sst_anomaly)", "credit": "Baseline: MUR 2003-2014 average"}
+            stats["anomaly_gap_px"] = missing
+        except Exception as exc:                                       # noqa: BLE001  (the anomaly is optional)
+            leave_out(f"{exc.__class__.__name__}: {str(exc)[:200]}", "build")
+            anom = None
     pool = ThreadPoolExecutor(CELL_WORKERS)
     try:
         tiers, tier0, st, _ = _cut(sst, geo, day, build_id, uploads, pool, T.SST_OFF, T.RANGE, log=log, t0=t0)
         stats["tiers"] = st
         del sst
-        anomaly = None
+        anomaly = atiers = None
         if anom is not None:
-            atiers, atier0, ast, _ = _cut(anom, geo, day, build_id, uploads, pool, T.ANOM_OFF, T.ANOM_RANGE,
-                                          product="anom", log=log, t0=t0)
+            try:
+                atiers, atier0, ast, _ = _cut(anom, geo, day, build_id, uploads, pool, T.ANOM_OFF, T.ANOM_RANGE,
+                                              product="anom", log=log, t0=t0)
+            except Exception as exc:                                   # noqa: BLE001  (the anomaly is optional)
+                leave_out(f"{exc.__class__.__name__}: {str(exc)[:200]}", "build")
+                atiers = None
             del anom
+        if atiers is not None:
             stats["anomaly"] = ast
             anomaly = {"units": "degC", "range": list(T.ANOM_RANGE), "baseline": baseline,
                        "values": "MUR's sst_anomaly on the temperature's own pixels" +
@@ -599,6 +626,8 @@ def publish_manifest(store, day, manifest, stats):
     store.put(mkey, json.dumps(body, separators=(",", ":"), sort_keys=True, allow_nan=False).encode(), JSON, P.IMMUTABLE)
     pointer = {"format": FORMAT, "day": manifest["day"], "run": day, "manifest": mkey, "complete": True,
                "published_utc": manifest["published_utc"]}
+    if stats.get("anomaly_missing") == "shift":
+        pointer["anomaly_retry"] = True                                # main builds the day again once the shift reads
     store.put(latest_key(), json.dumps(pointer, separators=(",", ":"), sort_keys=True).encode(), JSON, P.POINTER)
     return mkey, pointer
 
@@ -698,6 +727,24 @@ def source_alarm(store, reason, now=None):
     store.put(source_alarm_key(), json.dumps({"last_alarm_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "reason": reason}).encode(), JSON, P.POINTER)
     _summary(f"SOURCE: NASA PO.DAAC failed structurally: {reason}")
     return 1
+
+
+def _load_shift(path, store):
+    """The baseline shift: from a file (--shift), from the bucket (a live run's `store`, or a dry run's read-only view
+    of the bucket when the R2 settings are present, so dry runs measure the real shifted anomaly) -> (Shift or None,
+    why or None)."""
+    if path:
+        with open(path, "rb") as fh:
+            return SH.Shift(fh.read()), None
+    if store is None:
+        env = os.environ
+        if not all(env.get(k) for k in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")):
+            return None, "absent"
+        try:
+            store = _store_from_env()
+        except Exception as exc:                                       # noqa: BLE001
+            return None, f"unreadable: {exc.__class__.__name__}"
+    return SH.load_status(store)
 
 
 def _store_from_env():
@@ -800,10 +847,19 @@ def main(argv=None, get=_get, store=None, reader=read_day, earthdata=None):
             return finish(stale(f"no source lists a MUR day ({why})")) if scheduled else 1
         day, name, size = days[-1]
 
+    shift, shift_why = None, None
     if live:
         if latest.get("run") and latest["run"] >= day and not a.force:
-            print(f"day {latest['run']} is live; nothing newer ({day}, listed by {lister})")
-            return finish(stale(f"nothing newer from {lister}"))
+            healed = False
+            if latest.get("anomaly_retry") and latest["run"] == day:
+                # the live day went out without its anomaly because the shift was missing or unreadable: build it
+                # again once the shift can be read (one GET an hour until then)
+                shift, shift_why = SH.load_status(store)
+                healed = shift is not None
+            if not healed:
+                print(f"day {latest['run']} is live; nothing newer ({day}, listed by {lister})")
+                return finish(stale(f"nothing newer from {lister}"))
+            print(f"day {day} is live without its anomaly and the baseline shift is now readable: building it again")
         if not a.force and skip_failed(store, day):
             print(f"day {day} failed recently; waiting before retrying")
             return finish(stale(f"day {day} keeps failing"))
@@ -852,14 +908,12 @@ def main(argv=None, get=_get, store=None, reader=read_day, earthdata=None):
                 raise IOError("no source delivered " + name + ": " + "; ".join(f"{s} {t}" for s, t, _ in problems))
             print(f"downloaded {os.path.getsize(path) / 1e6:.0f} MB from {via} in {time.monotonic() - started:.0f} s")
         source = SOURCE_ERDDAP if via == FALLBACK else SOURCE
-        shift = None
-        if a.shift:
-            with open(a.shift, "rb") as fh:
-                shift = SH.Shift(fh.read())
-        elif live:
-            shift = SH.load(store)
-        manifest, stats = build(day, list(reader(path, day)), uploads, file_name=name, source=source, shift=shift,
-                                shift_required=live)
+        if shift is None and not shift_why:
+            shift, shift_why = _load_shift(a.shift, store if live else None)
+        arrays = list(reader(path, day))
+        file_note = arrays.pop() if len(arrays) == 4 else None
+        manifest, stats = build(day, arrays, uploads, file_name=name, source=source, shift=shift,
+                                shift_required=live, shift_why=shift_why, anomaly_note=file_note)
         if live:
             mkey, _ = publish_manifest(store, day, manifest, stats)
         elif a.local is not None:

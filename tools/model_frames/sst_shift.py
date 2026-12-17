@@ -6,7 +6,7 @@
 Both averages come from one product (NOAA OISST v2.1, 0.25 deg, daily), so its own biases cancel in D and MUR's 1 km
 detail stays; subtracting a 25 km normal from 1 km MUR directly would draw coastal upwelling and fronts as anomalies.
 D is smooth in time: each average is fitted with a mean and three annual harmonics (phase = the fraction of the year,
-so leap years line up), and D's seven coefficients per OISST cell are kept in R2 (~30 MB) by a one-time build:
+so leap years line up), and D's seven coefficients per OISST cell are kept in R2 (~18 MB compressed) by a one-time build:
 
     python tools/model_frames/sst_shift.py build [--local DIR] [--dry-run]
 
@@ -42,6 +42,9 @@ ROWS, COLS, RES, LAT0, LON0 = 720, 1440, 0.25, -89.875, 0.125
 FILL_RINGS = 8                                  # cells without D (land in OISST, MUR's coast beside it): rings of neighbour means
 UA = "allshoresurf.com sst baseline shift (https://allshoresurf.com)"
 MAX_BYTES = 3_000_000_000
+MIN_FITTED = 0.5                                # share of cells with a fitted shift (OISST's ocean is ~0.67): less = refused
+PROBES = {"Hawaii": (21.0, -158.5), "Nino3.4": (0.0, -170.0), "Gulf Stream": (38.0, -70.0), "Kuroshio": (35.0, 145.0),
+          "California": (34.0, -121.0), "S. Ocean": (-55.0, 0.0), "Arabian Sea": (15.0, 65.0)}   # the summary's checks
 BASELINE = {"years": [1991, 2020], "name": "1991-2020",
             "source": "NOAA OISST v2.1 1991-2020 normal (NOAA PSL), applied as a shift to MUR's 2003-2014 anomaly",
             "credit": "Baseline: NOAA OISST v2.1 1991-2020 normal (NOAA PSL)"}
@@ -161,9 +164,16 @@ class Shift:
             self.meta = json.loads(str(z["meta"]))
             self.coef = z["coef"].astype(np.float64)
         g = self.meta.get("grid") or {}
+        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)   # noqa: E731
         if (self.meta.get("format") != FORMAT or self.meta.get("harmonics") != HARMONICS or
-                self.coef.shape != (NB, g.get("rows"), g.get("cols")) or g.get("cols", 0) * g.get("res", 0) != 360):
+                not all(num(g.get(k)) for k in ("rows", "cols", "res", "lat0", "lon0")) or
+                self.coef.shape != (NB, g.get("rows"), g.get("cols")) or abs(g["cols"] * g["res"] - 360) > 1e-9 or
+                not (-90 < g["lat0"] < 90) or not isinstance(self.meta.get("baseline"), dict) or
+                not isinstance(self.meta["baseline"].get("name"), str)):
             raise ValueError("not a usable SST baseline shift")
+        fitted = fitted_share(self.coef)
+        if fitted < MIN_FITTED:
+            raise ValueError(f"the SST baseline shift has values in only {fitted:.0%} of its cells")
         self.grid = g
         self.baseline = self.meta["baseline"]
 
@@ -172,14 +182,40 @@ class Shift:
         return d, self.grid["lat0"], self.grid["lon0"], self.grid["res"], zeroed
 
 
-def load(store, log=print):
-    """The shift from R2, or None (with the reason logged) when it is missing or unusable."""
+def fitted_share(coef):
+    """The share of the grid's cells with a fitted (finite) shift: the ocean, ~0.67 for OISST."""
+    return float(np.isfinite(coef).all(axis=0).mean()) if coef.size else 0.0
+
+
+def load_status(store, log=print, tries=3, pause=5.0):
+    """The shift from R2 -> (Shift or None, why). why: None (loaded), "absent" (no object: the sst-shift workflow has
+    not stored one), "unreadable: ..." (the bucket kept failing over `tries` attempts: a transient outage, worth a
+    retry later) or "unusable: ..." (an object that is not a good shift)."""
+    import publish as P
+    for attempt in range(1, tries + 1):
+        try:
+            body = store.client.get_object(Bucket=store.bucket, Key=KEY)["Body"].read()
+            break
+        except Exception as exc:                                       # noqa: BLE001
+            if P._is_missing(exc):
+                log(f"no SST baseline shift at {KEY}")
+                return None, "absent"
+            if attempt == tries:
+                why = f"unreadable: {exc.__class__.__name__}: {str(exc)[:160]}"
+                log(f"SST baseline shift at {KEY} {why}")
+                return None, why
+            time.sleep(pause * attempt)
     try:
-        obj = store.client.get_object(Bucket=store.bucket, Key=KEY)
-        return Shift(obj["Body"].read())
+        return Shift(body), None
     except Exception as exc:                                           # noqa: BLE001
-        log(f"no usable SST baseline shift at {KEY}: {exc.__class__.__name__}: {str(exc)[:200]}")
-        return None
+        why = f"unusable: {exc.__class__.__name__}: {str(exc)[:160]}"
+        log(f"SST baseline shift at {KEY} {why}")
+        return None, why
+
+
+def load(store, log=print):
+    """The shift from R2, or None (with the reason logged) when it is missing, unreadable or unusable."""
+    return load_status(store, log=log)[0]
 
 
 # ---------------------------------------------------------------- the one-time build
@@ -207,7 +243,7 @@ def fetch(name, dest, get=_get, tries=4, log=print):
             log(f"{name}: {have / 1e6:.0f} MB")
             return dest
         except Exception as exc:                                       # noqa: BLE001
-            if attempt == tries:
+            if attempt == tries or getattr(exc, "code", None) in (403, 404, 410):
                 raise
             log(f"{name}: try {attempt} failed ({exc.__class__.__name__}: {str(exc)[:120]}); again")
             time.sleep(10 * attempt)
@@ -229,6 +265,16 @@ class Oisst:
         if not (abs(min(lat[0], lat[-1]) - LAT0) < 1e-4 and abs(lon[0] - LON0) < 1e-4 and abs(lon[1] - lon[0] - RES) < 1e-6):
             raise ValueError(f"{self.name}: unexpected lat/lon axes")
         a = self.v.attrs
+        units = a.get("units", "")
+        if isinstance(units, np.ndarray):
+            units = units.ravel()[0] if units.size else ""
+        units = units.decode(errors="replace") if isinstance(units, bytes) else str(units)
+        if units.strip().lower().replace(" ", "").replace("_", "") not in ("degc", "degreesc", "celsius", "degreecelsius"):
+            raise ValueError(f"{self.name}: sst units {units!r}, not deg C")
+        if "time" in f:
+            t = np.asarray(f["time"][:], dtype=np.float64)
+            if t.size != self.v.shape[0] or (t.size > 1 and not np.all(np.diff(t) > 0)):
+                raise ValueError(f"{self.name}: the time axis is not {self.v.shape[0]} increasing days")
         self.scale = float(np.ravel(a.get("scale_factor", [1.0]))[0])
         self.off = float(np.ravel(a.get("add_offset", [0.0]))[0])
         fv = a.get("_FillValue", a.get("missing_value"))
@@ -279,6 +325,9 @@ def build(tmp, get=_get, log=print):
         log(f"{y}: done, {mean.days} days so far ({time.time() - started:.0f} s)")
     c12 = mean.solve()
     d = c12 - c30
+    share = fitted_share(d)
+    if share < MIN_FITTED:
+        raise ValueError(f"the shift has values in only {share:.0%} of its cells (expected ~67 %): not stored")
     log(f"fits: normal {normal.days} days, 2003-2014 {mean.days} days; {int(np.isfinite(d[0]).sum())} ocean cells")
     return d, (mean.days, normal.days)
 
@@ -290,10 +339,31 @@ def summary(coef):
     lat = (LAT0 + RES * np.arange(ROWS))[:, None] * np.ones((1, COLS))
     w = np.cos(np.radians(lat))[fin]
     a = ann[fin]
-    days = np.stack([evaluate(np.nan_to_num(coef), p) for p in np.linspace(0, 1, 24, endpoint=False)])[:, fin]
+    lo = hi = None
+    for p in np.linspace(0, 1, 24, endpoint=False):
+        g = evaluate(coef, p)
+        g[~fin] = np.nan
+        i, j = np.nanargmin(g), np.nanargmax(g)
+        if lo is None or g.flat[i] < lo[0]:
+            lo = (float(g.flat[i]), i, p)
+        if hi is None or g.flat[j] > hi[0]:
+            hi = (float(g.flat[j]), j, p)
+    where = lambda i: [round(float(LAT0 + RES * (i // COLS)), 3), round(float(_lon180(LON0 + RES * (i % COLS))), 3)]  # noqa: E731
+    points = {}
+    for name, (la, lo_) in PROBES.items():
+        r = int(round((la - LAT0) / RES))
+        c = int(round(((lo_ - LON0) % 360) / RES)) % COLS
+        v = ann[min(max(r, 0), ROWS - 1), c]
+        points[name] = None if not np.isfinite(v) else round(float(v), 3)
     return {"annual_mean_c": round(float((a * w).sum() / w.sum()), 3),
             "annual_p05_c": round(float(np.percentile(a, 5)), 3), "annual_p95_c": round(float(np.percentile(a, 95)), 3),
-            "daily_min_c": round(float(days.min()), 3), "daily_max_c": round(float(days.max()), 3)}
+            "daily_min_c": round(lo[0], 3), "daily_min_at": where(lo[1]), "daily_min_month": int(lo[2] * 12) + 1,
+            "daily_max_c": round(hi[0], 3), "daily_max_at": where(hi[1]), "daily_max_month": int(hi[2] * 12) + 1,
+            "fitted_share": round(fitted_share(coef), 3), "annual_mean_at": points}
+
+
+def _lon180(lon):
+    return (lon + 180.0) % 360.0 - 180.0
 
 
 def main(argv=None, get=_get, store=None):
@@ -310,10 +380,14 @@ def main(argv=None, get=_get, store=None):
     line = (f"### SST baseline shift (OISST 2003-2014 minus 1991-2020): {len(body) / 1e6:.1f} MB; annual mean "
             f"{st['annual_mean_c']:+.3f} C (5-95 %: {st['annual_p05_c']:+.3f}..{st['annual_p95_c']:+.3f}), "
             f"daily {st['daily_min_c']:+.2f}..{st['daily_max_c']:+.2f} C")
+    geo = (f"fitted {st['fitted_share']:.0%} of cells; daily min at {st['daily_min_at']} (month {st['daily_min_month']}), "
+           f"max at {st['daily_max_at']} (month {st['daily_max_month']}); annual mean at: " +
+           ", ".join(f"{k} {'-' if v is None else format(v, '+.2f')}" for k, v in st["annual_mean_at"].items()))
     print(line)
+    print(geo)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
-            fh.write(line + "\n")
+            fh.write(line + "\n\n" + geo + "\n")
     if a.local:
         os.makedirs(a.local, exist_ok=True)
         with open(os.path.join(a.local, os.path.basename(KEY)), "wb") as fh:

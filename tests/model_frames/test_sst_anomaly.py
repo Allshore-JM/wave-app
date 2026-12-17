@@ -95,12 +95,17 @@ def test_read_mur_reads_the_anomaly_north_up_and_skips_an_unusable_one(tmp_path)
 
 def test_mask_like_gives_the_anomaly_exactly_the_temperatures_pixels():
     sst, mask, anom = anomaly_world()
-    anom[5, 7] = T.NONE                                          # a sea pixel without an anomaly
     T.value_grid(sst, mask)
-    T.mask_like(anom, sst)
-    assert ((anom <= T.FILLABLE) == (sst <= T.FILLABLE) | (anom == T.NONE)).all()
+    sea = np.argwhere(sst > T.FILLABLE)
+    (r1, c1), (r2, c2) = sea[len(sea) // 3], sea[2 * len(sea) // 3]
+    anom[r1, c1] = T.NONE                                        # a sea pixel without an anomaly
+    anom[r2, c2] = -31000                                        # impossible (< -30 C): treated as missing
+    assert T.mask_like(anom, sst) == 2
+    gap = np.zeros(anom.shape, bool)
+    gap[r1, c1] = gap[r2, c2] = True
+    assert ((anom <= T.FILLABLE) == ((sst <= T.FILLABLE) | gap)).all()
     assert (anom[sst == T.FILLABLE] == T.FILLABLE).all() and (anom[sst == T.NONE] == T.NONE).all()
-    assert anom[5, 7] == T.NONE
+    assert anom[r1, c1] == T.FILLABLE and anom[r2, c2] == T.FILLABLE, "a valued pixel without an anomaly: the coastal fill's"
 
 
 def test_apply_shift_is_bilinear_periodic_and_touches_valued_pixels_only():
@@ -260,6 +265,8 @@ def _oisst_bytes(days, field, tmp, name):
         v.attrs["scale_factor"] = np.array([0.01], dtype=np.float32)
         v.attrs["add_offset"] = np.array([0.0], dtype=np.float32)
         v.attrs["_FillValue"] = np.array([-999], dtype=np.int16)
+        v.attrs["units"] = "degC"
+        f["time"] = np.arange(days, dtype=np.float64) + 80000.0
     with open(path, "rb") as fh:
         return fh.read()
 
@@ -288,3 +295,238 @@ def test_the_shift_build_is_the_2003_2014_fit_minus_the_normal_fit(monkeypatch, 
     assert np.allclose(coef[0, 1:, 1:], 0.3, atol=0.006), "int16 * 0.01 rounding aside, the means differ by 0.3"
     assert np.allclose(coef[1:, 1:, 1:], 0.0, atol=0.006), "the same annual cycle: no seasonal shift"
     assert s.meta["fit"] == {"mean_years": [2003, 2004], "mean_days": 731, "normal_days": 365}
+
+
+# ------------------------------------------------------------------ G99 review fixes
+def test_apply_shift_puts_the_shift_at_each_pixels_own_latitude_and_longitude():
+    """G99 F7: a shift that varies with latitude AND longitude (a flipped or offset grid would move it)."""
+    g = T.Geo(2)
+    a = np.zeros((g.rows, g.cols), dtype=np.int16)
+    res, lat0, lon0 = 1.0, -89.5, 0.5                            # OISST-like: south-first rows, columns from 0.5 E
+    la = lat0 + res * np.arange(180)
+    lo = lon0 + res * np.arange(360)
+    sh = 0.02 * la[:, None] + np.sin(np.radians(lo))[None, :]
+    T.apply_shift(a, g, sh, lat0, lon0, res)
+    for r in (40, 100, 180, 250, 330):
+        for c in (0, 123, 359, 360, 500, 719):
+            lat = (90 * g.px - 1 - r) / g.px
+            lon = (c - (180 * g.px - 1)) / g.px
+            want = 0.02 * min(max(lat, la[0]), la[-1]) + np.sin(np.radians(lon))
+            assert abs(a[r, c] / 1000.0 - want) < 0.003, (r, c, lat, lon, a[r, c], want)
+
+
+def test_the_shift_is_evaluated_at_the_days_own_time_of_year(monkeypatch):
+    """G99 F7: a shift that is +1 in January and -1 in July must read so (not always Jan 1)."""
+    for k, v in (("ROWS", 4), ("COLS", 8), ("RES", 45.0), ("LAT0", -67.5), ("LON0", 22.5)):
+        monkeypatch.setattr(SH, k, v)
+    coef = np.zeros((SH.NB, 4, 8))
+    coef[1] = 1.0                                                 # cos(2 pi p)
+    s = SH.Shift(SH.pack(coef, "x", (1, 1)))
+    assert s.at("20260101")[0][2, 3] == pytest.approx(1.0, abs=1e-3)
+    assert s.at("20260702")[0][2, 3] == pytest.approx(-1.0, abs=1e-3)
+
+
+def test_a_thin_or_misdescribed_shift_is_refused(monkeypatch):
+    """G99 F5 / F1: a shift with values in too few cells, or a grid without a usable lat0, never loads."""
+    for k, v in (("ROWS", 4), ("COLS", 8), ("RES", 45.0), ("LAT0", -67.5), ("LON0", 22.5)):
+        monkeypatch.setattr(SH, k, v)
+    coef = np.full((SH.NB, 4, 8), np.nan)
+    coef[:, 0, :3] = 0.1
+    with pytest.raises(ValueError, match="only"):
+        SH.Shift(SH.pack(coef, "x", (1, 1)))
+    monkeypatch.setattr(SH, "LAT0", "south")
+    with pytest.raises(ValueError):
+        SH.Shift(SH.pack(np.zeros((SH.NB, 4, 8)), "x", (1, 1)))
+
+
+class _Client:
+    def __init__(self, body=None, exc=None):
+        self.body, self.exc, self.calls = body, exc, 0
+
+    def get_object(self, Bucket, Key):
+        self.calls += 1
+        if self.exc:
+            raise self.exc
+        return {"Body": io.BytesIO(self.body)}
+
+
+class _Store:
+    def __init__(self, client):
+        self.client, self.bucket = client, "b"
+
+
+def test_load_status_tells_absent_from_unreadable_from_unusable():
+    """G99 F3: a missing object, an outage (retried) and a bad object are told apart."""
+    st, why = SH.load_status(_Store(_Client(exc=KeyError("NoSuchKey"))), log=lambda *a: None)
+    assert st is None and why == "absent"
+    c = _Client(exc=TimeoutError("slow"))
+    st, why = SH.load_status(_Store(c), log=lambda *a: None, pause=0)
+    assert st is None and why.startswith("unreadable") and c.calls == 3
+    st, why = SH.load_status(_Store(_Client(body=b"not an npz")), log=lambda *a: None)
+    assert st is None and why.startswith("unusable")
+
+
+def test_a_failing_anomaly_never_stops_the_temperature():
+    """G99 F1: an all-fill anomaly, or a shift that fails on evaluation, leaves the anomaly out with a note."""
+    sst, mask, anom = anomaly_world()
+    anom[:] = T.NONE
+    up, seen = _uploads()
+    man, stats = S.build("20261014", [sst, mask, anom], up, build_id="B1", log=lambda *a: None)
+    assert "anomaly" not in man and man["tiers"] and stats["anomaly_missing"] == "build"
+    assert any(n.startswith("anomaly left out") for n in stats["notes"])
+
+    class Broken(ConstShift):
+        def at(self, day):
+            raise TypeError("lat0 is not a number")
+    man, stats, _ = _build(shift=Broken(1.0), required=True)
+    assert "anomaly" not in man and man["tiers"] and "lat0" in " ".join(stats["notes"])
+
+
+def test_an_unreadable_shift_marks_the_pointer_so_the_next_run_builds_the_anomaly():
+    """G99 F3: a live day published without its anomaly for want of the shift is built again once the shift reads."""
+    man, stats, _ = _build(shift=None, required=True)
+    assert stats["anomaly_missing"] == "shift"
+
+    class Rec:
+        def __init__(self):
+            self.objs = {}
+
+        def put(self, key, body, ctype, cache):
+            self.objs[key] = body
+    r = Rec()
+    _, pointer = S.publish_manifest(r, "20261014", man, stats)
+    assert pointer["anomaly_retry"] is True and json.loads(r.objs[S.latest_key()])["anomaly_retry"] is True
+    man2, stats2, _ = _build(shift=ConstShift(0.5), required=True)
+    _, pointer2 = S.publish_manifest(r, "20261014", man2, stats2)
+    assert "anomaly_retry" not in pointer2
+    man3, stats3, _ = _build(shift=None, required=True)
+    stats3["anomaly_missing"] = "file"
+    assert "anomaly_retry" not in S.publish_manifest(r, "20261014", man3, stats3)[1], "a file without one: no retry"
+
+
+def test_read_day_says_why_a_file_has_no_anomaly(tmp_path, monkeypatch):
+    """G99 F3: the reason reaches build's notes (and so the run summary)."""
+    pytest.importorskip("h5py")
+    g = T.Geo(PXT)
+    path = str(tmp_path / "mur.nc")
+    _mur_file(path, g, with_anom=False)
+    monkeypatch.setattr(S, "read_mur", lambda p, d, anomaly=False, log=print, _r=S.read_mur: _r(p, d, geo=g, anomaly=anomaly, log=log))
+    out = S.read_day(path, "20261014")
+    assert len(out) == 4 and out[2] is None and "no sst_anomaly" in out[3]
+    sst, mask, _ = anomaly_world()
+    man, stats = S.build("20261014", [sst, mask, None], S.Uploads(None), build_id="B1", anomaly_note=out[3], log=lambda *a: None)
+    assert stats["anomaly_missing"] == "file" and "no sst_anomaly" in stats["notes"][0]
+
+
+def test_oisst_refuses_other_units_and_a_broken_time_axis(tmp_path, monkeypatch):
+    """G99 F6, and a north-first file reads the same as a south-first one."""
+    h5py = pytest.importorskip("h5py")
+    for k, v in (("ROWS", 4), ("COLS", 8), ("RES", 45.0), ("LAT0", -67.5), ("LON0", 22.5)):
+        monkeypatch.setattr(SH, k, v)
+    field = (np.arange(32, dtype=float).reshape(4, 8) / 10.0)[None] * np.ones((3, 1, 1))
+    path = tmp_path / "n.nc"
+    path.write_bytes(_oisst_bytes(3, field, str(tmp_path), "n0.nc"))
+    o = SH.Oisst(str(path))
+    north_first = o.day(1)
+    o.close()
+    south = tmp_path / "s.nc"
+    with h5py.File(south, "w") as f:
+        f["lat"] = (-67.5 + 45.0 * np.arange(4)).astype(np.float32)
+        f["lon"] = (22.5 + 45.0 * np.arange(8)).astype(np.float32)
+        raw = np.rint(field / 0.01).astype(np.int16)
+        raw[:, 0, 0] = -999
+        v = f.create_dataset("sst", data=raw)
+        v.attrs.update({"scale_factor": np.float32(0.01), "add_offset": np.float32(0), "_FillValue": np.int16(-999), "units": "degC"})
+    o = SH.Oisst(str(south))
+    assert np.allclose(o.day(1), north_first, equal_nan=True), "both orientations give south-first rows"
+    o.close()
+    for attr, val in (("units", "degF"),):
+        with h5py.File(south, "a") as f:
+            f["sst"].attrs[attr] = val
+        with pytest.raises(ValueError, match="units"):
+            SH.Oisst(str(south))
+    with h5py.File(path, "a") as f:
+        f["sst"].attrs["units"] = "degC"
+        del f["time"]
+        f["time"] = np.array([3.0, 2.0, 1.0])
+    with pytest.raises(ValueError, match="time axis"):
+        SH.Oisst(str(path))
+
+
+def test_the_sst_shift_workflow_is_manual_dry_by_default_and_fails_loud():
+    """G99 F2 / F8: the workflow only runs by hand, dry unless asked, keeps the build's exit code, same pins."""
+    import yaml
+    wf = os.path.join(ROOT, ".github", "workflows")
+    y = yaml.safe_load(open(os.path.join(wf, "sst-shift.yml"), encoding="utf-8"))
+    on = y.get(True, y.get("on"))
+    assert list(on) == ["workflow_dispatch"] and on["workflow_dispatch"]["inputs"]["dry_run"]["default"] == "true"
+    run = [st for st in y["jobs"]["build"]["steps"] if st.get("name") == "Build the baseline shift"][0]["run"]
+    assert '|| rc=$?' in run and 'exit "$rc"' in run and '[ "$DRY_RUN" != "false" ] && ARGS+=(--dry-run)' in run
+    pins = lambda name: [st for st in yaml.safe_load(open(os.path.join(wf, name), encoding="utf-8"))["jobs"]   # noqa: E731
+                         [next(iter(yaml.safe_load(open(os.path.join(wf, name), encoding="utf-8"))["jobs"]))]["steps"]
+                         if "setup-micromamba" in str(st.get("uses", ""))][0]
+    a, b = pins("sst-shift.yml"), pins("model-sst.yml")
+    assert a["uses"] == b["uses"] and a["with"]["micromamba-url"] == b["with"]["micromamba-url"]
+    for pkg in a["with"]["create-args"].split():
+        assert pkg in b["with"]["create-args"].split(), f"{pkg} is pinned as the SST job pins it"
+
+
+def test_a_live_run_publishes_the_shifted_anomaly_and_heals_a_day_published_without_it(monkeypatch):
+    """G99 F4 / F3 end to end through main on a fake bucket: no shift -> the temperature alone and a retry flag; the
+    shift stored -> the next tick builds the same day again with the 1991-2020 anomaly; then nothing more."""
+    from datetime import timedelta
+    import publish as P
+    from test_job import FakeClient
+    from test_sst import _Resp as SResp
+    for k, v in (("ROWS", 4), ("COLS", 8), ("RES", 45.0), ("LAT0", -67.5), ("LON0", 22.5)):
+        monkeypatch.setattr(SH, k, v)
+    monkeypatch.setattr(S, "MIN_FILE_BYTES", 10)
+    monkeypatch.setattr(S, "cmr_listing", lambda get: (_ for _ in ()).throw(IOError("CMR off in this test")))
+    monkeypatch.setattr(S, "_summary", lambda *a: None)
+    monkeypatch.setattr(S, "source_alarm", lambda store, why: 0)          # no Earthdata login in tests
+    fc = FakeClient()
+    store = P.Store(fc, "b")
+    day = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y%m%d")
+    body = b"m" * 1000
+    name = f"{day}090000-JPL-L4_GHRSST-SSTfnd-MUR-GLOB-v02.0-fv04.1.nc"
+
+    def get(url, headers=None, timeout=None):
+        if url == S.LISTING:
+            return SResp(("Name,lastModified,size,\n" + f"{name},1,{len(body)},\n").encode())
+        return SResp(body)
+    built = []
+
+    def reader(path, d):
+        built.append(d)
+        sst, mask, anom = anomaly_world()
+        return sst, mask, anom
+    assert S.main([], get=get, store=store, reader=reader) == 0
+    ptr = json.loads(fc.objects[S.latest_key()]["body"])
+    man = json.loads(fc.objects[ptr["manifest"]]["body"])
+    assert ptr["run"] == day and ptr["anomaly_retry"] is True and "anomaly" not in man
+    assert S.main([], get=get, store=store, reader=reader) == 0 and len(built) == 1, "no shift yet: nothing rebuilt"
+
+    coef = np.zeros((SH.NB, 4, 8))
+    coef[0] = 0.25
+    fc.objects[SH.KEY] = {"body": SH.pack(coef, "x", (1, 1)), "ct": "", "cc": ""}
+    assert S.main([], get=get, store=store, reader=reader) == 0 and len(built) == 2, "the shift reads: built again"
+    ptr = json.loads(fc.objects[S.latest_key()]["body"])
+    man = json.loads(fc.objects[ptr["manifest"]]["body"])
+    assert "anomaly_retry" not in ptr and man["anomaly"]["baseline"]["name"] == "1991-2020"
+    st = json.loads(fc.objects[man["stats"]]["body"])
+    assert st["anomaly_shift"]["min_c"] == pytest.approx(0.25) and st["anomaly_shift"]["max_c"] == pytest.approx(0.25)
+    for t in man["anomaly"]["tiers"]:
+        assert all(f"{t['dir']}/{c}.png" in fc.objects for c in t["cells"]) and "/anom/" in t["dir"]
+    assert S.main([], get=get, store=store, reader=reader) == 0 and len(built) == 2, "and then nothing more"
+
+
+def test_build_evaluates_the_shift_at_the_day_it_builds():
+    """G99 F7 (mutant M11): build asks the shift for the day being built, not a fixed one."""
+    asked = []
+
+    class DayShift(ConstShift):
+        def at(self, day):
+            asked.append(day)
+            return np.full((4, 8), 1.0 if day == "20261014" else 5.0), -67.5, 0.0, 45.0, 0
+    man, stats, _ = _build(shift=DayShift(0), required=True)
+    assert asked == ["20261014"] and stats["anomaly_shift"]["min_c"] == pytest.approx(1.0)

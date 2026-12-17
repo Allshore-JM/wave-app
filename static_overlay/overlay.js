@@ -8057,7 +8057,7 @@
     if (this._sstAnomLoading && this.last && this.last.state === 'ready') this.render(this.last);   // "loading…" beside the box
     pick.then(function (st) {
       if (sig.aborted || self.field !== 'sst' || self.mode !== 'obs' || !self.layer || self.sstAnom !== on || !self._sstPickIs(pick)) return;
-      self._sstDraw(st);
+      if (self._sstShown !== (st === self.sstA ? 'anom' : 'sst')) self._sstDraw(st);   // an untick before the anomaly landed: the temperature is already drawn (G101-5)
       self._attribute();
       if (self.last && self.last.state === 'ready') self.render(self.last);
     }).catch(function () {});
@@ -10873,7 +10873,11 @@
         abox.setAttribute('aria-describedby', 'ovAnomNote');
         abox.addEventListener('change', function () { self.setSstAnom(!!abox.checked); });
         body.appendChild(arow); self.ui.anomBox = abox;
-        if (self.sstAnom && self._sstAnomFailed) body.appendChild(mk('div', 'ov-warn', 'Anomalies unavailable: showing temperature.'));   // one line at 360 px (G100-7)
+        if (self.sstAnom && self._sstAnomFailed) {   // one line at 360 px (G100-7); told to screen readers once per failure (G101-4)
+          var awarn = mk('div', 'ov-warn', 'Anomalies unavailable: showing temperature.'); awarn.id = 'ovAnomWarn';
+          body.appendChild(awarn); abox.setAttribute('aria-describedby', 'ovAnomNote ovAnomWarn');
+          if (!self._sstAnomFailSaid) { self._sstAnomFailSaid = true; self._say('Anomalies unavailable: showing temperature.'); }
+        } else self._sstAnomFailSaid = false;
       }
       if (self._sstStale) body.appendChild(mk('div', 'ov-warn', 'Sea surface temperature data is ' + Math.floor(age) + ' days old.'));
       if (self.coast && !self.layer._clip) body.appendChild(mk('div', 'ov-warn', coastNote(self.coast)));

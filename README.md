@@ -1092,6 +1092,49 @@ product) publishes the newest NASA JPL MUR SST v4.1 day as tiles; `sst_tiles.py`
   without DecompressionStream too; a rejected `cancel()` is caught. `tests/overlay/sst_timers.test.js` (with `sst_net.js`: a
   fake clock and a held network of real PNG bytes) drives the real `decodeFrame` / `readBody` path.
 
+### SST anomalies: the "Anomalies" box (2026-12-17)
+
+The SST panel's "Anomalies" box (under the Day line) shows the day's departure from NOAA's 1991-2020 average for that
+date instead of the temperature. Owner's decisions (2026-12-16/17): blue-white-red, -9..+9 deg F (-5..+5 deg C), all three
+tiers including the 1 km cells, the label "Anomalies", and NOAA's 1991-2020 normal as the baseline (MUR's own 2003-2014
+baseline was judged too short). Plan doc: https://claude.ai/artifact/9BaVxMc3Y1bDdNPQrBWBLf.
+
+- **Baseline**: anomaly = MUR's own `sst_anomaly` (int16 x 0.001 deg C, fill -32768; vs. MUR's 2003-2014 day-of-year
+  mean) + D, where D = NOAA OISST v2.1's 2003-2014 mean minus OISST's 1991-2020 normal for that date. Both averages come
+  from one product, so its biases cancel and MUR's 1 km detail is kept. Each is fitted per 0.25-degree cell as a mean
+  plus 3 yearly harmonics (phase = the fraction of the year, leap years exact); cells with no OISST value take up to 8
+  rings of neighbour means, the rest 0. `tools/model_frames/sst_shift.py` (workflow `sst-shift.yml`, manual only,
+  `dry_run` default true) downloads NOAA PSL's `sst.day.mean.ltm.1991-2020.nc` and `sst.day.mean.2003..2014.nc`
+  (~7 GB, public domain), fits D and stores its 7 x 720 x 1440 coefficients at `sst/shift-v1/oisst-1991-2020.npz`
+  (outside `sst/v1/<day>/`, never pruned). Dry run 2026-12-17: 10 min, 0.6 GB RSS, 18 MB; D's annual mean +0.03 deg C
+  (5-95 %: -0.16..+0.23), daily -2.5..+3.1 at the extremes (the run summary also names where the extremes are and D
+  at seven check points: Hawaii, Nino 3.4, the Gulf Stream, the Kuroshio, California, the Southern Ocean, the Arabian
+  Sea). Files are checked for deg C units and an increasing time axis. The workflow's step fails when the build does
+  (`|| rc=$?`, `exit "$rc"`); `tests/model_frames/test_sst_anomaly.py` pins its trigger, default and micromamba pins.
+  Run it again only if NOAA revises the normal.
+- **The job** (`sst.py`): reads `sst_anomaly` from the file it already downloads (checks: int16, scale 0.001, offset 0,
+  fill -32768, the temperature's shape; otherwise the day is published without an anomaly and the reason goes to the
+  run summary), gives it the temperature's valued pixels (`sst_tiles.mask_like`: sea, the 3-pixel coast band and the
+  two fill rings; lakes and ice empty; a valued pixel whose anomaly is MUR's fill, or below -30 deg C, joins the coastal
+  fill and is counted as `anomaly_gap_px` in the stats), adds D bilinearly (`apply_shift`), and cuts the same three
+  tiers under `sst/v1/<day>/<BUILD>/anom/`. t0 has the fixed code range -8..+8 deg C (its clamps are counted); t1 / t2
+  cells carry their own lo / hi as the temperature's do. The manifest gains `anomaly: {units, range, baseline {years,
+  name, source, credit}, values, tier0, tiers}` (format still `sst-v1`; older pages ignore it).
+- **The anomaly is optional**: any failure on its side (no usable `sst_anomaly`, no D, an unreadable or bad D, an
+  error while cutting) publishes the temperature alone, the run stays green and the summary says "WARNING: anomaly
+  left out: <why>" (stats `anomaly_missing`: file / shift / build). There is no silent 2003-2014 fallback on a live run.
+  When D was missing or unreadable, the pointer carries `"anomaly_retry": true` and each later tick reads D again (one
+  GET); once it reads, the same day is built again with its anomaly. D is read with 3 tries; a missing object, an
+  outage and a bad object are told apart (`sst_shift.load_status`); D with values in under half its cells is refused.
+- **Dry runs** read D from the bucket too when the R2 settings are present (read-only), so a dry run measures the real
+  shifted anomaly; without them, or with no D stored, the anomaly is labelled "2003-2014". `--shift FILE` reads D from
+  disk. Dry run on a real day (2026-12-15, before D existed): 2.5 min in all (was ~2), RSS 4.5 GB (was 2.7), anomaly
+  t2 1,854 cells (86.8 MB), t1 151 (5.9 MB), t0 271 KB; MUR's anomaly ran -7.3..+10.1 deg C (297 t0 nodes clamped).
+- **The client** (the box, its scale and readout; env `SST_ANOMALY=1`): on the test site first, then production
+  (described here when it ships).
+- **Rollout**: job-only merge; `sst-shift` with `dry_run=false`; a forced `model-sst` run; then the client on the test
+  site with `SST_ANOMALY=1`; then production.
+
 ### Satellite wave heights and Sentinel-1 swell (plan sections 45 and 81, the jobs)
 
 Two observation products beside the model overlays, published by GitHub Actions on the frames bucket and read by the

@@ -330,7 +330,7 @@ def _live_stations_edge_ttl() -> int:
 # served from object storage). Off unless MODEL_OVERLAYS=1: with the flag unset the page is
 # byte-identical to the pre-feature page (tests/test_overlay_flag.py replays a golden).
 # ---------------------------------------------------------------------------------------------
-OVERLAY_ASSET_VERSION = "2.34.3"          # bump on every change to static_overlay/* (immutable URLs)
+OVERLAY_ASSET_VERSION = "2.35.0"          # bump on every change to static_overlay/* (immutable URLs)
 OVERLAY_MODELS = ("gfswave", "ecmwf", "rrfs")   # the models the overlay panel can offer (plan section 43; each has a frames job;
                                               # rrfs: NOAA RRFS, Wind speed only, regional: plan section 99 D)
 _OVERLAY_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static_overlay")
@@ -364,6 +364,13 @@ def _sst_overlay_enabled() -> bool:
     published by tools/model_frames/sst.py under the frames bucket's sst/v1/). Off by default: the client ships first, the
     setting goes on once a day is live."""
     return os.environ.get("SST_OVERLAY", "0") == "1"
+
+
+def _sst_anomaly_enabled() -> bool:
+    """SST_ANOMALY=1 (with SST_OVERLAY=1): the SST panel's "Anomalies" box (the day's departure from NOAA's 1991-2020
+    average, the manifest's anomaly block published by tools/model_frames/sst.py). Off by default: on once a day with
+    an anomaly is live."""
+    return _sst_overlay_enabled() and os.environ.get("SST_ANOMALY", "0") == "1"
 
 
 def _radar_overlay_enabled() -> bool:
@@ -6153,7 +6160,7 @@ def _overlay_context(selected_station, selected_tz, payload):
         return {"model_overlays": False}
     tz_name = (payload.get("tz_label") if payload else None) or _effective_tz_name(selected_station, selected_tz)
     return {"model_overlays": True, "model_frames_base": base, "overlay_models": _overlay_models(),
-            "overlay_sst": _sst_overlay_enabled(), "overlay_radar": _radar_overlay_enabled(), "overlay_bathy": _bathy_overlay_enabled(), "overlay_nearshore": _nearshore_overlay_enabled(), "overlay_rrfs_precip": _rrfs_precip_enabled(), "overlay_rrfs_precip_total": _rrfs_precip_total_enabled(), "overlay_sat": _sat_overlay_enabled(), "overlay_swell": _swell_overlay_enabled(), "overlay_grid": _grid_overlay_enabled(), "overlay_glwu": _glwu_overlay_enabled(), "overlay_jet": _jet_overlay_enabled(),
+            "overlay_sst": _sst_overlay_enabled(), "overlay_sst_anomaly": _sst_anomaly_enabled(), "overlay_radar": _radar_overlay_enabled(), "overlay_bathy": _bathy_overlay_enabled(), "overlay_nearshore": _nearshore_overlay_enabled(), "overlay_rrfs_precip": _rrfs_precip_enabled(), "overlay_rrfs_precip_total": _rrfs_precip_total_enabled(), "overlay_sat": _sat_overlay_enabled(), "overlay_swell": _swell_overlay_enabled(), "overlay_grid": _grid_overlay_enabled(), "overlay_glwu": _glwu_overlay_enabled(), "overlay_jet": _jet_overlay_enabled(),
             "overlay_asset_version": OVERLAY_ASSET_VERSION, "forecast_tz_name": tz_name}
 
 

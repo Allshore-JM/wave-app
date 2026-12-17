@@ -5253,6 +5253,7 @@
       var VERSION = {{ overlay_asset_version|tojson }};
       var MODELS = {{ overlay_models|tojson }};                 // the models the panel offers (MODEL_OVERLAY_MODELS); the first is the default
       var SST = {{ overlay_sst|tojson }};                       // "Sea surface temperature" offered (SST_OVERLAY; plan section 44)
+      var SSTA = {{ overlay_sst_anomaly|tojson }};              // ... with its "Anomalies" box (SST_ANOMALY)
       var RADAR = {{ overlay_radar|tojson }};                   // "Radar" offered (RADAR_OVERLAY; plan section 85)
       var NEARSHORE = {{ overlay_nearshore|tojson }};           // the "Nearshore analysis" box of GFS wave height (NEARSHORE_OVERLAY; plan section 109)
       var BATHY = {{ overlay_bathy|tojson }};                   // "Bathymetry" offered (BATHY_OVERLAY; plan section 93b)
@@ -5374,7 +5375,7 @@
           if (sel.value !== field) return;
           if (!overlay) overlay = window.AllshoreOverlay.create(map, {
             base: BASE, panel: panel, tz: lastTz, getUnit: getSelectedUnit,
-            fmtTime: fmtTimeInTz, tzAbbr: tzAbbr, pageCycle: pageCycle, coast: true, baseLayer: imageryLayer(), version: VERSION, models: MODELS, sst: SST, radar: RADAR, bathy: BATHY, nearshore: NEARSHORE, sat: SAT, swell: SWELL, grid: GRID, glwu: GLWU,
+            fmtTime: fmtTimeInTz, tzAbbr: tzAbbr, pageCycle: pageCycle, coast: true, baseLayer: imageryLayer(), version: VERSION, models: MODELS, sst: SST, sstAnomaly: SSTA, radar: RADAR, bathy: BATHY, nearshore: NEARSHORE, sat: SAT, swell: SWELL, grid: GRID, glwu: GLWU,
             isobars: ISOBARS, particles: PARTICLES / 100, jet: JET, heights: HEIGHTS
           });
           overlay.mount(field, restore);

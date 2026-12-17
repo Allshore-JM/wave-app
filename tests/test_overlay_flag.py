@@ -294,6 +294,7 @@ def test_bootstrap_node_test_runs_the_rendered_script(monkeypatch):
                    .replace("{{ overlay_asset_version|tojson }}", json.dumps(A.OVERLAY_ASSET_VERSION))
                    .replace("{{ overlay_models|tojson }}", json.dumps(["gfswave"]))
                    .replace("{{ overlay_sst|tojson }}", json.dumps(False))
+                   .replace("{{ overlay_sst_anomaly|tojson }}", json.dumps(False))
                    .replace("{{ overlay_radar|tojson }}", json.dumps(False))
                    .replace("{{ overlay_rrfs_precip|tojson }}", json.dumps(False))
                    .replace("{{ overlay_rrfs_precip_total|tojson }}", json.dumps(False))
@@ -581,6 +582,26 @@ def test_sst_overlay_env_and_the_page(monkeypatch):
     monkeypatch.setenv("SST_OVERLAY", "1")
     for name, rec in G.run_scenarios(A).items():
         assert "var SST" not in rec["body"] and "Sea surface temperature" not in rec["body"], name
+
+
+def test_sst_anomaly_env_and_the_page(monkeypatch):
+    """SST_ANOMALY: "1" with SST_OVERLAY=1 offers the SST panel's "Anomalies" box (the page's SSTA, handed to the module
+    as sstAnomaly); without SST_OVERLAY, or any other value, it does not. The page differs only in that line."""
+    _on(monkeypatch)
+    monkeypatch.setenv("SST_OVERLAY", "1")
+    for env, want in (("1", True), ("0", False), ("", False), ("true", False)):
+        monkeypatch.setenv("SST_ANOMALY", env)
+        assert A._sst_anomaly_enabled() is want, env
+    monkeypatch.setenv("SST_ANOMALY", "1")
+    on = G.run_scenarios(A)
+    monkeypatch.delenv("SST_ANOMALY")
+    off = G.run_scenarios(A)
+    for name in GOLDEN:
+        assert "var SSTA = true;" in on[name]["body"] and "sstAnomaly: SSTA" in on[name]["body"], name
+        assert on[name]["body"].replace("var SSTA = true;", "var SSTA = false;") == off[name]["body"], name
+    monkeypatch.delenv("SST_OVERLAY")
+    monkeypatch.setenv("SST_ANOMALY", "1")
+    assert A._sst_anomaly_enabled() is False, "the box needs the layer"
 
 
 def test_coast_set_flag_and_the_page(monkeypatch):

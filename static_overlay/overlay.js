@@ -73,6 +73,9 @@
            [0.3888,'#a79d51'],[0.4536,'#9f7f3a'],[0.5184,'#a16c5c'],[0.5832,'#813a4e'],[0.6804,'#af5088'],[0.81,'#754a93'],[1,'#d9c2d9']],
     // the jet stream (plan section 106): the cores, over the legend's 50-200 kt (below 50 kt a pale teal shade: CORE_FLOOR):
     // teal at the core's edge, then green, yellow, orange, red, magenta, pale violet at 200 kt and over (look A)
+    // the SST anomaly (the SST layer's "Anomalies" box) over its legend of -5..5 C (= -9..+9 F): blue, near white at 0, red
+    // (the owner's pick, 2026-12-17: the plan's diverging scale)
+    ssta: [[0,'#053061'],[0.2,'#2166ac'],[0.4,'#92c5de'],[0.5,'#f7f7f7'],[0.6,'#f4a582'],[0.8,'#b2182b'],[1,'#67001f']],
     jet:  [[0,'#2f8f9d'],[0.13,'#3fb27f'],[0.27,'#a8cf45'],[0.4,'#f4d03f'],[0.53,'#f39c32'],[0.67,'#e0503a'],[0.8,'#b5287d'],[0.9,'#7b2fa8'],[1,'#e3c8f2']]
   };
   // Fields whose ramp starts at their legend's floor (plan section 106: the jet stream's cores, 50 kt): a pixel whose value is
@@ -160,6 +163,7 @@
     'wind|US': [0, 20, 40], 'wind|Metric': [0, 25, 50, 75],
     'jet|US': [60, 100, 150], 'jet|Metric': [100, 150, 200, 250, 300],   // plan section 106: 50-200 kt = 58-230 mph / 93-370 km/h
     'sst|US': [40, 50, 60, 70, 80], 'sst|Metric': [0, 5, 10, 15, 20, 25],
+    'ssta|US': [-9, -6, -3, 0, 3, 6], 'ssta|Metric': [-5, -3, 0, 3],   // + the signed top ("+9 °F" / "+5 °C")
     'radar|US': [10, 20, 30, 40, 50], 'radar|Metric': [10, 20, 30, 40, 50]
   };
   // ---- sea surface temperature (plan section 44) ----
@@ -169,11 +173,28 @@
   // fractional codes over this one FIXED range into the layer's code buffer, so the tile composer, the land clip, the
   // readout and the contours work unchanged. deg C throughout (the site unit only at the legend and the readout).
   var SST_FDEF = { lo: -2, hi: 35, legend: [-2, 35], units: 'degC', interpolation: 'bilinear' };
+  // The anomaly (the "Anomalies" box): the manifest's `anomaly` block, the same three tiers in their own folder. Codes span
+  // -8..8 C (the readout to +-8); the colours saturate at the legend's -5..5 C.
+  var ANOM_FDEF = { lo: -8, hi: 8, legend: [-5, 5], units: 'degC', interpolation: 'bilinear' };
   var SST_PREFIX = 'sst/v1';
   // <= 29 visible characters (the GFS rule): "Overlay: NASA MUR SST" (+ " · GSHHG" from the clip); the title has the source.
   var SST_ATTRIBUTION = 'Overlay: <a href="https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1" target="_blank" rel="noopener" ' +
     'title="NASA JPL MUR SST v4.1 (GHRSST L4, doi:10.5067/GHGMR-4FJ04) via NOAA CoastWatch ERDDAP; tiled and rendered by Allshore Surf. A daily night-time (foundation) temperature: the afternoon surf zone can be ' +
     'warmer; near the coast it can be about 1 C (2 F) off either way.">NASA MUR SST</a>';
+  // ... the anomaly's credit: the baseline it is measured against, named in the link's title
+  var SST_ANOM_WAIT_MS = 3000;             // a saved "Anomalies" waits this long for its day before the temperature is shown meanwhile
+  function sstAnomAttribution(baseline) {
+    var b = baseline && typeof baseline.credit === 'string' ? baseline.credit.replace(/["<>&]/g, '') : '';
+    return b ? SST_ATTRIBUTION.replace('">NASA MUR SST</a>', function () { return ' Anomaly: departure from the average for the date. ' + b + '.">NASA MUR SST</a>'; }) : SST_ATTRIBUTION;   // a function: no $-patterns from the text (G100-3)
+  }
+  // The anomaly's readout: signed, with what it is measured against; "≥" / "≤" at the codes' ends (+-8 C).
+  function sstAnomReadout(v, f, u) {
+    var r = u.f(v).toFixed(u.d);
+    if (/^-0\.?0*$/.test(r)) r = r.slice(1);                          // never "-0.0"
+    var t = (Number(r) > 0 ? '+' : '') + r + ' ' + u.label;
+    if (v >= f.hi - 1e-9) t = '≥ ' + t; else if (v <= f.lo + 1e-9) t = '≤ ' + t;
+    return t + ' vs. average';
+  }
   var SST_HEAD = 'NASA MUR (1 km, daily)';                 // the open panel's head line (the source; the dropdown says what it is)
   var SST_COARSE_BELOW = 7;                                // SST isotherms every 2 C / 4 F below this tile zoom (owner, G31)
   var SST_STALE_DAYS = 4;                                  // the job's own stale alarm (tools/model_frames/sst.py STALE_DAYS)
@@ -673,6 +694,10 @@
       if (unit === 'Metric') return { label: 'm', f: function (v) { return v; }, inv: function (v) { return v; }, d: 1, top: function () { return '5,000+ m'; } };
       return { label: 'ft', f: function (v) { return v * 3.28084; }, inv: function (v) { return v / 3.28084; }, d: 1, top: function () { return '16,400+ ft'; } };
     }
+    if (field === 'ssta') {                                // a DIFFERENCE of temperatures: 1 C = 1.8 F, no 32 (signed ticks and readout)
+      if (unit === 'Metric') return { label: '°C', f: function (v) { return v; }, inv: function (v) { return v; }, scale: 1, offset: 0, d: 1, sign: true, top: function (v) { return '+' + Math.round(v) + ' °C'; } };
+      return { label: '°F', f: function (v) { return v * 1.8; }, inv: function (v) { return v / 1.8; }, scale: 1.8, offset: 0, d: 1, sign: true, top: function (v) { return '+' + Math.round(v) + ' °F'; } };
+    }
     if (field === 'sst') {                                 // an affine unit: scale / offset / inv beside f (ticks, contours)
       if (unit === 'Metric') return { label: '°C', f: function (v) { return v; }, inv: function (v) { return v; }, scale: 1, offset: 0, d: 1 };
       return { label: '°F', f: function (v) { return v * 1.8 + 32; }, inv: function (v) { return (v - 32) / 1.8; }, scale: 1.8, offset: 32, d: 1 };
@@ -685,8 +710,8 @@
     var sc = scaleFor(field, fdef.legend), um = unit === 'Metric' ? 'Metric' : 'US';
     var vals = (sc && sc.ticks && sc.ticks[um]) || TICKS[field + '|' + um] || [fdef.legend[0]];
     var out = vals.map(function (v, i) {
-      var below = i === 0 && fdef.lo < fdef.legend[0] - 1e-9 && !CORE_FLOOR[field];   // values under the legend floor exist (Tp; a cores field shades them apart from its ramp)
-      return { pos: legendPos(field, fdef.legend, u.inv ? u.inv(v) : v / per), label: (below ? '≤' : '') + fmtTick(v) };
+      var below = i === 0 && fdef.lo < fdef.legend[0] - 1e-9 && !CORE_FLOOR[field] && !u.sign;   // values under the legend floor exist (Tp; a cores field shades them apart from its ramp; a signed scale saturates at both ends alike)
+      return { pos: legendPos(field, fdef.legend, u.inv ? u.inv(v) : v / per), label: (below ? '≤' : '') + (u.sign && v > 0 ? '+' : '') + fmtTick(v) };
     });
     out.push({ pos: 1, label: u.top ? u.top(hi) : Math.round(hi) + '+ ' + u.label });
     return out;
@@ -782,7 +807,7 @@
   // Tier 0 (~1 km, one file) serves tile zooms up to index.tier0.max_zoom; tier 1 (full resolution,
   // 5-degree cells) is fetched per cell in view for higher zooms, tier 0 standing in until it lands.
   // Wind is never clipped (owner decision: the full field over land).
-  var CLIP_FIELDS = { hs: true, tp: true, wind: false, jet: false, sst: true, sat: true };   // sat: the gridded map of the Satellite waves entry (plan section 82)
+  var CLIP_FIELDS = { hs: true, tp: true, wind: false, jet: false, sst: true, ssta: true, sat: true };   // sat: the gridded map of the Satellite waves entry (plan section 82)
   var LAND_ALL = new Uint8Array(0);                        // sentinel: the tile is entirely land
   var LAND_READOUT = 128;                                  // composed alpha below this = "over land" for the readout
   var MAX_LAT = 85.0511287798;                             // Web-Mercator limit; the Antarctic ring closes through the pole
@@ -1066,7 +1091,7 @@
   // ---- contour lines (pure; tested in Node) ----
   // Fields that can carry contours, and the interval in DISPLAY units per site unit (owner, 2026-09-25):
   // wave height every 2 ft / 0.5 m, peak period every 2 s; doubled below tile zoom 4.
-  var CONTOURS = { hs: { US: 2, Metric: 0.5 }, tp: { US: 2, Metric: 2 }, sst: { US: 2, Metric: 1 } };   // isotherms every 2 F / 1 C (owner, 2026-10-16)
+  var CONTOURS = { hs: { US: 2, Metric: 0.5 }, tp: { US: 2, Metric: 2 }, sst: { US: 2, Metric: 1 }, ssta: { US: 2, Metric: 1 } };   // isotherms every 2 F / 1 C (owner, 2026-10-16); the anomaly the same (plan)
   var CONTOUR_INK = 0.55;                                  // line opacity over the field colour ("light" lines)
   var CONTOUR_JUMP = 2;                                    // peak period: no lines where it jumps more than 2 s between neighbouring nodes
   var CONTOUR_BLOCK = 16;                                  // tiles are drawn in 16-px blocks; a block no level crosses is skipped
@@ -1387,7 +1412,12 @@
   // One per bucket root per page (like the coast stores): the decoded 0.25-degree frame, the manifest and the cell
   // LRU survive a field switch (idle) and Off (abortAll keeps the frame and the manifest, drops the cells).
   var SST_STORES = {};
-  function sstStore(root) { return SST_STORES[root] || (SST_STORES[root] = new SstStore(root)); }
+  // product: 'sst' (the temperature; the default) or 'anom' (the "Anomalies" box: the manifest's anomaly block). One store
+  // per product, each with its own cells and cap; the overlay releases the one not shown.
+  function sstStore(root, product) {
+    var k = root + (product === 'anom' ? '|anom' : '');
+    return SST_STORES[k] || (SST_STORES[k] = new SstStore(root, product));
+  }
   var MAX_SST_INFLIGHT = 4;                                // cell downloads at once (the frames keep their own budget)
   var MAX_SST_CHUNK_BYTES = 24 * 1024 * 1024;              // decoded cells kept (LRU; the cells the tiles on the map need are never evicted)
   var MAX_SST_MANIFEST_BYTES = 2 * 1024 * 1024;            // a day's manifest is ~100 KB (one line per published cell)
@@ -1400,8 +1430,18 @@
   // (checked against the decoded frame), up to four chunk tiers whose geometry closes (px nodes = cell / res) with a
   // one-node apron, every listed cell a [lo, hi, bytes] triple with lo < hi.
   function validSstManifest(m) {
-    if (!m || m.format !== 'sst-v1' || m.complete !== true || typeof m.run !== 'string' || !/^\d{8}$/.test(m.run) || typeof m.day !== 'string' ||
-      !Array.isArray(m.range) || m.range.length !== 2 || m.range[0] !== SST_FDEF.lo || m.range[1] !== SST_FDEF.hi || m.units !== 'degC' ||
+    if (!m || m.format !== 'sst-v1' || m.complete !== true || typeof m.run !== 'string' || !/^\d{8}$/.test(m.run) || typeof m.day !== 'string') return false;
+    return validSstTiers(m, SST_FDEF);
+  }
+  // The manifest's anomaly block the client can act on (absent on days published before it, or when the job had no
+  // baseline): the same rules over the anomaly's own fixed range, and a named baseline.
+  function validSstAnomaly(m) {
+    var a = m && m.anomaly;
+    return !!(a && typeof a === 'object' && a.baseline && typeof a.baseline.name === 'string' && /^[0-9]{4}-[0-9]{4}$/.test(a.baseline.name) &&
+      validSstTiers(a, ANOM_FDEF));
+  }
+  function validSstTiers(m, fdef) {
+    if (!Array.isArray(m.range) || m.range.length !== 2 || m.range[0] !== fdef.lo || m.range[1] !== fdef.hi || m.units !== 'degC' ||
       !m.tier0 || typeof m.tier0 !== 'object' || !sstKey(m.tier0.key) || !m.tier0.grid || typeof m.tier0.grid !== 'object' ||
       !Array.isArray(m.tiers) || m.tiers.length > 4) return false;
     for (var i = 0; i < m.tiers.length; i++) {
@@ -1416,8 +1456,10 @@
     }
     return true;
   }
-  function SstStore(root) {
+  function SstStore(root, product) {
     this.clock = 0;
+    this.product = product === 'anom' ? 'anom' : 'sst';
+    this.fdef = this.product === 'anom' ? ANOM_FDEF : SST_FDEF;
     this.root = root; this.status = 'idle'; this.pointer = null; this.manifest = null; this.frame = null; this.grid = null; this.tiers = [];
     this.loading = null; this.loadAbort = null; this.failedAt = 0; this.loadedAt = 0; this.newer = null;
     this.inflight = {}; this.queue = []; this.queued = {}; this.failed = {}; this.bytes = 0;
@@ -1443,9 +1485,13 @@
   // run drops the day and loads afresh (the next mount shows the new day; no banner: plan section 44).
   // force: a viewer's action (a pick, Retry, On) tries again at once; the cooldown only paces automatic re-loads (none
   // today: every caller is a mount; kept so a future automatic caller cannot hammer the bucket).
-  SstStore.prototype.load = function (force) {
+  // given ({ptr, m}): the day to load, as another store holds it (the anomaly follows the temperature's day: its pointer and
+  // manifest are the temperature's, so a newer day in the bucket never makes it another day than the one on screen: G100-1).
+  SstStore.prototype.load = function (force, given) {
     var self = this;
+    if (given && this.loading && this.loadingRun !== given.ptr.run) return this.loading.then(function () { return self.load(force, given); });
     if (this.loading) return this.loading;
+    if (given && this.status === 'ok' && this.manifest.run !== given.ptr.run) this.newer = given.ptr;
     if (this.status === 'ok' && !this.newer && Date.now() - this.loadedAt < this.recheckMs) return Promise.resolve(this);
     if (!force && this.status === 'failed' && Date.now() - this.failedAt < this.retryMs) return Promise.resolve(null);
     var was = this.status === 'ok' ? this.manifest : null;
@@ -1454,16 +1500,19 @@
     // A slow link is not a dead one: each step (the pointer, the manifest, the frame's bytes) re-arms the timer (G31-3).
     var kick = function () { clearTimeout(watchdog); watchdog = setTimeout(function () { timedOut = true; ctrl.abort(); }, self.timeoutMs); };
     kick();
-    this.loading = this._pointer(sig).then(function (ptr) {
+    this.loadingRun = given ? given.ptr.run : null;
+    this.loading = (given ? Promise.resolve(given.ptr) : this._pointer(sig)).then(function (ptr) {
       kick();
       if (!validSstPointer(ptr)) throw new Error('unsupported sst pointer');
       if (was && was.run === ptr.run) return null;                         // the day on screen is still the newest
-      return self._json(self.root + '/' + ptr.manifest, sig, false, MAX_SST_MANIFEST_BYTES).then(function (m) {
+      return (given ? Promise.resolve(given.m) : self._json(self.root + '/' + ptr.manifest, sig, false, MAX_SST_MANIFEST_BYTES)).then(function (m) {
         kick();
         if (!validSstManifest(m) || m.run !== ptr.run) throw new Error('unsupported sst manifest');
-        return self._decode(self.root + '/' + m.tier0.key, sig, { cols: m.tier0.grid.cols, rows: m.tier0.grid.rows }, kick).then(function (frame) {
-          validateGrid(m.tier0.grid, frame, SST_FDEF);
-          return { ptr: ptr, m: m, frame: frame };
+        if (self.product === 'anom' && !validSstAnomaly(m)) throw new Error('no sst anomaly for this day');
+        var b = self.product === 'anom' ? m.anomaly : m;
+        return self._decode(self.root + '/' + b.tier0.key, sig, { cols: b.tier0.grid.cols, rows: b.tier0.grid.rows }, kick).then(function (frame) {
+          validateGrid(b.tier0.grid, frame, self.fdef);
+          return { ptr: ptr, m: m, b: b, frame: frame };
         });
       });
     }).then(function (res) {
@@ -1471,8 +1520,8 @@
       if (self.loadAbort !== ctrl || sig.aborted) throw abortError();     // aborted or superseded: this load owns nothing any more
       if (res) {
         if (was) self._dropDay();
-        self.pointer = res.ptr; self.manifest = res.m; self.frame = res.frame; self.grid = res.m.tier0.grid;
-        self.tiers = res.m.tiers.slice().sort(function (a, b) { return b.res - a.res; }).map(function (t) {   // coarse first: tiers[0] = tier 1
+        self.pointer = res.ptr; self.manifest = res.m; self.frame = res.frame; self.grid = res.b.tier0.grid;
+        self.tiers = res.b.tiers.slice().sort(function (a, b) { return b.res - a.res; }).map(function (t) {   // coarse first: tiers[0] = tier 1
           return { name: t.name, cell: t.cell, res: t.res, px: t.px, n: t.px + 2, dir: t.dir, cells: t.cells, loaded: new Map() };
         });
       }
@@ -1637,7 +1686,7 @@
     if (this.loadAbort) { this.loadAbort.abort(); this.loadAbort = null; }
     if (this.status === 'loading') { this.status = this.manifest ? 'ok' : 'idle'; this.loading = null; }
   };
-  // THE sampler of the store: fractional codes over SST_FDEF's range (0 = none) for an n x n lattice of pixel centres
+  // THE sampler of the store: fractional codes over the product's range (this.fdef: SST_FDEF or ANOM_FDEF) (0 = none) for an n x n lattice of pixel centres
   // at world pixels (x0 + ox + i * step + 0.5, y0 + oy + j * step + 0.5), x0 / y0 the tile's origin at its zoom, into
   // out[0..n*n). The tile (ox 0, oy 0, step 1, n TILE), the contour lattice (ox -s, oy -s, step s) and the readout
   // (ox px, oy py, n 1) all read here, so they agree exactly. tier 0: the frame on the model grid (the frames' own
@@ -1657,7 +1706,7 @@
       }
       return out;
     }
-    var cell = T.cell, res = T.res, N = T.n, lon0s = this._lon0, fxs = this._fx, LO = SST_FDEF.lo, SC = 254 / (SST_FDEF.hi - SST_FDEF.lo);
+    var cell = T.cell, res = T.res, N = T.n, lon0s = this._lon0, fxs = this._fx, LO = this.fdef.lo, SC = 254 / (this.fdef.hi - this.fdef.lo);
     for (i = 0; i < n; i++) {
       var lon = lngOfWorldX(x0 + i * step + 0.5, nW);
       lon = ((lon + 180) % 360 + 360) % 360 - 180;                               // world copies sample the one world
@@ -7979,6 +8028,12 @@
     this.sst = opts.sst ? sstStore(this.root) : null;
     this.mode = 'model';
     var s = saved();
+    // opts.sstAnomaly (the page's SST_ANOMALY setting): the "Anomalies" box under the SST panel's Day line. Checked
+    // (this.sstAnom, per tab, off by default), the layer draws the day's departure from the average for the date (the
+    // manifest's anomaly block, its own store) instead of the temperature; this._sstShown says which one is on the map.
+    this.sstA = opts.sst && opts.sstAnomaly ? sstStore(this.root, 'anom') : null;
+    this.sstAnom = !!(this.sstA && s.sstAnom === true);
+    this._sstShown = 'sst'; this._sstAnomFailed = false; this._sstAnomLoading = false; this._sstPickTok = null; this._sstAnomWaitMs = SST_ANOM_WAIT_MS;
     // opts.sat / opts.swell (plan section 81; the page's ALT_OVERLAY / SARSWELL settings): the satellite readings. The
     // layer's own entry ("Satellite waves", mode 'obs', field 'sat') shows the height dots or, with the swell data offered,
     // the swell arrows (this.satKind, remembered per tab). (The "Satellite readings" box under Wave height was removed by
@@ -8305,7 +8360,7 @@
       this._bindMap();
       this._bindDocument();
     } else this.layer.clear();                               // never another field's picture under this label
-    if (was === 'sst' && kind !== 'sst' && this.sst) this.sst.release();   // leaving SST for another observation releases its cells (G31-9)
+    if (was === 'sst' && kind !== 'sst' && this.sst) { this.sst.release(); if (this.sstA) this.sstA.release(); }   // leaving SST for another observation releases its cells (G31-9)
     this._detachRadar();                                     // its loop, layer and pictures go (the Radar entry makes them anew)
     this._detachBathy();                                     // ... and the depths' (the Bathymetry entry makes them anew)
     if (kind !== 'sat') this._detachSat();                   // the satellite layer serves its own entry alone (the other observation entry drops it)
@@ -8331,14 +8386,81 @@
       if (sig.aborted || self.field !== 'sst' || self.mode !== 'obs' || !self.layer) throw abortError();
       if (!st) throw new Error('sea surface temperature cannot be loaded right now');
       if (coast !== undefined && self.layer._coast !== (coast || null)) self.layer.setCoast(coast);
-      self.layer.setSource(st, true);
-      self.layer.setContours(self.contours ? self._contourCfg() : null, true);
-      self.layer.setFrame(st.frame, st.grid, 'sst', SST_FDEF, self._sstLut(), null);
+      // the anomaly (box saved on) gets SST_ANOM_WAIT_MS; slower, the temperature goes on the map meanwhile and the
+      // anomaly replaces it when it lands (never a "Loading" panel for a whole stall timeout: G100-5)
+      var pick = self._sstPick(sig), slow = null;
+      if (pick.st) return pick.st;
+      return Promise.race([pick, new Promise(function (r) { slow = setTimeout(function () { r(null); }, self._sstAnomWaitMs); })]).then(function (got) {
+        clearTimeout(slow);
+        if (got) return got;
+        pick.then(function (late) {
+          if (sig.aborted || self.field !== 'sst' || self.mode !== 'obs' || !self.layer || !self._sstPickIs(pick)) return;
+          self._sstDraw(late); self._attribute();
+          if (self.last && self.last.state === 'ready') self.render(self.last);
+        }).catch(function () {});
+        return self.sst;
+      });
+    }).then(function (st) {
+      if (sig.aborted || self.field !== 'sst' || self.mode !== 'obs' || !self.layer) throw abortError();
+      self._sstDraw(st);
       if (!self.runTimer) self.runTimer = setInterval(function () { self._checkRun(); }, RUN_CHECK_MS);
       self._attribute();
       self._syncLook();
       self.render({ state: 'ready' });
     });
+  };
+  // The store the SST layer draws now: the anomaly's when its box is checked and the day has one that loads, else the
+  // temperature's (a failed anomaly is said under the box: this._sstAnomFailed). Resolves to a loaded store.
+  Overlay.prototype._sstAnomOffered = function () { return !!(this.sstA && this.sst && this.sst.status === 'ok' && validSstAnomaly(this.sst.manifest)); };
+  // The promise carries .st when nothing has to load (the temperature, or the anomaly already in hand). Only the newest
+  // pick may draw (_sstPickIs): a tick, untick, tick while the first is on its way draws once (G100-4).
+  Overlay.prototype._sstPick = function (sig) {
+    var self = this, P;
+    this._sstAnomFailed = false;
+    this._sstAnomLoading = false;
+    if (!(this.sstAnom && this._sstAnomOffered())) { P = Promise.resolve(this.sst); P.st = this.sst; this._sstPickTok = P; return P; }
+    var A = this.sstA, T = this.sst;
+    if (A.status === 'ok' && A.manifest.run === T.manifest.run && !A.loading) { P = Promise.resolve(A); P.st = A; this._sstPickTok = P; return P; }
+    this._sstAnomLoading = true;
+    // the anomaly of the day on screen: the temperature's own pointer and manifest (G100-1)
+    P = A.load(true, { ptr: T.pointer, m: T.manifest }).then(function (a) {
+      if (self._sstPickTok === P) self._sstAnomLoading = false;
+      if (sig.aborted) throw abortError();
+      if (a && a.manifest && a.manifest.run === T.manifest.run && T === self.sst) return a;
+      if (self._sstPickTok === P) self._sstAnomFailed = true;             // (another day than the temperature's: not drawn as this day's)
+      return T;
+    });
+    this._sstPickTok = P;
+    return P;
+  };
+  Overlay.prototype._sstPickIs = function (p) { return this._sstPickTok === p; };
+  // The picked store onto the layer: its cells, its frame, its colours and lines; the other product's cells go (one cap).
+  Overlay.prototype._sstDraw = function (st) {
+    var anom = st === this.sstA, other = anom ? this.sst : this.sstA;
+    if (this.readout && this._sstShown !== (anom ? 'anom' : 'sst')) this.readout.hidden = true;   // never the other product's value (G100-6)
+    if (other && other.status === 'ok') other.release();
+    this._sstShown = anom ? 'anom' : 'sst';
+    this.layer.setSource(st, true);
+    this.layer.setContours(this.contours ? this._contourCfg() : null, true);
+    if (anom) this.layer.setFrame(st.frame, st.grid, 'ssta', ANOM_FDEF, this._sstLut('ssta'), null);
+    else this.layer.setFrame(st.frame, st.grid, 'sst', SST_FDEF, this._sstLut('sst'), null);
+  };
+  // The "Anomalies" box: the layer switches in place (the picture on the map stays until the other product's frame is in).
+  Overlay.prototype.setSstAnom = function (on) {
+    var self = this;
+    on = !!(on && this.sstA);
+    if (on === this.sstAnom) return;
+    this.sstAnom = on; save({ sstAnom: on });
+    if (this.ui && this.ui.anomBox && this.ui.anomBox.checked !== on) this.ui.anomBox.checked = on;
+    if (!(this.mode === 'obs' && this.field === 'sst' && this.layer && this.abort)) return;
+    var sig = this.abort.signal, pick = this._sstPick(sig);
+    if (this._sstAnomLoading && this.last && this.last.state === 'ready') this.render(this.last);   // "loading…" beside the box
+    pick.then(function (st) {
+      if (sig.aborted || self.field !== 'sst' || self.mode !== 'obs' || !self.layer || self.sstAnom !== on || !self._sstPickIs(pick)) return;
+      self._sstDraw(st);
+      self._attribute();
+      if (self.last && self.last.state === 'ready') self.render(self.last);
+    }).catch(function () {});
   };
   // The satellite layer's own entry: the store of the kind chosen (heights, or swell when offered), its pointer, then the
   // SatLayer over the last 24 h of readings (newest at the far end of the fade); the chunks land one by one (the panel's
@@ -8470,6 +8592,7 @@
     this._regionNames = null;                                // (G67 P1-1)
     if (this.layer) this.layer.clear();                      // (clear() also detaches the source)
     if (this.sst) this.sst.release();                        // the cells go; the day stays (owner, G31-9)
+    if (this.sstA) this.sstA.release();
     this._detachSat();                                       // the own entry's layer goes
     this._detachRadar();
     this._detachBathy();
@@ -8936,9 +9059,9 @@
     if (this._carry && this.newerRun && this.frameIndex === null) this._carry.free = true;
     this.mount(this.field);
   };
-  Overlay.prototype._sstLut = function () {
-    var key = 'sst|' + SST_FDEF.legend.join(',');
-    if (this._lutFor !== key) { this._lutCache = buildLut('sst', SST_FDEF.legend); this._lutFor = key; }
+  Overlay.prototype._sstLut = function (field) {
+    var f = field === 'ssta' ? ANOM_FDEF : SST_FDEF, name = field === 'ssta' ? 'ssta' : 'sst', key = name + '|' + f.legend.join(',');
+    if (this._lutFor !== key) { this._lutCache = buildLut(name, f.legend); this._lutFor = key; }
     return this._lutCache;
   };
   // Cache / in-flight / unavailable keys carry the model and the run: a decode that outlives an Update or a model
@@ -9452,6 +9575,7 @@
     if (this.lake) lines.push('lake: ' + this.lake.status + ' ' + (this.lake.manifest ? this.lake.manifest.run : '-') + (this.lake.next ? ' next ' + this.lake.next.m.run : '') + (this._lakeNear === false ? ' (off the view)' : '') + ', drawn ' + (this.layer && this.layer._lake ? this.layer._lake.entry.step : '-') + ', cache ' + this.lcache.size() + '/' + this.ldcache.size());
     if (this.radarPlayer) { var rs = this.radar; lines.push('radar: step ' + this.radarPlayer.idx + '/' + this.radarPlayer.frames.length + (this.radarPlayer.playing ? ' playing' : '') + ', loop ' + this.radarPlayer.loopH + ' h, ' + (rs.bytes / 1048576).toFixed(1) + ' MB, stack ' + (rs.stack.t1 ? 't1' : '-') + (rs.stack.t2 ? '+t2' : '')); }
     if (this.sst) lines.push('sst: ' + this.sst.status + ' ' + (this.sst.manifest ? this.sst.manifest.run : '-') + ', cells ' + (this.sst.bytes / 1048576).toFixed(1) + ' MB, in flight ' + Object.keys(this.sst.inflight).length);
+    if (this.sstA) lines.push('sst anomaly: ' + this.sstA.status + ' ' + (this.sstA.manifest ? this.sstA.manifest.run : '-') + ', cells ' + (this.sstA.bytes / 1048576).toFixed(1) + ' MB, in flight ' + Object.keys(this.sstA.inflight).length + ', shown ' + this._sstShown);
     if (f) for (k in f) lines.push('flow.' + k + ': ' + f[k]); else lines.push('flow: none');
     return lines.join('\n');
   };
@@ -9810,7 +9934,7 @@
     return { w: c.clientWidth || s.x, h: c.clientHeight || s.y };
   };
   Overlay.prototype._attribution = function () {
-    var text = this.mode === 'obs' ? (this.field === 'radar' ? radarCredit(this._radarSources()) : this.field === 'bathy' ? bathyCredit(this._bathySources().map(bathyShort)) : OBS_DEFS[hasObs(this.field) ? this.field : 'sst'].attribution) : this._def().attribution;
+    var text = this.mode === 'obs' ? (this.field === 'radar' ? radarCredit(this._radarSources()) : this.field === 'bathy' ? bathyCredit(this._bathySources().map(bathyShort)) : this.field === 'sst' && this._sstShown === 'anom' && this.sstA && this.sstA.manifest ? sstAnomAttribution(this.sstA.manifest.anomaly.baseline) : OBS_DEFS[hasObs(this.field) ? this.field : 'sst'].attribution) : this._def().attribution;
     if (this.mode !== 'obs' && (this.field === 'precip' || this.field === 'ptot')) text = text.replace('10-m wind', 'hourly precipitation');   // plan section 102
     if (this.mode !== 'obs' && this.layer && this.layer.hasLake() && this.layer._lakeMask && this._lakeOnScreen()) text += LAKE_ATTRIBUTION;   // a lake frame drawn, the lakes' coverage, and the lakes in the view (plan section 50; G33 B-5)
     // the Bathymetry layer masks GEBCO with the coast set: its own credits (OpenStreetMap over Ireland: section 118) follow
@@ -9942,6 +10066,7 @@
     if (this.sat) this.sat.abortAll();
     if (this.swell) this.swell.abortAll();
     if (this.sst) this.sst.abortAll();                     // the day's frame and manifest stay for the next On
+    if (this.sstA) this.sstA.abortAll();
     if (this.grid) this.grid.abortAll();                   // the gridded map's frame stays too (plan section 82)
     if (this.lake) this.lake.abortAll();                   // the lake run stays for the next On
     if (this.lakeCoast) this.lakeCoast.abortAll();
@@ -10018,12 +10143,13 @@
   };
   // The contour settings for the current field and site unit, or null.
   Overlay.prototype._contourCfg = function () {
-    var c = CONTOURS[this.field];
+    var field = this.field === 'sst' && this.mode === 'obs' && this._sstShown === 'anom' ? 'ssta' : this.field;   // the anomaly's own lines
+    var c = CONTOURS[field];
     if (!this.contours || !c) return null;
     var unit = this.opts.getUnit() === 'Metric' ? 'Metric' : 'US';
-    var u = unitOf(this.field, unit);
+    var u = unitOf(field, unit);
     var cfg = { step: c[unit], per: u.scale !== undefined ? u.scale : u.f(1), off: u.offset || 0 };
-    if (this.field === 'sst') { cfg.coarseBelow = SST_COARSE_BELOW; cfg.zero = true; }   // 0 C is a line; 0 m / 0 s is not
+    if (field === 'sst' || field === 'ssta') { cfg.coarseBelow = SST_COARSE_BELOW; cfg.zero = true; }   // 0 C (or no departure) is a line; 0 m / 0 s is not
     return cfg;
   };
   // The manifest field carrying this layer's direction (pdir under the wave fields, wdir under wind)
@@ -10415,6 +10541,7 @@
       if (layer.fdef.kind === 'typed') { el.textContent = precipReadout(v, self.opts.getUnit(), layer.fdef.hi) || ''; place(pt); return; }   // plan section 102
       if (layer.fdef.kind === 'total') { el.textContent = ptotReadout(v, self.opts.getUnit()) || ''; place(pt); return; }   // plan section 102 B1
       var u = unitOf(layer.field, self.opts.getUnit()), f = layer.fdef;
+      if (layer.field === 'ssta') { el.textContent = sstAnomReadout(v, f, u); place(pt); return; }   // "+2.3 °F vs. average"
       var txt = u.f(v).toFixed(u.d) + ' ' + u.label;
       if (v <= f.lo + 1e-9 && f.lo > 0) txt = '≤ ' + txt; else if (v >= f.hi - 1e-9) txt = '≥ ' + txt;   // "<=" only where values below lo exist (Tp)
       var hpa = self._contourReadout(latlng.lat, latlng.lng);
@@ -11139,13 +11266,26 @@
     if (this.field === 'bathy') return this._renderBathy(st, host, compact, focusCls, mapH);
     if (this.field === 'sat') return this._renderSat(st, host, compact, focusCls, mapH);
     var self = this, m = this.sst && this.sst.manifest, unit = this.opts.getUnit();
-    var dayText = m ? sstDayText(m.day) : '…', summary = 'SST · ' + dayText;
+    var anom = this._sstShown === 'anom' && st.state === 'ready';
+    var dayText = m ? sstDayText(m.day) : '…', summary = (anom ? 'SST anomaly · ' : 'SST · ') + dayText;
     var age = m ? sstAgeDays(m.day) : null;
     this._sstStale = age !== null && age > SST_STALE_DAYS;   // also for the one-line sheet (O-2)
     this._obsShell(st, host, compact, focusCls, mapH, SST_HEAD, summary, function (body) {
-      body.appendChild(buildLegend('sst', SST_FDEF, unit));
+      body.appendChild(anom ? buildLegend('ssta', ANOM_FDEF, unit) : buildLegend('sst', SST_FDEF, unit));
       var dl = mk('div', 'ov-meta ov-day'); dl.appendChild(mk('b', null, 'Day: ')); dl.appendChild(document.createTextNode(dayText + ' (daily analysis)'));
       body.appendChild(dl);
+      // the "Anomalies" box (SST_ANOMALY): under the Day line, when the day has an anomaly; its note names the baseline
+      self.ui.anomBox = null;
+      if (self._sstAnomOffered()) {
+        var arow = mk('div', 'ov-row ov-satrow ov-anomrow'), alab = mk('label', 'ov-sat-label'), abox = mk('input', 'ov-sat-box ov-anom-box');
+        abox.type = 'checkbox'; abox.checked = !!self.sstAnom;
+        alab.appendChild(abox); alab.appendChild(mk('span', null, 'Anomalies')); arow.appendChild(alab);
+        var anote = mk('span', 'ov-sat-note', self.sstAnom && self._sstAnomLoading ? 'loading…' : 'vs. ' + m.anomaly.baseline.name + ' average for this date'); anote.id = 'ovAnomNote'; arow.appendChild(anote);
+        abox.setAttribute('aria-describedby', 'ovAnomNote');
+        abox.addEventListener('change', function () { self.setSstAnom(!!abox.checked); });
+        body.appendChild(arow); self.ui.anomBox = abox;
+        if (self.sstAnom && self._sstAnomFailed) body.appendChild(mk('div', 'ov-warn', 'Anomalies unavailable: showing temperature.'));   // one line at 360 px (G100-7)
+      }
       if (self._sstStale) body.appendChild(mk('div', 'ov-warn', 'Sea surface temperature data is ' + Math.floor(age) + ' days old.'));
       if (self.coast && !self.layer._clip) body.appendChild(mk('div', 'ov-warn', coastNote(self.coast)));
     });
@@ -11170,7 +11310,7 @@
     var fold = function (keepToggle) {
       if (!keepToggle && btn.parentNode) head.removeChild(btn);
       title.textContent = summary; if (title.classList) title.classList.remove('ov-model');
-      self.ui.collapsed = true; self.ui.radarLine = null; self.ui.radarLoop = null; self.ui.radarNote = null; self.ui.radarOpacity = null; self.ui.bathySources = null; self.ui.bathyNote = null; self.ui.bathyOpacity = null; self.ui.satLine = null; self.ui.satSeg = null; self.ui.gridBox = null; self.ui.gridNote = null;
+      self.ui.collapsed = true; self.ui.radarLine = null; self.ui.radarLoop = null; self.ui.radarNote = null; self.ui.radarOpacity = null; self.ui.bathySources = null; self.ui.bathyNote = null; self.ui.bathyOpacity = null; self.ui.satLine = null; self.ui.satSeg = null; self.ui.gridBox = null; self.ui.gridNote = null; self.ui.anomBox = null;
     };
     this._say('');                                           // shown: the "Loading..." status goes (G31-11)
     if (compact && cap - host.offsetHeight - 8 < 40) { fold(false); this._layoutSheet(); this._refocus(focusCls); return; }
@@ -11359,7 +11499,7 @@
       coastCredits: coastCredits, coastCreditLinks: coastCreditLinks, COAST_SETS_OK: COAST_SETS_OK,
       LAND_ALL: LAND_ALL, CLIP_FIELDS: CLIP_FIELDS, OUTLINE_FIELDS: OUTLINE_FIELDS, WIND_LOOK: WIND_LOOK, FIXED_OPACITY: FIXED_OPACITY, BASE_FADE_MS: BASE_FADE_MS, RELIEF_RETRY_MS: RELIEF_RETRY_MS, coastEdges: coastEdges, applyEdges: applyEdges, fillBlank: fillBlank, LAND_READOUT: LAND_READOUT, MAX_CHUNK_BYTES: MAX_CHUNK_BYTES, MAX_COAST_INFLIGHT: MAX_COAST_INFLIGHT,
       validCoastIndex: validCoastIndex,
-      SstStore: SstStore, sstStore: sstStore, validSstManifest: validSstManifest, validSstPointer: validSstPointer, sstTierFor: sstTierFor, SST_FDEF: SST_FDEF,
+      SstStore: SstStore, sstStore: sstStore, validSstManifest: validSstManifest, validSstAnomaly: validSstAnomaly, ANOM_FDEF: ANOM_FDEF, sstAnomAttribution: sstAnomAttribution, sstAnomReadout: sstAnomReadout, validSstPointer: validSstPointer, sstTierFor: sstTierFor, SST_FDEF: SST_FDEF,
       SST_TIER_ZOOMS: SST_TIER_ZOOMS, SST_ATTRIBUTION: SST_ATTRIBUTION, SST_HEAD: SST_HEAD, SST_STALE_DAYS: SST_STALE_DAYS, sstDayText: sstDayText, sstAgeDays: sstAgeDays, buildLegend: buildLegend, SST_PREFIX: SST_PREFIX, SST_PAD_PX: SST_PAD_PX, MAX_SST_INFLIGHT: MAX_SST_INFLIGHT, MAX_SST_CHUNK_BYTES: MAX_SST_CHUNK_BYTES, cellsForTile: cellsForTile,
       FlowAnimator: FlowAnimator, sampleRow: sampleRow, viewOf: viewOf, placeCanvas: placeCanvas,
       LakeStore: LakeStore, lakeStore: lakeStore, validLakeManifest: validLakeManifest, validLakePointer: validLakePointer, validLakeGridDef: validLakeGridDef, validateLakeGrid: validateLakeGrid,

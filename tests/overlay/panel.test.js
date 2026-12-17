@@ -1257,3 +1257,51 @@ test('section 102 B1 (G69 M21): the total legend places each tick at its own amo
     });
   }
 }));
+
+// ---- the SST panel's "Anomalies" box (SST_ANOMALY) ----
+const ANOM_BLOCK = { units: 'degC', range: [-8, 8], baseline: { name: '1991-2020', credit: 'Baseline: NOAA OISST v2.1 1991-2020 normal (NOAA PSL)' },
+  tier0: { key: 'sst/v1/20261006/B/anom/t0.png', grid: {} }, tiers: [] };
+function anomWorld(o) {
+  const w = obsWorld(o);
+  w.ov.sst.manifest = Object.assign({ format: 'sst-v1', complete: true, units: 'degC', range: [-2, 35], tier0: { key: 'sst/v1/20261006/B/t0.png', grid: {} }, tiers: [] },
+    w.ov.sst.manifest, (o && o.noAnom) ? {} : { anomaly: ANOM_BLOCK });
+  if (!(o && o.notOffered)) w.ov.sstA = { status: 'ok', manifest: w.ov.sst.manifest, release() {} };
+  return w;
+}
+test('Anomalies: a box under the Day line naming its baseline, off by default; none without the setting or without an anomaly that day', () => withClock(() => {
+  const w = anomWorld(); w.ov.render({ state: 'ready' });
+  let body = w.panel.querySelector('#ovDetails');
+  while (body && !body.children.some((c) => c.className === 'ov-row ov-satrow ov-anomrow')) body = body.children.find((c) => c.children && c.children.length);
+  const kids = body.children.map((c) => c.className);
+  const at = kids.indexOf('ov-row ov-satrow ov-anomrow');
+  assert.ok(at > 0 && kids[at - 1] === 'ov-meta ov-day', kids.join(' | '));
+  const row = body.children[at];
+  assert.equal(text(row.children[0]), 'Anomalies'); assert.equal(text(row.children[1]), 'vs. 1991-2020 average for this date');
+  assert.equal(w.ov.ui.anomBox.checked, false);
+  for (const o of [{ notOffered: true }, { noAnom: true }]) {
+    const x = anomWorld(o); x.ov.render({ state: 'ready' });
+    assert.equal(all(x.panel, '.ov-anomrow').length, 0, JSON.stringify(o)); assert.equal(x.ov.ui.anomBox, null);
+  }
+}));
+
+test('Anomalies: checking it is kept for the tab; shown, the legend is the signed scale and the folded head says "SST anomaly"', () => withClock(() => {
+  const w = anomWorld(); w.ov.render({ state: 'ready' });
+  let asked = null; w.ov.setSstAnom = function (on) { asked = on; this.sstAnom = on; };
+  w.ov.ui.anomBox.checked = true; w.ov.ui.anomBox.dispatch('change');
+  assert.equal(asked, true);
+  w.ov._sstShown = 'anom'; w.ov.render({ state: 'ready' });
+  assert.deepEqual(w.panel.querySelector('.ov-ticks').children.map((s) => text(s)), ['-9', '-6', '-3', '0', '+3', '+6', '+9 °F']);
+  assert.equal(w.ov.ui.anomBox.checked, true);
+  w.ov.collapsed = true; w.ov.render({ state: 'ready' });
+  assert.equal(text(w.panel.querySelector('.ov-head').children[1]), 'SST anomaly · Tue, Oct. 6');
+  const m = anomWorld({ unit: 'Metric' }); m.ov._sstShown = 'anom'; m.ov.render({ state: 'ready' });
+  assert.deepEqual(m.panel.querySelector('.ov-ticks').children.map((s) => text(s)), ['-5', '-3', '0', '+3', '+5 °C']);
+}));
+
+test('Anomalies: setSstAnom saves the choice per tab; an anomaly that failed to load is said under the box', () => withClock(() => {
+  const w = anomWorld(); w.ov.abort = null;                        // not mounted: only the choice is kept
+  w.ov.setSstAnom(true);
+  assert.equal(w.ov.sstAnom, true); assert.equal(w.I.saved().sstAnom, true);
+  w.ov._sstAnomFailed = true; w.ov.render({ state: 'ready' });
+  assert.ok(all(w.panel, '.ov-warn').map((x) => text(x)).some((x) => /^Anomalies unavailable: showing temperature\.$/.test(x)));
+}));

@@ -1130,6 +1130,20 @@ baseline was judged too short). Plan doc: https://claude.ai/artifact/9BaVxMc3Y1b
   shifted anomaly; without them, or with no D stored, the anomaly is labelled "2003-2014". `--shift FILE` reads D from
   disk. Dry run on a real day (2026-12-15, before D existed): 2.5 min in all (was ~2), RSS 4.5 GB (was 2.7), anomaly
   t2 1,854 cells (86.8 MB), t1 151 (5.9 MB), t0 271 KB; MUR's anomaly ran -7.3..+10.1 deg C (297 t0 nodes clamped).
+- **Checks (G103, `tools/model_frames/sst_qc.py`)**: (1) the anomaly is capped at SST + 1.8 deg C, so the normal it
+  implies is never under freezing (the 1991-2020 shift made water at -1.8 deg C beside sea ice look warm); (2) a jump
+  check against NOAA OISST v2.1 daily (NCEI, public domain, ~1.6 MB; usually the day before MUR's, as NCEI posts later):
+  on t0's 0.25-degree nodes, where MUR moved > 2.5 deg C since the node's last accepted value AND moved > 2 deg C
+  further from OISST, the anomaly is left empty on that node and one ring around it (the temperature is untouched).
+  Made for MUR's 2026-12-15 analysis, which read 6-8 deg C too warm from Florida to Cape Hatteras against ~20 NDBC
+  buoys while OISST and the buoys stayed flat (it blanks 22 of the 26 buoy cells off by more than 3 deg C; the rest
+  were real cooling or Florida Bay; errors of 1-2.5 deg C stay on the map). OISST is smooth, so some real fast changes
+  are blanked too (~0.05 % of the ocean on a normal day): a node is blanked at most 2 days in a row, then its new value
+  is accepted. The reference (`sst/v1/qc/ref.npz`, ~3 MB: per node the value, its age in days, the suspect streak, and
+  the previous reference for rebuilding the same day) is saved before the pointer; a day checked without OISST (NCEI
+  down: 150 s deadline) or whose check failed keeps the stored one; a node reference older than 4 days is not used;
+  with none stored it is the newest published day's t0. `--no-qc` skips the jump check (not wired in the workflow).
+  The run summary has an "anomaly qc:" line; a skipped or failed check is a WARNING.
 - **The client** (asset 2.38.0, env `SST_ANOMALY=1`, needs `SST_OVERLAY=1`; off by default): a second `SstStore` per
   bucket root for the anomaly product (`sstStore(root, 'anom')`, its own manifest block and range `ANOM_FDEF`
   -12..+12; a day published with the job's earlier -8..+8 is read too, its tier 0 re-coded at load), field `ssta`:

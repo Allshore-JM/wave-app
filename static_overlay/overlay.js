@@ -73,11 +73,11 @@
            [0.3888,'#a79d51'],[0.4536,'#9f7f3a'],[0.5184,'#a16c5c'],[0.5832,'#813a4e'],[0.6804,'#af5088'],[0.81,'#754a93'],[1,'#d9c2d9']],
     // the jet stream (plan section 106): the cores, over the legend's 50-200 kt (below 50 kt a pale teal shade: CORE_FLOOR):
     // teal at the core's edge, then green, yellow, orange, red, magenta, pale violet at 200 kt and over (look A)
-    // the SST anomaly (the SST layer's "Anomalies" box) over its legend of -10..10 C (= -18..+18 F; KNOTS.ssta): inside
-    // -5..5 C (= -9..+9 F) the owner's diverging scale of 2026-12-17 (blue, near white at 0, red), unchanged; past it the
-    // extremes (owner, 2026-12-17: >14 F off Ecuador) turn indigo to lavender on the cold side, magenta to pink on the warm
-    ssta: [[0,'#9e9ac8'],[0.1,'#3f007d'],[0.2,'#053061'],[0.32,'#2166ac'],[0.44,'#92c5de'],[0.5,'#f7f7f7'],[0.56,'#f4a582'],[0.68,'#b2182b'],
-           [0.8,'#67001f'],[0.9,'#ae017e'],[1,'#fa9fb5']],
+    // the SST anomaly (the SST layer's "Anomalies" box) over its legend of -10..10 C (= -18..+18 F; KNOTS.ssta): cmocean
+    // "balance" (Thyng et al. 2016, MIT licence; the owner's pick, 2026-12-17), one continuous ramp from deep navy through
+    // near white at 0 to deep maroon, its 256-entry table sampled at 33 stops (within 6/255 of it)
+    ssta: [[0,'#181c43'],[0.03125,'#20275b'],[0.0625,'#263276'],[0.09375,'#293c93'],[0.125,'#2548af'],[0.15625,'#1059be'],[0.1875,'#0e6abd'],[0.21875,'#2379bb'],[0.25,'#3887ba'],[0.28125,'#4d95ba'],[0.3125,'#64a2bc'],[0.34375,'#7dadbf'],[0.375,'#96b9c5'],[0.40625,'#afc5cd'],[0.4375,'#c6d1d6'],[0.46875,'#dddfe1'],
+           [0.5,'#f1ecec'],[0.53125,'#e9dbd7'],[0.5625,'#e3c8c0'],[0.59375,'#ddb5a9'],[0.625,'#d7a392'],[0.65625,'#d2917b'],[0.6875,'#cc7f65'],[0.71875,'#c66c4f'],[0.75,'#c0593c'],[0.78125,'#b9452c'],[0.8125,'#af3024'],[0.84375,'#a11d25'],[0.875,'#8f1029'],[0.90625,'#7b0e29'],[0.9375,'#650f24'],[0.96875,'#500d1c'],[1,'#3c0912']],
     jet:  [[0,'#2f8f9d'],[0.13,'#3fb27f'],[0.27,'#a8cf45'],[0.4,'#f4d03f'],[0.53,'#f39c32'],[0.67,'#e0503a'],[0.8,'#b5287d'],[0.9,'#7b2fa8'],[1,'#e3c8f2']]
   };
   // Fields whose ramp starts at their legend's floor (plan section 106: the jet stream's cores, 50 kt): a pixel whose value is

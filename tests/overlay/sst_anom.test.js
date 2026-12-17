@@ -196,3 +196,32 @@ test('controller: the contour settings follow the product shown and the site uni
   w.ov.opts.getUnit = () => 'US';
   assert.deepEqual(w.ov._contourCfg(), { step: 2, per: 1.8, off: 32, coarseBelow: I.SST_COARSE_BELOW, zero: true }, 'the temperature keeps its 32');
 });
+
+test('the anomaly\'s 0.05-degree cells are sampled over the anomaly\'s own -8..8 C codes (G100-2, mutant M27)', async () => {
+  const a = fakeStore('anom', manifest(true));
+  const ent = manifest(true).anomaly.tiers[0].cells['20_-160'], N = 402, res = 0.05;
+  a._decode = (url) => {
+    if (url.endsWith('/anom/t0.png')) return Promise.resolve(frame(anomAt, -8, 8));
+    if (url.endsWith('/anom/t1/20_-160.png')) {
+      const q = new Uint8Array(N * N);
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) q[r * N + c] = toCode(anomAt(40 - r * res), ent[0], ent[1]);
+      return Promise.resolve({ q, cols: N, rows: N, bytes: N * N });
+    }
+    return Promise.reject(new Error('no such cell'));
+  };
+  assert.equal(await a.load(true), a);
+  const z = { z: 6, x: 5, y: 25 };
+  a.tierFor(z); await settle();
+  assert.equal(a.tierFor(z), 1, 'the cell is in hand');
+  const out = new Float64Array(256 * 256);
+  a.sampleGrid(z, 0, 0, 1, 256, out, 1);
+  let checked = 0;
+  for (let py = 0; py < 256; py += 9) for (let px = 0; px < 256; px += 9) {
+    const ll = I.tilePixelLatLng(z, px, py);
+    if (ll.lat < 20.5 || ll.lat > 39.5 || ll.lng < -159.5 || ll.lng > -140.5) continue;
+    const v = I.ANOM_FDEF.lo + (out[py * 256 + px] - 1) / 254 * (I.ANOM_FDEF.hi - I.ANOM_FDEF.lo);
+    assert.ok(Math.abs(v - anomAt(ll.lat)) < (ent[1] - ent[0]) / 254 + 16 / 254 / 2 + 0.002, `${px},${py}: ${v} vs ${anomAt(ll.lat)}`);
+    checked++;
+  }
+  assert.ok(checked > 100, 'points checked: ' + checked);
+});

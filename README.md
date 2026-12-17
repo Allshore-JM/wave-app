@@ -1107,27 +1107,46 @@ baseline was judged too short). Plan doc: https://claude.ai/artifact/9BaVxMc3Y1b
   `dry_run` default true) downloads NOAA PSL's `sst.day.mean.ltm.1991-2020.nc` and `sst.day.mean.2003..2014.nc`
   (~7 GB, public domain), fits D and stores its 7 x 720 x 1440 coefficients at `sst/shift-v1/oisst-1991-2020.npz`
   (outside `sst/v1/<day>/`, never pruned). Dry run 2026-12-17: 10 min, 0.6 GB RSS, 18 MB; D's annual mean +0.03 deg C
-  (5-95 %: -0.16..+0.23), daily -2.5..+3.1 at the extremes. Run it again only if NOAA revises the normal.
+  (5-95 %: -0.16..+0.23), daily -2.5..+3.1 at the extremes (the run summary also names where the extremes are and D
+  at seven check points: Hawaii, Nino 3.4, the Gulf Stream, the Kuroshio, California, the Southern Ocean, the Arabian
+  Sea). Files are checked for deg C units and an increasing time axis. The workflow's step fails when the build does
+  (`|| rc=$?`, `exit "$rc"`); `tests/model_frames/test_sst_anomaly.py` pins its trigger, default and micromamba pins.
+  Run it again only if NOAA revises the normal.
 - **The job** (`sst.py`): reads `sst_anomaly` from the file it already downloads (checks: int16, scale 0.001, offset 0,
-  fill -32768, the temperature's shape; otherwise the day is published without an anomaly), gives it exactly the
-  temperature's valued pixels (`sst_tiles.mask_like`: sea, the 3-pixel coast band and the two fill rings; lakes and ice
-  empty), adds D bilinearly (`apply_shift`), and cuts the same three tiers under `sst/v1/<day>/<BUILD>/anom/`, fixed
-  code range -8..+8 deg C. The manifest gains `anomaly: {units, range, baseline {years, name, source, credit}, values,
-  tier0, tiers}` (format still `sst-v1`; older pages ignore it). A LIVE run with no stored D publishes the temperature
-  only and writes "anomaly left out: no 1991-2020 baseline shift in the bucket" to the run summary (no silent 2003-2014
-  fallback); a dry or local run without D labels its anomaly "2003-2014". `--shift FILE` reads D from disk. Dry run on a
-  real day (2026-12-15): 2.5 min in all (was ~2), RSS 4.5 GB (was 2.7), anomaly t2 1,854 cells (86.8 MB), t1 151
-  (5.9 MB), t0 271 KB; MUR's anomaly ran -7.3..+10.1 deg C (297 t0 nodes clamped at +8).
+  fill -32768, the temperature's shape; otherwise the day is published without an anomaly and the reason goes to the
+  run summary), gives it the temperature's valued pixels (`sst_tiles.mask_like`: sea, the 3-pixel coast band and the
+  two fill rings; lakes and ice empty; a valued pixel whose anomaly is MUR's fill, or below -30 deg C, joins the coastal
+  fill and is counted as `anomaly_gap_px` in the stats), adds D bilinearly (`apply_shift`), and cuts the same three
+  tiers under `sst/v1/<day>/<BUILD>/anom/`. t0 has the fixed code range -8..+8 deg C (its clamps are counted); t1 / t2
+  cells carry their own lo / hi as the temperature's do. The manifest gains `anomaly: {units, range, baseline {years,
+  name, source, credit}, values, tier0, tiers}` (format still `sst-v1`; older pages ignore it).
+- **The anomaly is optional**: any failure on its side (no usable `sst_anomaly`, no D, an unreadable or bad D, an
+  error while cutting) publishes the temperature alone, the run stays green and the summary says "WARNING: anomaly
+  left out: <why>" (stats `anomaly_missing`: file / shift / build). There is no silent 2003-2014 fallback on a live run.
+  When D was missing or unreadable, the pointer carries `"anomaly_retry": true` and each later tick reads D again (one
+  GET); once it reads, the same day is built again with its anomaly. D is read with 3 tries; a missing object, an
+  outage and a bad object are told apart (`sst_shift.load_status`); D with values in under half its cells is refused.
+- **Dry runs** read D from the bucket too when the R2 settings are present (read-only), so a dry run measures the real
+  shifted anomaly; without them, or with no D stored, the anomaly is labelled "2003-2014". `--shift FILE` reads D from
+  disk. Dry run on a real day (2026-12-15, before D existed): 2.5 min in all (was ~2), RSS 4.5 GB (was 2.7), anomaly
+  t2 1,854 cells (86.8 MB), t1 151 (5.9 MB), t0 271 KB; MUR's anomaly ran -7.3..+10.1 deg C (297 t0 nodes clamped).
 - **The client** (asset 2.35.0, env `SST_ANOMALY=1`, needs `SST_OVERLAY=1`; off by default): a second `SstStore` per
   bucket root for the anomaly product (`sstStore(root, 'anom')`, its own manifest block and range `ANOM_FDEF`
   -8..+8), field `ssta`: ramp #053061 #2166ac #92c5de #f7f7f7 #f4a582 #b2182b #67001f over -5..+5 deg C, ticks -9 -6
   -3 0 +3 +6 "+9 °F" / -5 -3 0 +3 "+5 °C", difference units (1 deg C = 1.8 deg F, no 32), isolines every 2 F / 1 C
   (coarser below tile zoom 7) with the zero line, readout "+2.3 °F vs. average" (never "-0.0"; >= / <= at the ends).
   The row "Anomalies" + "vs. 1991-2020 average for this date" sits under the Day line; the choice is saved per tab
-  (`sstAnom`); folded "SST anomaly · <day>"; the credit's title names the baseline. A day without an anomaly block,
-  or one that fails to load, falls back to the temperature with "Anomalies cannot be loaded right now; showing the
-  temperature." The other product's cells are released on a switch. Tests: `tests/model_frames/test_sst_anomaly.py`,
-  `tests/overlay/sst_anom.test.js`, three panel tests in `tests/overlay/panel.test.js`.
+  (`sstAnom`); folded "SST anomaly · <day>"; the credit's title names the baseline. The anomaly store follows the
+  temperature's day: it takes the temperature's pointer and manifest (`load(force, {ptr, m})`), so a day published
+  in the meantime never makes the anomaly another day than the Day line. A day without an anomaly block shows no row
+  (the saved choice comes back with the next day that has one); an anomaly that fails to load shows the temperature
+  and "Anomalies unavailable: showing temperature." under the box. While it loads the note reads "loading…"; a page
+  opened with the box saved on waits up to 3 s (`SST_ANOM_WAIT_MS`) for it, then shows the temperature meanwhile and
+  swaps when the anomaly lands. Only the newest pick draws (a quick tick / untick / tick draws once); the readout is
+  hidden on a switch; the other product's cells are released. Tests: `tests/model_frames/test_sst_anomaly.py`,
+  `tests/overlay/sst_anom.test.js`, `tests/overlay/sst_anom_flow.test.js` (the real controller, `sst_anom_world.js`),
+  three panel tests in `tests/overlay/panel.test.js`. Reviews: `docs/reviews/sst-anomaly-G99-job.md`,
+  `docs/reviews/sst-anomaly-G100-client.md`.
 - **Rollout**: job-only merge; `sst-shift` with `dry_run=false`; a forced `model-sst` run; then the client on the test
   site with `SST_ANOMALY=1`; then production.
 

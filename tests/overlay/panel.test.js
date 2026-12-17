@@ -1303,5 +1303,5 @@ test('Anomalies: setSstAnom saves the choice per tab; an anomaly that failed to 
   w.ov.setSstAnom(true);
   assert.equal(w.ov.sstAnom, true); assert.equal(w.I.saved().sstAnom, true);
   w.ov._sstAnomFailed = true; w.ov.render({ state: 'ready' });
-  assert.ok(all(w.panel, '.ov-warn').map((x) => text(x)).some((x) => /Anomalies cannot be loaded/.test(x)));
+  assert.ok(all(w.panel, '.ov-warn').map((x) => text(x)).some((x) => /^Anomalies unavailable: showing temperature\.$/.test(x)));
 }));

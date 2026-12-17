@@ -182,9 +182,10 @@
     'title="NASA JPL MUR SST v4.1 (GHRSST L4, doi:10.5067/GHGMR-4FJ04) via NASA PO.DAAC; tiled and rendered by Allshore Surf. A daily night-time (foundation) temperature: the afternoon surf zone can be ' +
     'warmer; near the coast it can be about 1 C (2 F) off either way.">NASA MUR SST</a>';
   // ... the anomaly's credit: the baseline it is measured against, named in the link's title
+  var SST_ANOM_WAIT_MS = 3000;             // a saved "Anomalies" waits this long for its day before the temperature is shown meanwhile
   function sstAnomAttribution(baseline) {
     var b = baseline && typeof baseline.credit === 'string' ? baseline.credit.replace(/["<>&]/g, '') : '';
-    return b ? SST_ATTRIBUTION.replace('">NASA MUR SST</a>', ' Anomaly: departure from the average for the date. ' + b + '.">NASA MUR SST</a>') : SST_ATTRIBUTION;
+    return b ? SST_ATTRIBUTION.replace('">NASA MUR SST</a>', function () { return ' Anomaly: departure from the average for the date. ' + b + '.">NASA MUR SST</a>'; }) : SST_ATTRIBUTION;   // a function: no $-patterns from the text (G100-3)
   }
   // The anomaly's readout: signed, with what it is measured against; "≥" / "≤" at the codes' ends (+-8 C).
   function sstAnomReadout(v, f, u) {
@@ -1484,9 +1485,13 @@
   // run drops the day and loads afresh (the next mount shows the new day; no banner: plan section 44).
   // force: a viewer's action (a pick, Retry, On) tries again at once; the cooldown only paces automatic re-loads (none
   // today: every caller is a mount; kept so a future automatic caller cannot hammer the bucket).
-  SstStore.prototype.load = function (force) {
+  // given ({ptr, m}): the day to load, as another store holds it (the anomaly follows the temperature's day: its pointer and
+  // manifest are the temperature's, so a newer day in the bucket never makes it another day than the one on screen: G100-1).
+  SstStore.prototype.load = function (force, given) {
     var self = this;
+    if (given && this.loading && this.loadingRun !== given.ptr.run) return this.loading.then(function () { return self.load(force, given); });
     if (this.loading) return this.loading;
+    if (given && this.status === 'ok' && this.manifest.run !== given.ptr.run) this.newer = given.ptr;
     if (this.status === 'ok' && !this.newer && Date.now() - this.loadedAt < this.recheckMs) return Promise.resolve(this);
     if (!force && this.status === 'failed' && Date.now() - this.failedAt < this.retryMs) return Promise.resolve(null);
     var was = this.status === 'ok' ? this.manifest : null;
@@ -1495,11 +1500,12 @@
     // A slow link is not a dead one: each step (the pointer, the manifest, the frame's bytes) re-arms the timer (G31-3).
     var kick = function () { clearTimeout(watchdog); watchdog = setTimeout(function () { timedOut = true; ctrl.abort(); }, self.timeoutMs); };
     kick();
-    this.loading = this._pointer(sig).then(function (ptr) {
+    this.loadingRun = given ? given.ptr.run : null;
+    this.loading = (given ? Promise.resolve(given.ptr) : this._pointer(sig)).then(function (ptr) {
       kick();
       if (!validSstPointer(ptr)) throw new Error('unsupported sst pointer');
       if (was && was.run === ptr.run) return null;                         // the day on screen is still the newest
-      return self._json(self.root + '/' + ptr.manifest, sig, false, MAX_SST_MANIFEST_BYTES).then(function (m) {
+      return (given ? Promise.resolve(given.m) : self._json(self.root + '/' + ptr.manifest, sig, false, MAX_SST_MANIFEST_BYTES)).then(function (m) {
         kick();
         if (!validSstManifest(m) || m.run !== ptr.run) throw new Error('unsupported sst manifest');
         if (self.product === 'anom' && !validSstAnomaly(m)) throw new Error('no sst anomaly for this day');
@@ -7679,7 +7685,7 @@
     // manifest's anomaly block, its own store) instead of the temperature; this._sstShown says which one is on the map.
     this.sstA = opts.sst && opts.sstAnomaly ? sstStore(this.root, 'anom') : null;
     this.sstAnom = !!(this.sstA && s.sstAnom === true);
-    this._sstShown = 'sst'; this._sstAnomFailed = false;
+    this._sstShown = 'sst'; this._sstAnomFailed = false; this._sstAnomLoading = false; this._sstPickTok = null; this._sstAnomWaitMs = SST_ANOM_WAIT_MS;
     // opts.sat / opts.swell (plan section 81; the page's ALT_OVERLAY / SARSWELL settings): the satellite readings. The
     // layer's own entry ("Satellite waves", mode 'obs', field 'sat') shows the height dots or, with the swell data offered,
     // the swell arrows (this.satKind, remembered per tab). (The "Satellite readings" box under Wave height was removed by
@@ -7980,7 +7986,20 @@
       if (sig.aborted || self.field !== 'sst' || self.mode !== 'obs' || !self.layer) throw abortError();
       if (!st) throw new Error('sea surface temperature cannot be loaded right now');
       if (coast !== undefined && self.layer._coast !== (coast || null)) self.layer.setCoast(coast);
-      return self._sstPick(sig);
+      // the anomaly (box saved on) gets SST_ANOM_WAIT_MS; slower, the temperature goes on the map meanwhile and the
+      // anomaly replaces it when it lands (never a "Loading" panel for a whole stall timeout: G100-5)
+      var pick = self._sstPick(sig), slow = null;
+      if (pick.st) return pick.st;
+      return Promise.race([pick, new Promise(function (r) { slow = setTimeout(function () { r(null); }, self._sstAnomWaitMs); })]).then(function (got) {
+        clearTimeout(slow);
+        if (got) return got;
+        pick.then(function (late) {
+          if (sig.aborted || self.field !== 'sst' || self.mode !== 'obs' || !self.layer || !self._sstPickIs(pick)) return;
+          self._sstDraw(late); self._attribute();
+          if (self.last && self.last.state === 'ready') self.render(self.last);
+        }).catch(function () {});
+        return self.sst;
+      });
     }).then(function (st) {
       if (sig.aborted || self.field !== 'sst' || self.mode !== 'obs' || !self.layer) throw abortError();
       self._sstDraw(st);
@@ -7993,22 +8012,32 @@
   // The store the SST layer draws now: the anomaly's when its box is checked and the day has one that loads, else the
   // temperature's (a failed anomaly is said under the box: this._sstAnomFailed). Resolves to a loaded store.
   Overlay.prototype._sstAnomOffered = function () { return !!(this.sstA && this.sst && this.sst.status === 'ok' && validSstAnomaly(this.sst.manifest)); };
+  // The promise carries .st when nothing has to load (the temperature, or the anomaly already in hand). Only the newest
+  // pick may draw (_sstPickIs): a tick, untick, tick while the first is on its way draws once (G100-4).
   Overlay.prototype._sstPick = function (sig) {
-    var self = this;
+    var self = this, P;
     this._sstAnomFailed = false;
-    if (!(this.sstAnom && this._sstAnomOffered())) return Promise.resolve(this.sst);
-    var A = this.sstA;
-    if (A.status === 'ok' && A.manifest.run !== this.sst.manifest.run) A.newer = this.sst.pointer;   // the temperature moved to a newer day: so does the anomaly
-    return A.load(true).then(function (a) {
+    this._sstAnomLoading = false;
+    if (!(this.sstAnom && this._sstAnomOffered())) { P = Promise.resolve(this.sst); P.st = this.sst; this._sstPickTok = P; return P; }
+    var A = this.sstA, T = this.sst;
+    if (A.status === 'ok' && A.manifest.run === T.manifest.run && !A.loading) { P = Promise.resolve(A); P.st = A; this._sstPickTok = P; return P; }
+    this._sstAnomLoading = true;
+    // the anomaly of the day on screen: the temperature's own pointer and manifest (G100-1)
+    P = A.load(true, { ptr: T.pointer, m: T.manifest }).then(function (a) {
+      if (self._sstPickTok === P) self._sstAnomLoading = false;
       if (sig.aborted) throw abortError();
-      if (a && a.manifest && a.manifest.run === self.sst.manifest.run) return a;
-      self._sstAnomFailed = true;                                          // (another day than the temperature's: not drawn as this day's)
-      return self.sst;
+      if (a && a.manifest && a.manifest.run === T.manifest.run && T === self.sst) return a;
+      if (self._sstPickTok === P) self._sstAnomFailed = true;             // (another day than the temperature's: not drawn as this day's)
+      return T;
     });
+    this._sstPickTok = P;
+    return P;
   };
+  Overlay.prototype._sstPickIs = function (p) { return this._sstPickTok === p; };
   // The picked store onto the layer: its cells, its frame, its colours and lines; the other product's cells go (one cap).
   Overlay.prototype._sstDraw = function (st) {
     var anom = st === this.sstA, other = anom ? this.sst : this.sstA;
+    if (this.readout && this._sstShown !== (anom ? 'anom' : 'sst')) this.readout.hidden = true;   // never the other product's value (G100-6)
     if (other && other.status === 'ok') other.release();
     this._sstShown = anom ? 'anom' : 'sst';
     this.layer.setSource(st, true);
@@ -8024,9 +8053,10 @@
     this.sstAnom = on; save({ sstAnom: on });
     if (this.ui && this.ui.anomBox && this.ui.anomBox.checked !== on) this.ui.anomBox.checked = on;
     if (!(this.mode === 'obs' && this.field === 'sst' && this.layer && this.abort)) return;
-    var sig = this.abort.signal;
-    this._sstPick(sig).then(function (st) {
-      if (sig.aborted || self.field !== 'sst' || self.mode !== 'obs' || !self.layer || self.sstAnom !== on) return;
+    var sig = this.abort.signal, pick = this._sstPick(sig);
+    if (this._sstAnomLoading && this.last && this.last.state === 'ready') this.render(this.last);   // "loading…" beside the box
+    pick.then(function (st) {
+      if (sig.aborted || self.field !== 'sst' || self.mode !== 'obs' || !self.layer || self.sstAnom !== on || !self._sstPickIs(pick)) return;
       self._sstDraw(st);
       self._attribute();
       if (self.last && self.last.state === 'ready') self.render(self.last);
@@ -9144,6 +9174,7 @@
     if (this.lake) lines.push('lake: ' + this.lake.status + ' ' + (this.lake.manifest ? this.lake.manifest.run : '-') + (this.lake.next ? ' next ' + this.lake.next.m.run : '') + (this._lakeNear === false ? ' (off the view)' : '') + ', drawn ' + (this.layer && this.layer._lake ? this.layer._lake.entry.step : '-') + ', cache ' + this.lcache.size() + '/' + this.ldcache.size());
     if (this.radarPlayer) { var rs = this.radar; lines.push('radar: step ' + this.radarPlayer.idx + '/' + this.radarPlayer.frames.length + (this.radarPlayer.playing ? ' playing' : '') + ', loop ' + this.radarPlayer.loopH + ' h, ' + (rs.bytes / 1048576).toFixed(1) + ' MB, stack ' + (rs.stack.t1 ? 't1' : '-') + (rs.stack.t2 ? '+t2' : '')); }
     if (this.sst) lines.push('sst: ' + this.sst.status + ' ' + (this.sst.manifest ? this.sst.manifest.run : '-') + ', cells ' + (this.sst.bytes / 1048576).toFixed(1) + ' MB, in flight ' + Object.keys(this.sst.inflight).length);
+    if (this.sstA) lines.push('sst anomaly: ' + this.sstA.status + ' ' + (this.sstA.manifest ? this.sstA.manifest.run : '-') + ', cells ' + (this.sstA.bytes / 1048576).toFixed(1) + ' MB, in flight ' + Object.keys(this.sstA.inflight).length + ', shown ' + this._sstShown);
     if (f) for (k in f) lines.push('flow.' + k + ': ' + f[k]); else lines.push('flow: none');
     return lines.join('\n');
   };
@@ -10838,11 +10869,11 @@
         var arow = mk('div', 'ov-row ov-satrow ov-anomrow'), alab = mk('label', 'ov-sat-label'), abox = mk('input', 'ov-sat-box ov-anom-box');
         abox.type = 'checkbox'; abox.checked = !!self.sstAnom;
         alab.appendChild(abox); alab.appendChild(mk('span', null, 'Anomalies')); arow.appendChild(alab);
-        var anote = mk('span', 'ov-sat-note', 'vs. ' + m.anomaly.baseline.name + ' average for this date'); anote.id = 'ovAnomNote'; arow.appendChild(anote);
+        var anote = mk('span', 'ov-sat-note', self.sstAnom && self._sstAnomLoading ? 'loading…' : 'vs. ' + m.anomaly.baseline.name + ' average for this date'); anote.id = 'ovAnomNote'; arow.appendChild(anote);
         abox.setAttribute('aria-describedby', 'ovAnomNote');
         abox.addEventListener('change', function () { self.setSstAnom(!!abox.checked); });
         body.appendChild(arow); self.ui.anomBox = abox;
-        if (self.sstAnom && self._sstAnomFailed) body.appendChild(mk('div', 'ov-warn', 'Anomalies cannot be loaded right now; showing the temperature.'));
+        if (self.sstAnom && self._sstAnomFailed) body.appendChild(mk('div', 'ov-warn', 'Anomalies unavailable: showing temperature.'));   // one line at 360 px (G100-7)
       }
       if (self._sstStale) body.appendChild(mk('div', 'ov-warn', 'Sea surface temperature data is ' + Math.floor(age) + ' days old.'));
       if (self.coast && !self.layer._clip) body.appendChild(mk('div', 'ov-warn', coastNote(self.coast)));
@@ -10868,7 +10899,7 @@
     var fold = function (keepToggle) {
       if (!keepToggle && btn.parentNode) head.removeChild(btn);
       title.textContent = summary; if (title.classList) title.classList.remove('ov-model');
-      self.ui.collapsed = true; self.ui.radarLine = null; self.ui.radarLoop = null; self.ui.radarNote = null; self.ui.radarOpacity = null; self.ui.bathySources = null; self.ui.bathyNote = null; self.ui.bathyOpacity = null; self.ui.satLine = null; self.ui.satSeg = null; self.ui.gridBox = null; self.ui.gridNote = null;
+      self.ui.collapsed = true; self.ui.radarLine = null; self.ui.radarLoop = null; self.ui.radarNote = null; self.ui.radarOpacity = null; self.ui.bathySources = null; self.ui.bathyNote = null; self.ui.bathyOpacity = null; self.ui.satLine = null; self.ui.satSeg = null; self.ui.gridBox = null; self.ui.gridNote = null; self.ui.anomBox = null;
     };
     this._say('');                                           // shown: the "Loading..." status goes (G31-11)
     if (compact && cap - host.offsetHeight - 8 < 40) { fold(false); this._layoutSheet(); this._refocus(focusCls); return; }

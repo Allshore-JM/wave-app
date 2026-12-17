@@ -73,9 +73,11 @@
            [0.3888,'#a79d51'],[0.4536,'#9f7f3a'],[0.5184,'#a16c5c'],[0.5832,'#813a4e'],[0.6804,'#af5088'],[0.81,'#754a93'],[1,'#d9c2d9']],
     // the jet stream (plan section 106): the cores, over the legend's 50-200 kt (below 50 kt a pale teal shade: CORE_FLOOR):
     // teal at the core's edge, then green, yellow, orange, red, magenta, pale violet at 200 kt and over (look A)
-    // the SST anomaly (the SST layer's "Anomalies" box) over its legend of -5..5 C (= -9..+9 F): blue, near white at 0, red
-    // (the owner's pick, 2026-12-17: the plan's diverging scale)
-    ssta: [[0,'#053061'],[0.2,'#2166ac'],[0.4,'#92c5de'],[0.5,'#f7f7f7'],[0.6,'#f4a582'],[0.8,'#b2182b'],[1,'#67001f']],
+    // the SST anomaly (the SST layer's "Anomalies" box) over its legend of -10..10 C (= -18..+18 F; KNOTS.ssta): inside
+    // -5..5 C (= -9..+9 F) the owner's diverging scale of 2026-12-17 (blue, near white at 0, red), unchanged; past it the
+    // extremes (owner, 2026-12-17: >14 F off Ecuador) turn indigo to lavender on the cold side, magenta to pink on the warm
+    ssta: [[0,'#9e9ac8'],[0.1,'#3f007d'],[0.2,'#053061'],[0.32,'#2166ac'],[0.44,'#92c5de'],[0.5,'#f7f7f7'],[0.56,'#f4a582'],[0.68,'#b2182b'],
+           [0.8,'#67001f'],[0.9,'#ae017e'],[1,'#fa9fb5']],
     jet:  [[0,'#2f8f9d'],[0.13,'#3fb27f'],[0.27,'#a8cf45'],[0.4,'#f4d03f'],[0.53,'#f39c32'],[0.67,'#e0503a'],[0.8,'#b5287d'],[0.9,'#7b2fa8'],[1,'#e3c8f2']]
   };
   // Fields whose ramp starts at their legend's floor (plan section 106: the jet stream's cores, 50 kt): a pixel whose value is
@@ -136,7 +138,9 @@
   var KNOTS = {
     hs: [[0, 0], [0.5, 0.08], [1, 0.17], [2, 0.33], [3, 0.47], [4, 0.58], [6, 0.72], [9, 0.87], [12, 1]],
     // sea surface temperature: 15-30 C (the surf's water) takes 56 % of the scale, the cold end and the hottest seas the rest
-    sst: [[-2, 0], [5, 0.14], [10, 0.22], [15, 0.3], [20, 0.48], [25, 0.68], [30, 0.86], [35, 1]]
+    sst: [[-2, 0], [5, 0.14], [10, 0.22], [15, 0.3], [20, 0.48], [25, 0.68], [30, 0.86], [35, 1]],
+    // the SST anomaly: -5..5 C (-9..+9 F) keeps 60 % of the bar as before the wider scale; 5-10 C (9-18 F) the outer 20 % a side
+    ssta: [[-10, 0], [-5, 0.2], [0, 0.5], [5, 0.8], [10, 1]]
   };
   // Wider scales chosen by the manifest's legend (plan section 27): a run whose legend is exactly [0, top] uses
   // these knots, colours and ticks; any other legend uses KNOTS / RAMPS / TICKS (stretched to it). The wave-height
@@ -163,7 +167,7 @@
     'wind|US': [0, 20, 40], 'wind|Metric': [0, 25, 50, 75],
     'jet|US': [60, 100, 150], 'jet|Metric': [100, 150, 200, 250, 300],   // plan section 106: 50-200 kt = 58-230 mph / 93-370 km/h
     'sst|US': [40, 50, 60, 70, 80], 'sst|Metric': [0, 5, 10, 15, 20, 25],
-    'ssta|US': [-9, -6, -3, 0, 3, 6], 'ssta|Metric': [-5, -3, 0, 3],   // + the signed top ("+9 °F" / "+5 °C")
+    'ssta|US': [-18, -9, -3, 0, 3, 9], 'ssta|Metric': [-10, -5, -2, 0, 2, 5],   // + the signed top ("+18 °F" / "+10 °C"); +-9 F / +-5 C at 20 % / 80 %
     'radar|US': [10, 20, 30, 40, 50], 'radar|Metric': [10, 20, 30, 40, 50]
   };
   // ---- sea surface temperature (plan section 44) ----
@@ -174,8 +178,11 @@
   // readout and the contours work unchanged. deg C throughout (the site unit only at the legend and the readout).
   var SST_FDEF = { lo: -2, hi: 35, legend: [-2, 35], units: 'degC', interpolation: 'bilinear' };
   // The anomaly (the "Anomalies" box): the manifest's `anomaly` block, the same three tiers in their own folder. Codes span
-  // -8..8 C (the readout to +-8); the colours saturate at the legend's -5..5 C.
-  var ANOM_FDEF = { lo: -8, hi: 8, legend: [-5, 5], units: 'degC', interpolation: 'bilinear' };
+  // -12..12 C (the readout to +-12; older days -8..8); the colours saturate at the legend's -10..10 C (owner, 2026-12-17).
+  var ANOM_FDEF = { lo: -12, hi: 12, legend: [-10, 10], units: 'degC', interpolation: 'bilinear' };
+  // The anomaly's code ranges the client reads: the job's -12..12 C, and -8..8 C on days published before it (their tier-0
+  // frame is re-coded onto ANOM_FDEF at load; the cells carry their own ranges). The readout's "≥" / "≤" follow the day's.
+  var ANOM_RANGES = [[-12, 12], [-8, 8]];
   var SST_PREFIX = 'sst/v1';
   // <= 29 visible characters (the GFS rule): "Overlay: NASA MUR SST" (+ " · GSHHG" from the clip); the title has the source.
   var SST_ATTRIBUTION = 'Overlay: <a href="https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1" target="_blank" rel="noopener" ' +
@@ -187,7 +194,7 @@
     var b = baseline && typeof baseline.credit === 'string' ? baseline.credit.replace(/["<>&]/g, '') : '';
     return b ? SST_ATTRIBUTION.replace('">NASA MUR SST</a>', function () { return ' Anomaly: departure from the average for the date. ' + b + '.">NASA MUR SST</a>'; }) : SST_ATTRIBUTION;   // a function: no $-patterns from the text (G100-3)
   }
-  // The anomaly's readout: signed, with what it is measured against; "≥" / "≤" at the codes' ends (+-8 C).
+  // The anomaly's readout: signed, with what it is measured against; "≥" / "≤" at the day's code ends (+-12 C; +-8 C before).
   function sstAnomReadout(v, f, u) {
     var r = u.f(v).toFixed(u.d);
     if (/^-0\.?0*$/.test(r)) r = r.slice(1);                          // never "-0.0"
@@ -1438,10 +1445,18 @@
   function validSstAnomaly(m) {
     var a = m && m.anomaly;
     return !!(a && typeof a === 'object' && a.baseline && typeof a.baseline.name === 'string' && /^[0-9]{4}-[0-9]{4}$/.test(a.baseline.name) &&
-      validSstTiers(a, ANOM_FDEF));
+      validSstTiers(a, ANOM_FDEF, ANOM_RANGES));
   }
-  function validSstTiers(m, fdef) {
-    if (!Array.isArray(m.range) || m.range.length !== 2 || m.range[0] !== fdef.lo || m.range[1] !== fdef.hi || m.units !== 'degC' ||
+  // Codes over [from0, from1] onto [to0, to1] (0 stays none; 1..255 as the job's 8-bit codes), in place.
+  function recode(q, from0, from1, to0, to1) {
+    var k = (from1 - from0) / (to1 - to0), b = (from0 - to0) / (to1 - to0) * 254;
+    for (var i = 0; i < q.length; i++) if (q[i]) q[i] = Math.max(1, Math.min(255, Math.round(1 + (q[i] - 1) * k + b)));
+    return q;
+  }
+  function validSstTiers(m, fdef, ranges) {
+    var rg = ranges || [[fdef.lo, fdef.hi]], rok = Array.isArray(m.range) && m.range.length === 2 &&
+      rg.some(function (r) { return m.range[0] === r[0] && m.range[1] === r[1]; });
+    if (!rok || m.units !== 'degC' ||
       !m.tier0 || typeof m.tier0 !== 'object' || !sstKey(m.tier0.key) || !m.tier0.grid || typeof m.tier0.grid !== 'object' ||
       !Array.isArray(m.tiers) || m.tiers.length > 4) return false;
     for (var i = 0; i < m.tiers.length; i++) {
@@ -1512,6 +1527,7 @@
         var b = self.product === 'anom' ? m.anomaly : m;
         return self._decode(self.root + '/' + b.tier0.key, sig, { cols: b.tier0.grid.cols, rows: b.tier0.grid.rows }, kick).then(function (frame) {
           validateGrid(b.tier0.grid, frame, self.fdef);
+          if (b.range[0] !== self.fdef.lo || b.range[1] !== self.fdef.hi) recode(frame.q, b.range[0], b.range[1], self.fdef.lo, self.fdef.hi);   // an older day's -8..8 C
           return { ptr: ptr, m: m, b: b, frame: frame };
         });
       });
@@ -1520,7 +1536,7 @@
       if (self.loadAbort !== ctrl || sig.aborted) throw abortError();     // aborted or superseded: this load owns nothing any more
       if (res) {
         if (was) self._dropDay();
-        self.pointer = res.ptr; self.manifest = res.m; self.frame = res.frame; self.grid = res.b.tier0.grid;
+        self.pointer = res.ptr; self.manifest = res.m; self.frame = res.frame; self.grid = res.b.tier0.grid; self.range = res.b.range.slice();
         self.tiers = res.b.tiers.slice().sort(function (a, b) { return b.res - a.res; }).map(function (t) {   // coarse first: tiers[0] = tier 1
           return { name: t.name, cell: t.cell, res: t.res, px: t.px, n: t.px + 2, dir: t.dir, cells: t.cells, loaded: new Map() };
         });
@@ -1550,7 +1566,7 @@
   };
   SstStore.prototype._dropDay = function () {
     this._stop();
-    this.pointer = null; this.manifest = null; this.frame = null; this.grid = null; this.tiers = []; this.bytes = 0; this.failed = {};
+    this.pointer = null; this.manifest = null; this.frame = null; this.grid = null; this.range = null; this.tiers = []; this.bytes = 0; this.failed = {};
   };
   SstStore.prototype.available = function () { return this.status === 'ok' ? this.tiers.length : 0; };
   SstStore.prototype._tier = function (t) { return t > 0 && t <= this.tiers.length ? this.tiers[t - 1] : null; };
@@ -10541,7 +10557,7 @@
       if (layer.fdef.kind === 'typed') { el.textContent = precipReadout(v, self.opts.getUnit(), layer.fdef.hi) || ''; place(pt); return; }   // plan section 102
       if (layer.fdef.kind === 'total') { el.textContent = ptotReadout(v, self.opts.getUnit()) || ''; place(pt); return; }   // plan section 102 B1
       var u = unitOf(layer.field, self.opts.getUnit()), f = layer.fdef;
-      if (layer.field === 'ssta') { el.textContent = sstAnomReadout(v, f, u); place(pt); return; }   // "+2.3 °F vs. average"
+      if (layer.field === 'ssta') { var ar = self.sstA && self.sstA.range; el.textContent = sstAnomReadout(v, ar ? { lo: ar[0], hi: ar[1] } : f, u); place(pt); return; }   // "+2.3 °F vs. average"
       var txt = u.f(v).toFixed(u.d) + ' ' + u.label;
       if (v <= f.lo + 1e-9 && f.lo > 0) txt = '≤ ' + txt; else if (v >= f.hi - 1e-9) txt = '≥ ' + txt;   // "<=" only where values below lo exist (Tp)
       var hpa = self._contourReadout(latlng.lat, latlng.lng);
@@ -11503,7 +11519,7 @@
       coastCredits: coastCredits, coastCreditLinks: coastCreditLinks, COAST_SETS_OK: COAST_SETS_OK,
       LAND_ALL: LAND_ALL, CLIP_FIELDS: CLIP_FIELDS, OUTLINE_FIELDS: OUTLINE_FIELDS, WIND_LOOK: WIND_LOOK, FIXED_OPACITY: FIXED_OPACITY, BASE_FADE_MS: BASE_FADE_MS, RELIEF_RETRY_MS: RELIEF_RETRY_MS, coastEdges: coastEdges, applyEdges: applyEdges, fillBlank: fillBlank, LAND_READOUT: LAND_READOUT, MAX_CHUNK_BYTES: MAX_CHUNK_BYTES, MAX_COAST_INFLIGHT: MAX_COAST_INFLIGHT,
       validCoastIndex: validCoastIndex,
-      SstStore: SstStore, sstStore: sstStore, validSstManifest: validSstManifest, validSstAnomaly: validSstAnomaly, ANOM_FDEF: ANOM_FDEF, sstAnomAttribution: sstAnomAttribution, sstAnomReadout: sstAnomReadout, validSstPointer: validSstPointer, sstTierFor: sstTierFor, SST_FDEF: SST_FDEF,
+      SstStore: SstStore, sstStore: sstStore, validSstManifest: validSstManifest, validSstAnomaly: validSstAnomaly, ANOM_FDEF: ANOM_FDEF, sstAnomAttribution: sstAnomAttribution, sstAnomReadout: sstAnomReadout, recode: recode, ANOM_RANGES: ANOM_RANGES, validSstPointer: validSstPointer, sstTierFor: sstTierFor, SST_FDEF: SST_FDEF,
       SST_TIER_ZOOMS: SST_TIER_ZOOMS, SST_ATTRIBUTION: SST_ATTRIBUTION, SST_HEAD: SST_HEAD, SST_STALE_DAYS: SST_STALE_DAYS, sstDayText: sstDayText, sstAgeDays: sstAgeDays, buildLegend: buildLegend, SST_PREFIX: SST_PREFIX, SST_PAD_PX: SST_PAD_PX, MAX_SST_INFLIGHT: MAX_SST_INFLIGHT, MAX_SST_CHUNK_BYTES: MAX_SST_CHUNK_BYTES, cellsForTile: cellsForTile,
       FlowAnimator: FlowAnimator, sampleRow: sampleRow, viewOf: viewOf, placeCanvas: placeCanvas,
       LakeStore: LakeStore, lakeStore: lakeStore, validLakeManifest: validLakeManifest, validLakePointer: validLakePointer, validLakeGridDef: validLakeGridDef, validateLakeGrid: validateLakeGrid,

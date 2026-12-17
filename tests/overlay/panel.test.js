@@ -1290,12 +1290,12 @@ test('Anomalies: checking it is kept for the tab; shown, the legend is the signe
   w.ov.ui.anomBox.checked = true; w.ov.ui.anomBox.dispatch('change');
   assert.equal(asked, true);
   w.ov._sstShown = 'anom'; w.ov.render({ state: 'ready' });
-  assert.deepEqual(w.panel.querySelector('.ov-ticks').children.map((s) => text(s)), ['-9', '-6', '-3', '0', '+3', '+6', '+9 °F']);
+  assert.deepEqual(w.panel.querySelector('.ov-ticks').children.map((s) => text(s)), ['-18', '-9', '-3', '0', '+3', '+9', '+18 °F']);
   assert.equal(w.ov.ui.anomBox.checked, true);
   w.ov.collapsed = true; w.ov.render({ state: 'ready' });
   assert.equal(text(w.panel.querySelector('.ov-head').children[1]), 'SST anomaly · Tue, Oct. 6');
   const m = anomWorld({ unit: 'Metric' }); m.ov._sstShown = 'anom'; m.ov.render({ state: 'ready' });
-  assert.deepEqual(m.panel.querySelector('.ov-ticks').children.map((s) => text(s)), ['-5', '-3', '0', '+3', '+5 °C']);
+  assert.deepEqual(m.panel.querySelector('.ov-ticks').children.map((s) => text(s)), ['-10', '-5', '-2', '0', '+2', '+5', '+10 °C']);
 }));
 
 test('Anomalies: setSstAnom saves the choice per tab; an anomaly that failed to load is said under the box', () => withClock(() => {

@@ -92,7 +92,8 @@ test('C2: the box off: no request for the anomaly; on: one more (its frame: the 
   assert.equal(net.log.filter((l) => /^anom /.test(l)).length, 0);
   o.setSstAnom(true); await settle(10);
   assert.deepEqual(net.log.filter((l) => /^anom /.test(l)), ['anom https://x/sst/v1/20261215/B/anom/t0.png']); assert.equal(w.I.saved().sstAnom, true);
-  assert.ok(o.layer.field === 'ssta' && o.layer._src === o.sstA && o.layer._lo === -8 && o.layer._hi === 8 && o.layer._legend[0] === -5);
+  assert.ok(o.layer.field === 'ssta' && o.layer._src === o.sstA && o.layer._lo === -12 && o.layer._hi === 12 && o.layer._legend[0] === -10);
+  assert.deepEqual(o.sstA.range, [-8, 8], 'this world\'s day is an older one (-8..8 C): read, its tier 0 re-coded');
   const r = await mk({}, { sstAnom: true }); r.o.mount('sst'); await settle(10);
   assert.equal(r.o.layer.field, 'ssta'); assert.equal(r.o._sstShown, 'anom');
   assert.ok(/Anomaly: departure from the average for the date\. Baseline: NOAA OISST v2\.1 1991-2020 normal \(NOAA PSL\)\.">NASA MUR SST<\/a>$/.test(r.o._attribution()));

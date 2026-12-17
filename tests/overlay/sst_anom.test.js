@@ -109,14 +109,19 @@ test('the anomaly store samples over its own -8..8 C codes: the frame read back 
 
 test('the diverging scale: near white at 0, blue below, red above; symmetric legend positions', () => {
   const lut = I.buildLut('ssta', I.ANOM_FDEF.legend), at = (v) => { const t = Math.round((v + 10) / 20 * 255); return [lut[t * 3], lut[t * 3 + 1], lut[t * 3 + 2]]; };
-  const z = at(0); assert.ok(z.every((c) => c > 235), 'zero: ' + z);
+  const z = at(0); assert.ok(z.every((c) => c > 225), 'zero (balance: a warm near white): ' + z);
   const cold = at(-3), warm = at(3);
   assert.ok(cold[2] > cold[0] + 60, 'below: blue ' + cold); assert.ok(warm[0] > warm[2] + 60, 'above: red ' + warm);
   const near = (a, b) => a.every((c, i) => Math.abs(c - b[i]) <= 3);
-  assert.ok(near(at(-5), [0x05, 0x30, 0x61]), 'the -9 F colour as before the wider scale: ' + at(-5));
-  assert.ok(near(at(5), [0x67, 0x00, 0x1f]), 'the +9 F colour as before: ' + at(5));
-  assert.ok(near(at(10), [0xfa, 0x9f, 0xb5]) && near(at(-10), [0x9e, 0x9a, 0xc8]), 'the extremes: pink / lavender at +-18 F');
-  const hot = at(7.5); assert.ok(hot[0] > 150 && hot[2] > 100 && hot[1] < 60, 'past +9 F: magenta, apart from the reds ' + hot);
+  assert.ok(near(at(0), [0xf1, 0xec, 0xec]), 'cmocean balance: its near white at 0 ' + at(0));
+  assert.ok(near(at(-10), [0x18, 0x1c, 0x43]) && near(at(10), [0x3c, 0x09, 0x12]), 'its ends: deep navy / deep maroon at +-18 F');
+  for (let v = -10; v < 10; v += 0.25) {                  // one continuous ramp: no jump anywhere (the old +-9 F seam included)
+    const a = at(v), b = at(v + 0.25); assert.ok(a.every((c, i) => Math.abs(c - b[i]) <= 24), v + ': ' + a + ' -> ' + b);
+  }
+  const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  for (let v = 0; v < 10; v += 0.5) {                     // darker the farther from 0, both sides (the extremes read as the extremes)
+    assert.ok(lum(at(v + 0.5)) < lum(at(v)) + 1 && lum(at(-v - 0.5)) < lum(at(-v)) + 1, 'monotone lightness at ' + v);
+  }
   assert.equal(+I.legendPos('ssta', I.ANOM_FDEF.legend, 5).toFixed(4), 0.8); assert.equal(+I.legendPos('ssta', I.ANOM_FDEF.legend, -5).toFixed(4), 0.2);
 });
 

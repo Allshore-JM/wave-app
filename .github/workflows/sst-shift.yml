@@ -2,13 +2,10 @@
 # sst/shift-v1/oisst-1991-2020.npz (tools/model_frames/sst_shift.py). The hourly model-sst job reads it to show the
 # "Anomalies" box against NOAA's 1991-2020 normal; without it a live run publishes no anomaly.
 # Source: NOAA PSL's OISST v2.1 (public domain): the 1991-2020 daily long-term mean (~1.4 GB) and the daily files of
-# 2003-2014 (~0.47 GB each), downloaded one at a time (~7 GB in all, ~15 minutes).
+# 2003-2014 (~0.47 GB each), downloaded one at a time (~7 GB in all; ~10 minutes and 0.6 GB of memory on 2026-12-17).
 # Secrets: R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET.
 name: sst-shift
 on:
-  push:                                    # TEMPORARY: a dry run from the work branch (removed before the pull request)
-    branches: ["claude/project-thread-prswg4"]
-    paths: [".github/workflows/sst-shift.yml", "tools/model_frames/sst_shift.py"]
   workflow_dispatch:
     inputs:
       dry_run:

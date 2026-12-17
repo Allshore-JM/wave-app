@@ -529,9 +529,11 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
     built against MUR's own 2003-2014 average and labelled so (dry runs, tests). The anomaly is optional: any failure
     on its side leaves it out with a note (stats["notes"], stats["anomaly_missing"]) and the temperature is published.
     `shift_why`: why there is no shift (sst_shift.load_status); `anomaly_note`: why the file has no anomaly.
-    The anomaly's checks (sst_qc, G102): the freezing cap always; the jump check when `qc` (a dict: "ref" t0 nodes or
-    None, "ref_day", "oisst" an OISST field or None, "oisst_day", "why" when either is missing) has both. When `qc` is
-    given, qc["next_ref"] is set to the reference for the next day (t0's nodes of this day, suspect nodes kept)."""
+    The anomaly's checks (sst_qc, G102): the freezing cap always; the jump check when `qc` (a dict: "ref" an
+    sst_qc.Ref or None, "oisst" an OISST field or None, "oisst_day", "why" when either is missing) has both. The check
+    runs on the temperature's t0 nodes whether or not the day has an anomaly; stats["anomaly_qc"] says what it did.
+    qc["next_ref"]: the reference to store for the next day, or None to keep the stored one (the check did not run
+    although a reference exists: a skipped day must not become the reference)."""
     sst, mask = arrays[0], arrays[1]
     anom = arrays[2] if len(arrays) > 2 else None
     arrays.clear()
@@ -545,13 +547,29 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
     del mask
     stats = {"day": day, "pixels": counts, "tiers": {}}
     notes = []
-    today = None
+    flag, aq = None, {}
     if qc is not None:
-        today = T.node_means(sst, geo, T.T0_STEP)[0]
-        if qc.get("ref") is not None and qc["ref"].shape != today.shape:
-            qc["why"] = f"reference grid {qc['ref'].shape} is not t0's {today.shape}"
-            qc["ref"] = None
-        qc["next_ref"] = Q.next_ref(today, qc.get("ref"), np.zeros(today.shape, dtype=bool))
+        qc["next_ref"] = None
+        try:
+            today = T.node_means(sst, geo, T.T0_STEP)[0]
+            ref, oisst = qc.get("ref"), qc.get("oisst")
+            if ref is not None and ref.shape != today.shape:
+                qc["why"] = "; ".join(filter(None, [qc.get("why"), f"reference grid {ref.shape} is not t0's {today.shape}"]))
+                ref = qc["ref"] = None
+            if ref is None:
+                qc["next_ref"] = Q.Ref(today, day)                     # the first reference: today, unchecked
+            if ref is None or oisst is None:
+                aq["jump_check"] = "skipped: " + (qc.get("why") or "no reference or OISST")
+                notes.append("anomaly jump check " + aq["jump_check"])
+            else:
+                flag, qc["next_ref"], js = Q.step(today, ref, Q.oisst_on_nodes(oisst, *today.shape), day)
+                aq.update(js, jump_check="done", ref_day=ref.day, ref_source=qc.get("ref_source"),
+                          oisst_day=qc.get("oisst_day"))
+        except Exception as exc:                                       # noqa: BLE001  (unchecked, as before G102)
+            flag, qc["next_ref"] = None, None
+            aq["jump_check"] = f"failed: {exc.__class__.__name__}: {str(exc)[:160]}"
+            notes.append("anomaly jump check " + aq["jump_check"])
+        stats["anomaly_qc"] = aq
 
     def leave_out(why, kind):
         notes.append("anomaly left out: " + why)
@@ -578,25 +596,12 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
                 baseline = {"years": [2003, 2014], "name": "2003-2014",
                             "source": "MUR's own day-of-year average (sst_anomaly)", "credit": "Baseline: MUR 2003-2014 average"}
             stats["anomaly_gap_px"] = missing
-            aq = {"freeze_capped_px": Q.freeze_cap(anom, sst)}
+            aq["freeze_capped_px"] = Q.freeze_cap(anom, sst)
             stats["anomaly_qc"] = aq
-            if qc is not None:
-                try:
-                    ref, oisst = qc.get("ref"), qc.get("oisst")
-                    if ref is None or oisst is None:
-                        aq["jump_check"] = "skipped: " + (qc.get("why") or "no reference or OISST")
-                        notes.append("anomaly jump check " + aq["jump_check"])
-                    else:
-                        o = Q.oisst_on_nodes(oisst, *today.shape)
-                        qc["next_ref"], js = Q.check(anom, sst, geo, today, ref, o)
-                        aq.update(js, jump_check="done", ref_day=qc.get("ref_day"), oisst_day=qc.get("oisst_day"))
-                        if js["suspect_nodes"]:
-                            notes.append(f"anomaly left empty on {js['blanked_nodes']} t0 nodes where MUR jumped and "
-                                         f"left OISST ({js['suspect_nodes']} suspect, box {js.get('suspect_box')}, "
-                                         f"jump {js.get('suspect_jump_c')} C)")
-                except Exception as exc:                               # noqa: BLE001  (unchecked, as before G102)
-                    aq["jump_check"] = f"failed: {exc.__class__.__name__}: {str(exc)[:160]}"
-                    notes.append("anomaly jump check " + aq["jump_check"])
+            if flag is not None:
+                wide = Q.ring(flag)
+                aq["blanked_nodes"] = int(wide.sum())
+                aq["blanked_px"] = Q.blank(anom, geo, wide)
         except Exception as exc:                                       # noqa: BLE001  (the anomaly is optional)
             leave_out(f"{exc.__class__.__name__}: {str(exc)[:200]}", "build")
             anom = None
@@ -619,7 +624,9 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
             anomaly = {"units": "degC", "range": list(T.ANOM_RANGE), "baseline": baseline,
                        "values": "MUR's sst_anomaly on the temperature's own pixels" +
                                  (", + the 1991-2020 shift (NOAA OISST 2003-2014 mean minus its 1991-2020 normal)"
-                                  if shift is not None else ""),
+                                  if shift is not None else "") +
+                                 "; at most SST + 1.8 C (never a normal under freezing); empty where MUR jumped "
+                                 "and NOAA OISST did not follow (G102)",
                        "tier0": atier0, "tiers": atiers}
         uploads.drain(0)                                              # every tile stored before the manifest
     finally:
@@ -791,11 +798,11 @@ def _qc_inputs(store, day, get=_get, log=print):
         qc["ref"] = None
         why.append("no bucket (dry run without R2 settings): no reference")
     else:
-        qc["ref"], rday, src = Q.load_ref(store, day, published=published_t0, log=log)
+        qc["ref"], src, qc["stored_day"] = Q.load_ref(store, day, published=published_t0, log=log)
         if qc["ref"] is None:
-            why.append(rday)
+            why.append(src)
         else:
-            qc["ref_day"], qc["ref_source"] = rday, src
+            qc["ref_day"], qc["ref_source"] = qc["ref"].day, src
     if why:
         qc["why"] = "; ".join(why)
     log(f"anomaly qc inputs: OISST {qc.get('oisst_day')}, reference {qc.get('ref_day')} ({qc.get('ref_source')})"
@@ -1002,14 +1009,15 @@ def main(argv=None, get=_get, store=None, reader=read_day, earthdata=None):
         manifest, stats = build(day, arrays, uploads, file_name=name, source=source, shift=shift,
                                 shift_required=live, shift_why=shift_why, anomaly_note=file_note, qc=qc)
         if live:
-            if qc is not None and qc.get("next_ref") is not None:
+            stored = qc.get("stored_day") if qc else None
+            if qc is not None and qc.get("next_ref") is not None and (stored is None or day >= stored):
                 # before the pointer (written last); a day that then fails to publish is rebuilt against the stored
-                # reference's own previous one (sst_qc.load_ref), and a missed save is re-derived from the t0 tiles
+                # state's previous reference (sst_qc.load_ref). Never over a newer day's state (--force --day older).
                 try:
-                    Q.save_ref(store, qc["next_ref"], day, qc.get("ref"), qc.get("ref_day") or "")
+                    Q.save_ref(store, qc["next_ref"], qc.get("ref"))
                 except Exception as exc:                               # noqa: BLE001
                     _summary(f"WARNING: the anomaly qc reference was not saved ({exc.__class__.__name__}); the next day "
-                             "takes its reference from this day's t0")
+                             "uses the stored one if it is recent, else the newest published t0")
             mkey, _ = publish_manifest(store, day, manifest, stats)
         elif a.local is not None:
             for key, obj in ((stats_key(day, manifest["published_utc"]), stats), (manifest_key(day, manifest["published_utc"]), manifest)):

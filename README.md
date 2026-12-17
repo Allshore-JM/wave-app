@@ -1095,7 +1095,7 @@ product) publishes the newest NASA JPL MUR SST v4.1 day as tiles; `sst_tiles.py`
 ### SST anomalies: the "Anomalies" box (2026-12-17)
 
 The SST panel's "Anomalies" box (under the Day line) shows the day's departure from NOAA's 1991-2020 average for that
-date instead of the temperature. Owner's decisions (2026-12-16/17): blue-white-red, -9..+9 deg F (-5..+5 deg C), all three
+date instead of the temperature. Owner's decisions (2026-12-16/17): blue-white-red (cmocean "balance" since 2026-12-17), -18..+18 deg F (-10..+10 deg C; was -9..+9 F), all three
 tiers including the 1 km cells, the label "Anomalies", and NOAA's 1991-2020 normal as the baseline (MUR's own 2003-2014
 baseline was judged too short). Plan doc: https://claude.ai/artifact/9BaVxMc3Y1bDdNPQrBWBLf.
 
@@ -1117,7 +1117,7 @@ baseline was judged too short). Plan doc: https://claude.ai/artifact/9BaVxMc3Y1b
   run summary), gives it the temperature's valued pixels (`sst_tiles.mask_like`: sea, the 3-pixel coast band and the
   two fill rings; lakes and ice empty; a valued pixel whose anomaly is MUR's fill, or below -30 deg C, joins the coastal
   fill and is counted as `anomaly_gap_px` in the stats), adds D bilinearly (`apply_shift`), and cuts the same three
-  tiers under `sst/v1/<day>/<BUILD>/anom/`. t0 has the fixed code range -8..+8 deg C (its clamps are counted); t1 / t2
+  tiers under `sst/v1/<day>/<BUILD>/anom/`. t0 has the fixed code range -12..+12 deg C (-8..+8 before 2026-12-17) (its clamps are counted); t1 / t2
   cells carry their own lo / hi as the temperature's do. The manifest gains `anomaly: {units, range, baseline {years,
   name, source, credit}, values, tier0, tiers}` (format still `sst-v1`; older pages ignore it).
 - **The anomaly is optional**: any failure on its side (no usable `sst_anomaly`, no D, an unreadable or bad D, an
@@ -1130,8 +1130,27 @@ baseline was judged too short). Plan doc: https://claude.ai/artifact/9BaVxMc3Y1b
   shifted anomaly; without them, or with no D stored, the anomaly is labelled "2003-2014". `--shift FILE` reads D from
   disk. Dry run on a real day (2026-12-15, before D existed): 2.5 min in all (was ~2), RSS 4.5 GB (was 2.7), anomaly
   t2 1,854 cells (86.8 MB), t1 151 (5.9 MB), t0 271 KB; MUR's anomaly ran -7.3..+10.1 deg C (297 t0 nodes clamped).
-- **The client** (the box, its scale and readout; env `SST_ANOMALY=1`): on the test site first, then production
-  (described here when it ships).
+- **The client** (asset 2.38.0, env `SST_ANOMALY=1`, needs `SST_OVERLAY=1`; off by default): a second `SstStore` per
+  bucket root for the anomaly product (`sstStore(root, 'anom')`, its own manifest block and range `ANOM_FDEF`
+  -12..+12; a day published with the job's earlier -8..+8 is read too, its tier 0 re-coded at load), field `ssta`:
+  legend -10..+10 deg C (= -18..+18 F) with knots, -2..+2 deg C taking 40 % of the bar and -5..+5 deg C (-9..+9 F) 64 % (G102-1); colours: cmocean
+  "balance" (MIT licence), one continuous ramp #181c43 navy - #f1ecec near white - #3c0912 maroon, sampled at 33 stops
+  (owner, 2026-12-17: the scale widened for +15 F off Peru, then "use balance"); ticks -18 -9 -4 0 +4 +9 "+18 °F" /
+  -10 -5 -2 0 +2 +5 "+10 °C", difference units (1 deg C = 1.8 deg F, no 32), isolines every 2 F / 1 C
+  (coarser below tile zoom 7) with the zero line, readout "+2.3 °F vs. average" (never "-0.0"; >= / <= at the day's
+  code ends).
+  The row "Anomalies" + "vs. 1991-2020 average for this date" sits under the Day line; the choice is saved per tab
+  (`sstAnom`); folded "SST anomaly · <day>"; the credit's title names the baseline. The anomaly store follows the
+  temperature's day: it takes the temperature's pointer and manifest (`load(force, {ptr, m})`), so a day published
+  in the meantime never makes the anomaly another day than the Day line. A day without an anomaly block shows no row
+  (the saved choice comes back with the next day that has one); an anomaly that fails to load shows the temperature
+  and "Anomalies unavailable: showing temperature." under the box. While it loads the note reads "loading…"; a page
+  opened with the box saved on waits up to 3 s (`SST_ANOM_WAIT_MS`) for it, then shows the temperature meanwhile and
+  swaps when the anomaly lands. Only the newest pick draws (a quick tick / untick / tick draws once); the readout is
+  hidden on a switch; the other product's cells are released. Tests: `tests/model_frames/test_sst_anomaly.py`,
+  `tests/overlay/sst_anom.test.js`, `tests/overlay/sst_anom_flow.test.js` (the real controller, `sst_anom_world.js`),
+  three panel tests in `tests/overlay/panel.test.js`. Reviews: `docs/reviews/sst-anomaly-G99-job.md`,
+  `docs/reviews/sst-anomaly-G100-client.md`.
 - **Rollout**: job-only merge; `sst-shift` with `dry_run=false`; a forced `model-sst` run; then the client on the test
   site with `SST_ANOMALY=1`; then production.
 

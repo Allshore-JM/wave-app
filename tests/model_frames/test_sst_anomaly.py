@@ -455,20 +455,26 @@ def test_oisst_refuses_other_units_and_a_broken_time_axis(tmp_path, monkeypatch)
 
 def test_the_sst_shift_workflow_is_manual_dry_by_default_and_fails_loud():
     """G99 F2 / F8: the workflow only runs by hand, dry unless asked, keeps the build's exit code, same pins."""
-    import yaml
+    import re
     wf = os.path.join(ROOT, ".github", "workflows")
-    y = yaml.safe_load(open(os.path.join(wf, "sst-shift.yml"), encoding="utf-8"))
-    on = y.get(True, y.get("on"))
-    assert list(on) == ["workflow_dispatch"] and on["workflow_dispatch"]["inputs"]["dry_run"]["default"] == "true"
-    run = [st for st in y["jobs"]["build"]["steps"] if st.get("name") == "Build the baseline shift"][0]["run"]
+    text = lambda name: open(os.path.join(wf, name), encoding="utf-8").read()   # noqa: E731  (no PyYAML in CI)
+    y = text("sst-shift.yml")
+    on = y[y.index("\non:"):y.index("\nconcurrency:")]
+    assert re.findall(r"^  (\w+):", on, re.M) == ["workflow_dispatch"], "the workflow only runs by hand"
+    assert re.search(r'dry_run:\n(?:\s+\w+: .*\n)*?\s+default: "true"', on), "dry unless asked"
+    run = y[y.index("- name: Build the baseline shift"):y.index("- uses: actions/upload-artifact")]
     assert '|| rc=$?' in run and 'exit "$rc"' in run and '[ "$DRY_RUN" != "false" ] && ARGS+=(--dry-run)' in run
-    pins = lambda name: [st for st in yaml.safe_load(open(os.path.join(wf, name), encoding="utf-8"))["jobs"]   # noqa: E731
-                         [next(iter(yaml.safe_load(open(os.path.join(wf, name), encoding="utf-8"))["jobs"]))]["steps"]
-                         if "setup-micromamba" in str(st.get("uses", ""))][0]
+
+    def pins(name):
+        t = text(name)
+        uses = re.search(r"uses: (mamba-org/setup-micromamba@\w+)", t).group(1)
+        url = re.search(r"micromamba-url: (\S+)", t).group(1)
+        pkgs = re.search(r"create-args: >-\n((?:\s+\S+=\S+\n)+)", t).group(1).split()
+        return uses, url, pkgs
     a, b = pins("sst-shift.yml"), pins("model-sst.yml")
-    assert a["uses"] == b["uses"] and a["with"]["micromamba-url"] == b["with"]["micromamba-url"]
-    for pkg in a["with"]["create-args"].split():
-        assert pkg in b["with"]["create-args"].split(), f"{pkg} is pinned as the SST job pins it"
+    assert a[0] == b[0] and a[1] == b[1]
+    for pkg in a[2]:
+        assert pkg in b[2], f"{pkg} is pinned as the SST job pins it"
 
 
 def test_a_live_run_publishes_the_shifted_anomaly_and_heals_a_day_published_without_it(monkeypatch):

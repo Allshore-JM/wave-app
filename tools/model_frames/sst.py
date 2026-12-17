@@ -42,7 +42,7 @@ import encode as E       # noqa: E402  (PNG writer)
 import publish as P      # noqa: E402  (Store, R2 client, cache policies, redact)
 import sst_tiles as T    # noqa: E402
 import sst_shift as SH   # noqa: E402  (the anomaly's 1991-2020 baseline shift)
-import sst_qc as Q        # noqa: E402  (the anomaly's checks: MUR jumps vs. OISST, the freezing cap; G102)
+import sst_qc as Q        # noqa: E402  (the anomaly's checks: MUR jumps vs. OISST, the freezing cap; G103)
 
 PREFIX = "sst/v1"
 FORMAT = "sst-v1"
@@ -529,7 +529,7 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
     built against MUR's own 2003-2014 average and labelled so (dry runs, tests). The anomaly is optional: any failure
     on its side leaves it out with a note (stats["notes"], stats["anomaly_missing"]) and the temperature is published.
     `shift_why`: why there is no shift (sst_shift.load_status); `anomaly_note`: why the file has no anomaly.
-    The anomaly's checks (sst_qc, G102): the freezing cap always; the jump check when `qc` (a dict: "ref" an
+    The anomaly's checks (sst_qc, G103): the freezing cap always; the jump check when `qc` (a dict: "ref" an
     sst_qc.Ref or None, "oisst" an OISST field or None, "oisst_day", "why" when either is missing) has both. The check
     runs on the temperature's t0 nodes whether or not the day has an anomaly; stats["anomaly_qc"] says what it did.
     qc["next_ref"]: the reference to store for the next day, or None to keep the stored one (the check did not run
@@ -565,7 +565,7 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
                 flag, qc["next_ref"], js = Q.step(today, ref, Q.oisst_on_nodes(oisst, *today.shape), day)
                 aq.update(js, jump_check="done", ref_day=ref.day, ref_source=qc.get("ref_source"),
                           oisst_day=qc.get("oisst_day"))
-        except Exception as exc:                                       # noqa: BLE001  (unchecked, as before G102)
+        except Exception as exc:                                       # noqa: BLE001  (unchecked, as before G103)
             flag, qc["next_ref"] = None, None
             aq["jump_check"] = f"failed: {exc.__class__.__name__}: {str(exc)[:160]}"
             notes.append("anomaly jump check " + aq["jump_check"])
@@ -626,7 +626,7 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
                                  (", + the 1991-2020 shift (NOAA OISST 2003-2014 mean minus its 1991-2020 normal)"
                                   if shift is not None else "") +
                                  "; at most SST + 1.8 C (never a normal under freezing); empty where MUR jumped "
-                                 "and NOAA OISST did not follow (G102)",
+                                 "and NOAA OISST did not follow (G103)",
                        "tier0": atier0, "tiers": atiers}
         uploads.drain(0)                                              # every tile stored before the manifest
     finally:

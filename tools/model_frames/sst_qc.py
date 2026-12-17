@@ -1,4 +1,4 @@
-"""Quality checks on the SST anomaly (the SST layer's "Anomalies" box), job side (plan section 82, G102).
+"""Quality checks on the SST anomaly (the SST layer's "Anomalies" box), job side (plan section 82, G103).
 
 Two kinds of impossible anomaly reached the map on 2026-12-15:
 
@@ -9,7 +9,7 @@ Two kinds of impossible anomaly reached the map on 2026-12-15:
    (the node's last accepted value) AND that move took it more than DIVERGE_C further from OISST:
        |M - R| > JUMP_C   and   |M - O| - |R - O| > DIVERGE_C
    The anomaly is left EMPTY on the suspect nodes and one ring around them; the temperature layer is not touched.
-   What it catches and what it does not (real data, 2026-12-12..16, review G102):
+   What it catches and what it does not (real data, 2026-12-12..16, review G103):
    - the bad day's core: every SE-shelf buoy cell where MUR was ~4 C or more too warm, ~150 of ~155 one-day spikes of
      4 C or more worldwide; MUR errors of 1-2.5 C mostly stay on the map (they are within the anomaly's normal range);
    - OISST is smooth and slow: a real change of a few degrees in a day (a cold-air outbreak over shallow water, a front

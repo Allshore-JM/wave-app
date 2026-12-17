@@ -1,4 +1,4 @@
-"""The SST anomaly's checks (sst_qc, G102): MUR day-to-day jumps that OISST did not see leave the anomaly empty there;
+"""The SST anomaly's checks (sst_qc, G103): MUR day-to-day jumps that OISST did not see leave the anomaly empty there;
 the anomaly never implies a normal under freezing. Offline: no network, no R2."""
 import io
 import os
@@ -72,7 +72,7 @@ def test_step_keeps_suspect_and_empty_nodes_and_ages_them():
 
 
 def test_a_change_that_stays_is_blanked_two_days_then_accepted():
-    """G102 review 1: a suspect node used to keep its old reference for ever."""
+    """G103 review 1: a suspect node used to keep its old reference for ever."""
     oi = np.full((1, 2), 16.0)
     ref = Q.Ref(np.full((1, 2), 16.0), "20261212")
     shown = []
@@ -93,7 +93,7 @@ def test_a_two_day_glitch_is_caught_both_days():
 
 
 def test_a_node_reference_older_than_the_limit_is_not_used():
-    """G102 review 7: a node without a value for days (ice) must not compare a season."""
+    """G103 review 7: a node without a value for days (ice) must not compare a season."""
     oi = np.full((1, 1), 5.0)
     ref = Q.Ref(np.array([[-1.8]]), "20261210", age=np.array([[Q.REF_MAX_AGE_D]]))
     flag, nxt, st = Q.step(np.array([[5.0]]), ref, oi, "20261211")
@@ -180,7 +180,7 @@ def test_a_mur_jump_that_oisst_did_not_see_leaves_the_anomaly_empty_there():
 
 
 def test_the_check_runs_on_a_day_without_an_anomaly():
-    """G102 review 4: a day without its anomaly still checks and advances the reference correctly."""
+    """G103 review 4: a day without its anomaly still checks and advances the reference correctly."""
     sst, mask, anom = anomaly_world()
     ref, oisst = _ref_and_oisst(sst, mask, anom)
     sst[2000:2100] += 7000
@@ -210,7 +210,7 @@ def test_without_a_reference_or_oisst_the_check_is_skipped_with_a_note():
 
 
 def test_a_skipped_check_does_not_advance_an_existing_reference():
-    """G102 review 4: a day checked without OISST must not become the reference (day 2 of a glitch would pass)."""
+    """G103 review 4: a day checked without OISST must not become the reference (day 2 of a glitch would pass)."""
     sst, mask, anom = anomaly_world()
     ref, _ = _ref_and_oisst(sst, mask, anom)
     qc = {"ref": Q.Ref(ref, "20261013"), "oisst": None, "why": "no OISST day (x)"}
@@ -272,7 +272,7 @@ def test_read_oisst_and_put_it_on_t0_nodes():
 
 
 def test_oisst_lands_on_the_right_node_east_west_and_north_south():
-    """G102 review 5: a field that differs east-west and north-south pins the alignment (one cell off fails)."""
+    """G103 review 5: a field that differs east-west and north-south pins the alignment (one cell off fails)."""
     lat = (-89.875 + 0.25 * np.arange(720))[:, None]
     lon = (0.125 + 0.25 * np.arange(1440))[None, :]
     lon = np.where(lon >= 180, lon - 360, lon)
@@ -306,7 +306,7 @@ def test_fetch_oisst_falls_back_to_the_day_before():
 
 
 def test_fetch_oisst_stops_at_its_deadline():
-    """G102 review 8: a trickling NCEI costs the check, never the run."""
+    """G103 review 8: a trickling NCEI costs the check, never the run."""
     t = [0.0]
 
     class Slow(_Resp):
@@ -402,7 +402,7 @@ def test_published_t0_reads_the_newest_earlier_day():
     assert S.published_t0(st, "20261212") is None
 
 
-# ------------------------------------------------------------------ the wiring in main (G102 review 5)
+# ------------------------------------------------------------------ the wiring in main (G103 review 5)
 def _live_run(fc, day, sst_mask, extra=(), oisst_field=None):
     """One live main run for `day` against the fake bucket; OISST answers every day with `oisst_field`."""
     import publish as P

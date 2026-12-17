@@ -1130,7 +1130,7 @@ baseline was judged too short). Plan doc: https://claude.ai/artifact/9BaVxMc3Y1b
   shifted anomaly; without them, or with no D stored, the anomaly is labelled "2003-2014". `--shift FILE` reads D from
   disk. Dry run on a real day (2026-12-15, before D existed): 2.5 min in all (was ~2), RSS 4.5 GB (was 2.7), anomaly
   t2 1,854 cells (86.8 MB), t1 151 (5.9 MB), t0 271 KB; MUR's anomaly ran -7.3..+10.1 deg C (297 t0 nodes clamped).
-- **Checks (G102, `tools/model_frames/sst_qc.py`)**: (1) the anomaly is capped at SST + 1.8 deg C, so the normal it
+- **Checks (G103, `tools/model_frames/sst_qc.py`)**: (1) the anomaly is capped at SST + 1.8 deg C, so the normal it
   implies is never under freezing (the 1991-2020 shift made water at -1.8 deg C beside sea ice look warm); (2) a jump
   check against NOAA OISST v2.1 daily (NCEI, public domain, ~1.6 MB; usually the day before MUR's, as NCEI posts later):
   on t0's 0.25-degree nodes, where MUR moved > 2.5 deg C since the node's last accepted value AND moved > 2 deg C

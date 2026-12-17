@@ -41,3 +41,21 @@ Production's page is unchanged: there `SST_ANOMALY` is unset and the page is byt
   `SST_OVERLAY` is off on the service.
 - Write down: the browser, the day shown, the place, what the readout said. The live-site review goes into
   `docs/reviews/sst-anomaly-G101-test-site.md`.
+
+## Results of Claude's pass (2026-12-17 ~05:45Z, test site @ 0719351, day Tue, Dec. 15)
+
+Chromium (the desktop app's browser pane), emulated sizes. Safari on a real phone is still Josh's to try.
+
+| Check | Result |
+|---|---|
+| 1280 x 800: row and note under "Day:" | Pass: "Anomalies  vs. 1991-2020 average for this date" |
+| Tick: map colours over the sea | Pass: blue / white / red; Hawaii zoom shows patches of about -2 to +2 F; the world view shows the warm equatorial Pacific band and cool patches, land clear |
+| Legend | Pass: -9 -6 -3 0 +3 +6 +9 °F; untick gives back 40 50 60 70 80 95+ °F |
+| Hover the sea | Pass: "-2.0 °F vs. average", "+0.7 °F vs. average"; nothing over land |
+| Fold the panel | Pass: "SST anomaly · Tue, Dec. 15" |
+| Switch to Wind and back | Pass: wind legend shows, no anomaly left on the map; back on SST the tick and the anomaly return |
+| Reload | Pass: the tick is kept for the tab (`sstAnom: true`) and the anomaly shows |
+| 375 x 812 | Pass: row and note on one line, no horizontal scroll (scrollWidth 375) |
+| 360 x 780 | Pass: row and note still on one line, no horizontal scroll (scrollWidth 360) |
+| Long press the sea (touch, 360 px) | Pass: "+1.5 °F vs. average" after the 450 ms press |
+| Console | No errors |

@@ -36,6 +36,9 @@ COAST_PX = 3                          # MUR's land values used within this many 
 FILL_PASSES = 2                       # rings of the coastal mean fill at t2 (0.01 deg)
 NODE_FILL = 1                         # rings of the node fill at t1 / t0
 RANGE = (-2.0, 35.0)                  # t0's fixed code range, degrees C (the client's legend)
+ANOM_RANGE = (-8.0, 8.0)              # the anomaly's t0 code range, degrees C (the client's legend is -5..5; the readout to +-8)
+SST_OFF = 25.0                        # degrees C at raw 0: analysed_sst (kelvin = raw * 0.001 + 298.15)
+ANOM_OFF = 0.0                        # ... sst_anomaly (kelvin difference = raw * 0.001)
 MASK_SEA, MASK_LAND = 1, 2
 TIERS = (                             # step in source pixels, cell in degrees (t0: the whole globe)
     {"name": "t2", "step": 1, "cell": 5},
@@ -66,9 +69,10 @@ class Geo:
         return step / self.px
 
 
-def to_c(raw):
-    """MUR raw int16 -> degrees C: kelvin = raw * 0.001 + 298.15, so C = 25 + raw / 1000."""
-    return 25.0 + np.asarray(raw, dtype=np.float64) / 1000.0
+def to_c(raw, off=SST_OFF):
+    """MUR raw int16 -> degrees C: kelvin = raw * 0.001 + 298.15, so C = 25 + raw / 1000 (`off` = 25; the anomaly's
+    raw * 0.001 is a difference: `off` = 0)."""
+    return off + np.asarray(raw, dtype=np.float64) / 1000.0
 
 
 def _dilate(b, k):
@@ -112,11 +116,11 @@ def value_grid(sst, mask, band=1000):
     return counts
 
 
-def coastal_fill(block, passes=FILL_PASSES):
+def coastal_fill(block, passes=FILL_PASSES, off=SST_OFF):
     """int16 block (values / FILLABLE / NONE) -> float64 deg C with NaN for none: `passes` rings of the mean of valued
     8-neighbours over FILLABLE pixels. Pixels within `passes` of the block's edge are not exact (their neighbours outside
     the block are unknown): the caller crops them."""
-    v = np.where(block > FILLABLE, to_c(block), np.nan)
+    v = np.where(block > FILLABLE, to_c(block, off), np.nan)
     open_ = block == FILLABLE
     h, w = v.shape
     filled = 0
@@ -137,7 +141,7 @@ def coastal_fill(block, passes=FILL_PASSES):
     return v, filled
 
 
-def t2_cell(val, geo, lat0, lon0, cell=5):
+def t2_cell(val, geo, lat0, lon0, cell=5, off=SST_OFF):
     """(n+2) x (n+2) deg C (NaN = none) for the t2 cell at (lat0, lon0), rows north to south; + the filled count
     inside it (interior only, for the stats)."""
     n = cell * geo.px
@@ -150,7 +154,7 @@ def t2_cell(val, geo, lat0, lon0, cell=5):
     ok = rr >= 0
     if ok.any():
         block[ok] = val[np.ix_(rr[ok], cc)]
-    v, _ = coastal_fill(block)
+    v, _ = coastal_fill(block, off=off)
     k = FILL_PASSES
     out = v[k:-k, k:-k]
     inner = block[m:-m, m:-m]
@@ -158,7 +162,7 @@ def t2_cell(val, geo, lat0, lon0, cell=5):
     return out, filled_inside
 
 
-def node_means(val, geo, step):
+def node_means(val, geo, step, off=SST_OFF):
     """Block means of the valued pixels of each node on the `step`-pixel lattice -> (nodes deg C with NaN,
     land-pixel count per node). Rows north to south (lat = 90 - step/px * a), columns from -180."""
     half = (step - 1) // 2
@@ -177,7 +181,7 @@ def node_means(val, geo, step):
         cnt = good.sum(axis=(0, 2))
         tot = np.where(good, blk.astype(np.int64), 0).sum(axis=(0, 2))
         has = cnt > 0
-        out[a, has] = 25.0 + tot[has] / (1000.0 * cnt[has])
+        out[a, has] = off + tot[has] / (1000.0 * cnt[has])
         land[a] = (blk == FILLABLE).sum(axis=(0, 2))
     return out, land
 
@@ -255,3 +259,50 @@ def cell_names(cell):
 
 def cell_name(lat0, lon0):
     return f"{lat0}_{lon0}"
+
+
+# ---------------------------------------------------------------- the anomaly (the SST layer's "Anomalies" box)
+def mask_like(anom, val, band=1000):
+    """IN PLACE on `anom` (north-up raw int16 sst_anomaly): the anomaly keeps a value exactly where the value grid `val`
+    (value_grid's output for the same day) has one, and takes val's FILLABLE / NONE everywhere else, so both layers
+    are drawn over the same water and filled over the same coast. A valued pixel whose anomaly is missing is NONE."""
+    if anom.shape != val.shape:
+        raise ValueError("anomaly and sst shapes differ")
+    for b0 in range(0, val.shape[0], band):
+        v, a = val[b0:b0 + band], anom[b0:b0 + band]
+        a[v <= FILLABLE] = v[v <= FILLABLE]
+        if np.any(a[(v > FILLABLE) & (a != NONE)] <= RAW_MIN):
+            raise ValueError("an anomaly value below the expected floor (raw <= %d)" % RAW_MIN)
+
+
+def apply_shift(anom, geo, shift, lat0, lon0, res, band=600):
+    """IN PLACE on `anom` (raw int16, valued pixels only): + the baseline shift, deg C on a regular grid (rows from
+    lat0 northwards, columns from lon0 eastwards, `res` degrees, periodic in longitude, no NaN), bilinear at each MUR
+    pixel centre; rows past the grid's first / last row take that row. Returns (min, max) of the shift applied."""
+    rows, cols = shift.shape
+    if cols * res != 360 or not np.all(np.isfinite(shift)):
+        raise ValueError("the shift grid must span 360 degrees of longitude without gaps")
+    lon = (np.arange(geo.cols) - (180 * geo.px - 1)) / geo.px
+    fc = (((lon - lon0) / res) % cols)
+    c0 = np.floor(fc).astype(np.int64)
+    wc = (fc - c0).astype(np.float32)
+    c1 = (c0 + 1) % cols
+    lo = hi = None
+    for b0 in range(0, geo.rows, band):
+        b1 = min(geo.rows, b0 + band)
+        lat = (90 * geo.px - 1 - np.arange(b0, b1)) / geo.px
+        fr = np.clip((lat - lat0) / res, 0, rows - 1)
+        r0 = np.minimum(np.floor(fr).astype(np.int64), rows - 2) if rows > 1 else np.zeros(fr.size, np.int64)
+        wr = (fr - r0).astype(np.float32)[:, None]
+        r1 = np.minimum(r0 + 1, rows - 1)
+        s0 = shift[r0][:, c0] * (1 - wc) + shift[r0][:, c1] * wc
+        s1 = shift[r1][:, c0] * (1 - wc) + shift[r1][:, c1] * wc
+        s = s0 * (1 - wr) + s1 * wr
+        a = anom[b0:b1]
+        ok = a > FILLABLE
+        if ok.any():
+            sv = s[ok]
+            lo = float(sv.min()) if lo is None else min(lo, float(sv.min()))
+            hi = float(sv.max()) if hi is None else max(hi, float(sv.max()))
+            a[ok] = np.clip(np.rint(a[ok] + sv * 1000.0), RAW_MIN + 1, 32767).astype(np.int16)
+    return lo, hi

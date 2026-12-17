@@ -41,6 +41,7 @@ sys.path.insert(0, HERE)
 import encode as E       # noqa: E402  (PNG writer)
 import publish as P      # noqa: E402  (Store, R2 client, cache policies, redact)
 import sst_tiles as T    # noqa: E402
+import sst_shift as SH   # noqa: E402  (the anomaly's 1991-2020 baseline shift)
 
 PREFIX = "sst/v1"
 FORMAT = "sst-v1"
@@ -102,8 +103,9 @@ def build_dir(day, build_id):
     return f"{day_dir(day)}/{build_id}"
 
 
-def tile_key(day, tier, name=None, build_id=None):
-    base = build_dir(day, build_id)
+def tile_key(day, tier, name=None, build_id=None, product=None):
+    """product None: the temperature; "anom": the anomaly, in its own folder beside it (pruned with its day)."""
+    base = build_dir(day, build_id) + (f"/{product}" if product else "")
     return f"{base}/t0.png" if tier == "t0" else f"{base}/{tier}/{name}.png"
 
 
@@ -341,9 +343,11 @@ def download(name, size, dest, get=_get, tries=DOWNLOAD_TRIES, log=print, deadli
     raise IOError(f"{name}: {have} of {want} bytes after {tries} tries ({clean(last)})")
 
 
-def read_mur(path, day, geo=None):
+def read_mur(path, day, geo=None, anomaly=False, log=print):
     """-> (sst raw int16, mask int8), both north-up, after checking the file is the expected MUR day on `geo`'s lattice
-    (MUR: 100 pixels per degree; tests write smaller files)."""
+    (MUR: 100 pixels per degree; tests write smaller files). anomaly: a third array, MUR's sst_anomaly (raw int16,
+    deg C = raw / 1000; vs. MUR's 2003-2014 day-of-year average), or None when the file has none usable (logged: the
+    day is then published without its anomaly)."""
     import h5py                                                        # the job env only (pinned)
     geo = geo or T.Geo()
     d = 1.0 / geo.px
@@ -362,7 +366,40 @@ def read_mur(path, day, geo=None):
             raise ValueError(f"file time {when.isoformat()} is not {day} 09Z")
         sst = np.ascontiguousarray(sst_v[0][::-1])
         mask = np.ascontiguousarray(mask_v[0][::-1])
-    return sst, mask
+        if not anomaly:
+            return sst, mask
+        anom = None
+        why = anomaly_problem(f, sst_v.shape)
+        if why:
+            log(f"no anomaly for {day}: {why}")
+        else:
+            anom = np.ascontiguousarray(f["sst_anomaly"][0][::-1])
+    return sst, mask, anom
+
+
+def anomaly_problem(f, shape):
+    """Why the file's sst_anomaly cannot be used (None: it can): MUR documents it as int16, scale 0.001, offset 0, fill
+    -32768, on the analysed_sst grid."""
+    if "sst_anomaly" not in f:
+        return "the file has no sst_anomaly"
+    v = f["sst_anomaly"]
+    a = v.attrs
+    try:
+        scale = float(np.ravel(a["scale_factor"])[0])
+        off = float(np.ravel(a.get("add_offset", [0.0]))[0])
+        fill = int(np.ravel(a["_FillValue"])[0])
+    except (KeyError, TypeError, ValueError) as exc:
+        return f"sst_anomaly attributes unreadable ({exc.__class__.__name__})"
+    if v.shape != shape or v.dtype != np.int16:
+        return f"sst_anomaly is {v.dtype} {v.shape}"
+    if abs(scale - 0.001) > 1e-12 or abs(off) > 1e-9 or fill != T.NONE:
+        return f"sst_anomaly scale {scale}, offset {off}, fill {fill}"
+    return None
+
+
+def read_day(path, day):
+    """The job's reader: the temperature, the mask and the anomaly."""
+    return read_mur(path, day, anomaly=True)
 
 
 # ---------------------------------------------------------------- the build
@@ -412,12 +449,80 @@ def t0_grid(geo):
             "dlon": res, "dlat": -res, "registration": "center", "lon_periodic": True}
 
 
-def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=None, source=None):
-    """Tiles of one day from its north-up [sst, mask] -> the manifest (pointer not written). The list is emptied (the
-    caller keeps no reference, so the mask's ~650 MB go once the value grid is made: G31a F8) and `sst` is turned into
-    the value grid in place. The lattice follows the arrays (MUR: 100 pixels per degree). Tiles go under their own
-    build directory (see the layout)."""
-    sst, mask = arrays
+def _cut(val, geo, day, build_id, uploads, pool, off, rng, product=None, keep_t1=False, log=print, t0=None):
+    """The three tiers of one value grid (raw int16 after value_grid / mask_like; `off` deg C at raw 0) -> (tiers,
+    tier0 entry, stats, t1 nodes before their fill when keep_t1). Cells go up as they are made; t0 last."""
+    tiers, stats, kept = [], {}, None
+    for tier in T.TIERS:
+        name, step, cell = tier["name"], tier["step"], tier["cell"]
+        nodes = None
+        if step > 1:
+            nodes, land = T.node_means(val, geo, step, off)
+            if keep_t1 and step == 5:
+                kept = nodes.copy()
+            nfilled = T.node_fill(nodes, land)
+
+        def one(c, step=step, cell=cell, nodes=nodes):
+            lat0, lon0 = c
+            if nodes is None:
+                v, filled = T.t2_cell(val, geo, lat0, lon0, cell, off)
+            else:
+                v, filled = T.node_cell(nodes, geo, step, lat0, lon0, cell), 0
+            if not np.isfinite(v).any():
+                return None
+            lo, hi = T.cell_range(v)
+            return c, lo, hi, E.to_png(T.quantize(v, lo, hi)), filled
+
+        cells, nbytes, filled_px, steps_ = {}, 0, 0, []
+        for r in pool.map(one, T.cell_names(cell)):
+            if r is None:
+                continue
+            (lat0, lon0), lo, hi, png, filled = r
+            cname = T.cell_name(lat0, lon0)
+            uploads.put(tile_key(day, name, cname, build_id, product), png)
+            cells[cname] = [lo, hi, len(png)]
+            nbytes += len(png)
+            filled_px += filled
+            steps_.append((hi - lo) / 254.0)
+        if not cells:
+            raise ValueError(f"{product or 'sst'} {name}: no cell has a value")
+        n = cell * geo.px // step
+        tiers.append({"name": name, "cell": cell, "res": geo.res(step), "px": n, "apron": 1,
+                      "dir": f"{build_dir(day, build_id)}/{product + '/' if product else ''}{name}", "cells": cells})
+        stats[name] = {"cells": len(cells), "bytes": nbytes, "max_step_c": round(max(steps_), 4),
+                       "mean_step_c": round(float(np.mean(steps_)), 4),
+                       "filled": filled_px if step == 1 else nfilled}
+        log(f"{product or 'sst'} {name}: {len(cells)} cells, {nbytes / 1e6:.1f} MB, max step {max(steps_):.4f} C"
+            f"{' (%.0f s)' % (time.time() - t0) if t0 else ''}")
+    n0, l0 = T.node_means(val, geo, T.T0_STEP, off)
+    f0 = T.node_fill(n0, l0)
+    lo, hi = rng
+    png0 = E.to_png(T.quantize(n0, lo, hi))
+    key0 = tile_key(day, "t0", build_id=build_id, product=product)
+    uploads.put(key0, png0)
+    fin = np.isfinite(n0)
+    stats["t0"] = {"bytes": len(png0), "filled": f0, "nodes": int(fin.sum()),
+                   "clamped_low": int((n0[fin] < lo).sum()), "clamped_high": int((n0[fin] > hi).sum()),
+                   "min_c": round(float(np.nanmin(n0)), 3), "max_c": round(float(np.nanmax(n0)), 3)}
+    log(f"{product or 'sst'} t0: {len(png0) / 1e3:.0f} KB{' (%.0f s)' % (time.time() - t0) if t0 else ''}")
+    grid = t0_grid(geo)
+    if (grid["rows"], grid["cols"]) != n0.shape:
+        raise ValueError("t0 grid does not match its nodes")
+    return tiers, {"key": key0, "lo": lo, "hi": hi, "grid": grid}, stats, kept
+
+
+def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=None, source=None, shift=None,
+          shift_required=False):
+    """Tiles of one day from its north-up [sst, mask] or [sst, mask, anomaly] -> the manifest (pointer not written).
+    The list is emptied (the caller keeps no reference, so the mask's ~650 MB go once the value grid is made: G31a F8)
+    and the arrays are turned into value grids in place. The lattice follows the arrays (MUR: 100 pixels per degree).
+    Tiles go under their own build directory (see the layout).
+    The anomaly (the SST layer's "Anomalies" box), when the day has one: MUR's sst_anomaly on the temperature's own
+    pixels, moved onto NOAA's 1991-2020 normal by `shift` (sst_shift.Shift); the manifest's "anomaly" block lists its
+    tiers. Without a shift it is left out when `shift_required` (a live run: the site shows one baseline only), else
+    built against MUR's own 2003-2014 average and labelled so (dry runs, tests)."""
+    sst, mask = arrays[0], arrays[1]
+    anom = arrays[2] if len(arrays) > 2 else None
     arrays.clear()
     build_id = build_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     px = sst.shape[1] // 360
@@ -428,63 +533,41 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
     counts = T.value_grid(sst, mask)
     del mask
     stats = {"day": day, "pixels": counts, "tiers": {}}
-    tiers = []
+    notes = []
+    if anom is not None and shift is None and shift_required:
+        notes.append("anomaly left out: no 1991-2020 baseline shift in the bucket (run the sst-shift workflow)")
+        anom = None
+    if anom is not None:
+        T.mask_like(anom, sst)
+        if shift is not None:
+            d, slat0, slon0, sres, zeroed = shift.at(day)
+            smin, smax = T.apply_shift(anom, geo, d, slat0, slon0, sres)
+            stats["anomaly_shift"] = {"min_c": None if smin is None else round(smin, 3),
+                                      "max_c": None if smax is None else round(smax, 3), "zeroed_cells": zeroed}
+            baseline = dict(shift.baseline)
+        else:
+            baseline = {"years": [2003, 2014], "name": "2003-2014", "source": "MUR's own day-of-year average (sst_anomaly)",
+                        "credit": "Baseline: MUR 2003-2014 average"}
     pool = ThreadPoolExecutor(CELL_WORKERS)
     try:
-        for tier in T.TIERS:
-            name, step, cell = tier["name"], tier["step"], tier["cell"]
-            nodes = None
-            if step > 1:
-                nodes, land = T.node_means(sst, geo, step)
-                nfilled = T.node_fill(nodes, land)
-
-            def one(c, step=step, cell=cell, nodes=nodes):
-                lat0, lon0 = c
-                if nodes is None:
-                    v, filled = T.t2_cell(sst, geo, lat0, lon0, cell)
-                else:
-                    v, filled = T.node_cell(nodes, geo, step, lat0, lon0, cell), 0
-                if not np.isfinite(v).any():
-                    return None
-                lo, hi = T.cell_range(v)
-                return c, lo, hi, E.to_png(T.quantize(v, lo, hi)), filled
-
-            cells, nbytes, filled_px, steps_ = {}, 0, 0, []
-            for r in pool.map(one, T.cell_names(cell)):
-                if r is None:
-                    continue
-                (lat0, lon0), lo, hi, png, filled = r
-                cname = T.cell_name(lat0, lon0)
-                uploads.put(tile_key(day, name, cname, build_id), png)
-                cells[cname] = [lo, hi, len(png)]
-                nbytes += len(png)
-                filled_px += filled
-                steps_.append((hi - lo) / 254.0)
-            n = cell * geo.px // step
-            tiers.append({"name": name, "cell": cell, "res": geo.res(step), "px": n, "apron": 1,
-                          "dir": f"{build_dir(day, build_id)}/{name}", "cells": cells})
-            stats["tiers"][name] = {"cells": len(cells), "bytes": nbytes, "max_step_c": round(max(steps_), 4),
-                                    "mean_step_c": round(float(np.mean(steps_)), 4),
-                                    "filled": filled_px if step == 1 else nfilled}
-            log(f"{name}: {len(cells)} cells, {nbytes / 1e6:.1f} MB, max step {max(steps_):.4f} C ({time.time() - t0:.0f} s)")
-        n0, l0 = T.node_means(sst, geo, T.T0_STEP)
-        f0 = T.node_fill(n0, l0)
-        lo, hi = T.RANGE
-        q0 = T.quantize(n0, lo, hi)
-        png0 = E.to_png(q0)
-        uploads.put(tile_key(day, "t0", build_id=build_id), png0)
-        fin = np.isfinite(n0)
-        stats["tiers"]["t0"] = {"bytes": len(png0), "filled": f0, "nodes": int(fin.sum()),
-                                "clamped_low": int((n0[fin] < lo).sum()), "clamped_high": int((n0[fin] > hi).sum()),
-                                "min_c": round(float(np.nanmin(n0)), 3), "max_c": round(float(np.nanmax(n0)), 3)}
-        log(f"t0: {len(png0) / 1e3:.0f} KB ({time.time() - t0:.0f} s)")
+        tiers, tier0, st, _ = _cut(sst, geo, day, build_id, uploads, pool, T.SST_OFF, T.RANGE, log=log, t0=t0)
+        stats["tiers"] = st
+        del sst
+        anomaly = None
+        if anom is not None:
+            atiers, atier0, ast, _ = _cut(anom, geo, day, build_id, uploads, pool, T.ANOM_OFF, T.ANOM_RANGE,
+                                          product="anom", log=log, t0=t0)
+            del anom
+            stats["anomaly"] = ast
+            anomaly = {"units": "degC", "range": list(T.ANOM_RANGE), "baseline": baseline,
+                       "values": "MUR's sst_anomaly on the temperature's own pixels" +
+                                 (", + the 1991-2020 shift (NOAA OISST 2003-2014 mean minus its 1991-2020 normal)"
+                                  if shift is not None else ""),
+                       "tier0": atier0, "tiers": atiers}
         uploads.drain(0)                                              # every tile stored before the manifest
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
     published = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    grid = t0_grid(geo)
-    if (grid["rows"], grid["cols"]) != n0.shape:
-        raise ValueError("t0 grid does not match its nodes")
     manifest = {
         "format": FORMAT, "day": iso_day(day), "run": day, "build": build_id, "complete": True, "published_utc": published,
         "build_seconds": round(time.time() - t0, 1), "units": "degC", "range": list(T.RANGE),
@@ -495,10 +578,15 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
                     "lon = lon0 + (c - 1) * res (rows north to south; a one-node apron shared with the neighbours)",
         "values": "open sea; MUR's own coastal values within 3 km of open sea; a 2-pixel mean fill over other land "
                   "(t2), a 1-node fill (t1, t0); lakes and ice-covered water left empty",
-        "tier0": {"key": tile_key(day, "t0", build_id=build_id), "lo": T.RANGE[0], "hi": T.RANGE[1], "grid": grid},
+        "tier0": tier0,
         "tiers": tiers,
     }
+    if anomaly is not None:
+        manifest["anomaly"] = anomaly
     stats["build_seconds"] = manifest["build_seconds"]
+    stats["notes"] = notes
+    for n_ in notes:
+        log(n_)
     return manifest, stats
 
 
@@ -649,7 +737,7 @@ def podaac_login_ok(eget, live_day, log=print):
         return False
 
 
-def main(argv=None, get=_get, store=None, reader=read_mur, earthdata=None):
+def main(argv=None, get=_get, store=None, reader=read_day, earthdata=None):
     """`get`: anonymous HTTPS (CMR, PO.DAAC's public MD5, ERDDAP); `earthdata`: the logged-in get for PO.DAAC's
     archive (default: earthdata_from_env())."""
     ap = argparse.ArgumentParser()
@@ -659,6 +747,7 @@ def main(argv=None, get=_get, store=None, reader=read_mur, earthdata=None):
     ap.add_argument("--day", default=None, help="YYYYMMDD (default: the newest MUR day)")
     ap.add_argument("--force", action="store_true", help="publish even if the day is live")
     ap.add_argument("--keep", type=int, default=KEEP_DAYS)
+    ap.add_argument("--shift", default=None, help="a baseline shift .npz on disk (dry runs; a live run reads the bucket's)")
     a = ap.parse_args(argv)
     if a.keep < 1 or (a.day and not re.fullmatch(r"\d{8}", a.day)) or (a.file and not a.day):
         print("bad arguments (--keep >= 1; --day YYYYMMDD; --file needs --day)")
@@ -763,7 +852,14 @@ def main(argv=None, get=_get, store=None, reader=read_mur, earthdata=None):
                 raise IOError("no source delivered " + name + ": " + "; ".join(f"{s} {t}" for s, t, _ in problems))
             print(f"downloaded {os.path.getsize(path) / 1e6:.0f} MB from {via} in {time.monotonic() - started:.0f} s")
         source = SOURCE_ERDDAP if via == FALLBACK else SOURCE
-        manifest, stats = build(day, list(reader(path, day)), uploads, file_name=name, source=source)
+        shift = None
+        if a.shift:
+            with open(a.shift, "rb") as fh:
+                shift = SH.Shift(fh.read())
+        elif live:
+            shift = SH.load(store)
+        manifest, stats = build(day, list(reader(path, day)), uploads, file_name=name, source=source, shift=shift,
+                                shift_required=live)
         if live:
             mkey, _ = publish_manifest(store, day, manifest, stats)
         elif a.local is not None:
@@ -802,6 +898,14 @@ def main(argv=None, get=_get, store=None, reader=read_mur, earthdata=None):
              f"{uploads.bytes / 1e6:.1f} MB, {manifest['build_seconds']} s, steps <= {max(tt['t2']['max_step_c'], tt['t1']['max_step_c']):.3f} C")
     _summary(f"pixels: {stats['pixels']}; coastal fill t2 {tt['t2']['filled']}, t1 {tt['t1']['filled']} nodes, t0 {tt['t0']['filled']} nodes; "
              f"t0 {tt['t0']['min_c']}..{tt['t0']['max_c']} C (clamped {tt['t0']['clamped_low']} low / {tt['t0']['clamped_high']} high)")
+    an = manifest.get("anomaly")
+    if an:
+        at = stats["anomaly"]
+        _summary(f"anomaly vs. {an['baseline']['name']}: t2 {at['t2']['cells']} cells, t1 {at['t1']['cells']} cells; "
+                 f"t0 {at['t0']['min_c']}..{at['t0']['max_c']} C (clamped {at['t0']['clamped_low']} low / {at['t0']['clamped_high']} high)"
+                 + (f"; shift {stats['anomaly_shift']}" if "anomaly_shift" in stats else ""))
+    for n_ in stats.get("notes", []):
+        _summary("WARNING: " + n_)
     if via == FALLBACK:
         _summary("published from the ERDDAP fallback: " + "; ".join(f"{s} {t}" for s, t, _ in problems))
     return finish(0)

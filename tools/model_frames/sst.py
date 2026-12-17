@@ -42,6 +42,7 @@ import encode as E       # noqa: E402  (PNG writer)
 import publish as P      # noqa: E402  (Store, R2 client, cache policies, redact)
 import sst_tiles as T    # noqa: E402
 import sst_shift as SH   # noqa: E402  (the anomaly's 1991-2020 baseline shift)
+import sst_qc as Q        # noqa: E402  (the anomaly's checks: MUR jumps vs. OISST, the freezing cap; G102)
 
 PREFIX = "sst/v1"
 FORMAT = "sst-v1"
@@ -517,7 +518,7 @@ def _cut(val, geo, day, build_id, uploads, pool, off, rng, product=None, keep_t1
 
 
 def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=None, source=None, shift=None,
-          shift_required=False, shift_why=None, anomaly_note=None):
+          shift_required=False, shift_why=None, anomaly_note=None, qc=None):
     """Tiles of one day from its north-up [sst, mask] or [sst, mask, anomaly] -> the manifest (pointer not written).
     The list is emptied (the caller keeps no reference, so the mask's ~650 MB go once the value grid is made: G31a F8)
     and the arrays are turned into value grids in place. The lattice follows the arrays (MUR: 100 pixels per degree).
@@ -527,7 +528,10 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
     tiers. Without a shift it is left out when `shift_required` (a live run: the site shows one baseline only), else
     built against MUR's own 2003-2014 average and labelled so (dry runs, tests). The anomaly is optional: any failure
     on its side leaves it out with a note (stats["notes"], stats["anomaly_missing"]) and the temperature is published.
-    `shift_why`: why there is no shift (sst_shift.load_status); `anomaly_note`: why the file has no anomaly."""
+    `shift_why`: why there is no shift (sst_shift.load_status); `anomaly_note`: why the file has no anomaly.
+    The anomaly's checks (sst_qc, G102): the freezing cap always; the jump check when `qc` (a dict: "ref" t0 nodes or
+    None, "ref_day", "oisst" an OISST field or None, "oisst_day", "why" when either is missing) has both. When `qc` is
+    given, qc["next_ref"] is set to the reference for the next day (t0's nodes of this day, suspect nodes kept)."""
     sst, mask = arrays[0], arrays[1]
     anom = arrays[2] if len(arrays) > 2 else None
     arrays.clear()
@@ -541,6 +545,13 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
     del mask
     stats = {"day": day, "pixels": counts, "tiers": {}}
     notes = []
+    today = None
+    if qc is not None:
+        today = T.node_means(sst, geo, T.T0_STEP)[0]
+        if qc.get("ref") is not None and qc["ref"].shape != today.shape:
+            qc["why"] = f"reference grid {qc['ref'].shape} is not t0's {today.shape}"
+            qc["ref"] = None
+        qc["next_ref"] = Q.next_ref(today, qc.get("ref"), np.zeros(today.shape, dtype=bool))
 
     def leave_out(why, kind):
         notes.append("anomaly left out: " + why)
@@ -567,6 +578,25 @@ def build(day, arrays, uploads, geo=None, file_name=None, log=print, build_id=No
                 baseline = {"years": [2003, 2014], "name": "2003-2014",
                             "source": "MUR's own day-of-year average (sst_anomaly)", "credit": "Baseline: MUR 2003-2014 average"}
             stats["anomaly_gap_px"] = missing
+            aq = {"freeze_capped_px": Q.freeze_cap(anom, sst)}
+            stats["anomaly_qc"] = aq
+            if qc is not None:
+                try:
+                    ref, oisst = qc.get("ref"), qc.get("oisst")
+                    if ref is None or oisst is None:
+                        aq["jump_check"] = "skipped: " + (qc.get("why") or "no reference or OISST")
+                        notes.append("anomaly jump check " + aq["jump_check"])
+                    else:
+                        o = Q.oisst_on_nodes(oisst, *today.shape)
+                        qc["next_ref"], js = Q.check(anom, sst, geo, today, ref, o)
+                        aq.update(js, jump_check="done", ref_day=qc.get("ref_day"), oisst_day=qc.get("oisst_day"))
+                        if js["suspect_nodes"]:
+                            notes.append(f"anomaly left empty on {js['blanked_nodes']} t0 nodes where MUR jumped and "
+                                         f"left OISST ({js['suspect_nodes']} suspect, box {js.get('suspect_box')}, "
+                                         f"jump {js.get('suspect_jump_c')} C)")
+                except Exception as exc:                               # noqa: BLE001  (unchecked, as before G102)
+                    aq["jump_check"] = f"failed: {exc.__class__.__name__}: {str(exc)[:160]}"
+                    notes.append("anomaly jump check " + aq["jump_check"])
         except Exception as exc:                                       # noqa: BLE001  (the anomaly is optional)
             leave_out(f"{exc.__class__.__name__}: {str(exc)[:200]}", "build")
             anom = None
@@ -729,6 +759,50 @@ def source_alarm(store, reason, now=None):
     return 1
 
 
+def published_t0(store, day):
+    """The newest published day before `day` (within the kept days) -> (its t0 temperature nodes, deg C, its day) or
+    None: the jump check's reference when none is stored (sst_qc.load_ref)."""
+    from PIL import Image
+    import io
+    for d in sorted((d for d, ok in list_days(store).items() if ok and d < day), reverse=True):
+        if not Q.age_ok(d, day):
+            break
+        mkeys = sorted(k for k in store.list_keys(f"{day_dir(d)}/manifest-"))
+        if not mkeys:
+            continue
+        man = store.get_json(mkeys[-1]) or {}
+        t0 = man.get("tier0") or {}
+        if not t0.get("key"):
+            continue
+        png = store.client.get_object(Bucket=store.bucket, Key=t0["key"])["Body"].read()
+        return T.dequantize(np.asarray(Image.open(io.BytesIO(png))), t0["lo"], t0["hi"]), d
+    return None
+
+
+def _qc_inputs(store, day, get=_get, log=print):
+    """The jump check's inputs for `day`: the OISST field and the reference (sst_qc) -> the dict build takes."""
+    qc, why = {}, []
+    qc["oisst"], od = Q.fetch_oisst(day, get=get, log=log)
+    if qc["oisst"] is None:
+        why.append(od)
+    else:
+        qc["oisst_day"] = od
+    if store is None:
+        qc["ref"] = None
+        why.append("no bucket (dry run without R2 settings): no reference")
+    else:
+        qc["ref"], rday, src = Q.load_ref(store, day, published=published_t0, log=log)
+        if qc["ref"] is None:
+            why.append(rday)
+        else:
+            qc["ref_day"], qc["ref_source"] = rday, src
+    if why:
+        qc["why"] = "; ".join(why)
+    log(f"anomaly qc inputs: OISST {qc.get('oisst_day')}, reference {qc.get('ref_day')} ({qc.get('ref_source')})"
+        + (f"; {qc['why']}" if why else ""))
+    return qc
+
+
 def _load_shift(path, store):
     """The baseline shift: from a file (--shift), from the bucket (a live run's `store`, or a dry run's read-only view
     of the bucket when the R2 settings are present, so dry runs measure the real shifted anomaly) -> (Shift or None,
@@ -745,6 +819,17 @@ def _load_shift(path, store):
         except Exception as exc:                                       # noqa: BLE001
             return None, f"unreadable: {exc.__class__.__name__}"
     return SH.load_status(store)
+
+
+def _ro_store():
+    """A dry run's read-only view of the bucket when the R2 settings are present (for the qc reference), else None."""
+    env = os.environ
+    if not all(env.get(k) for k in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")):
+        return None
+    try:
+        return _store_from_env()
+    except Exception:                                                  # noqa: BLE001
+        return None
 
 
 def _store_from_env():
@@ -795,6 +880,7 @@ def main(argv=None, get=_get, store=None, reader=read_day, earthdata=None):
     ap.add_argument("--force", action="store_true", help="publish even if the day is live")
     ap.add_argument("--keep", type=int, default=KEEP_DAYS)
     ap.add_argument("--shift", default=None, help="a baseline shift .npz on disk (dry runs; a live run reads the bucket's)")
+    ap.add_argument("--no-qc", action="store_true", help="skip the anomaly's jump check (sst_qc; the freezing cap stays)")
     a = ap.parse_args(argv)
     if a.keep < 1 or (a.day and not re.fullmatch(r"\d{8}", a.day)) or (a.file and not a.day):
         print("bad arguments (--keep >= 1; --day YYYYMMDD; --file needs --day)")
@@ -910,11 +996,20 @@ def main(argv=None, get=_get, store=None, reader=read_day, earthdata=None):
         source = SOURCE_ERDDAP if via == FALLBACK else SOURCE
         if shift is None and not shift_why:
             shift, shift_why = _load_shift(a.shift, store if live else None)
+        qc = _qc_inputs(store if live else _ro_store(), day, get=get) if not a.no_qc else None
         arrays = list(reader(path, day))
         file_note = arrays.pop() if len(arrays) == 4 else None
         manifest, stats = build(day, arrays, uploads, file_name=name, source=source, shift=shift,
-                                shift_required=live, shift_why=shift_why, anomaly_note=file_note)
+                                shift_required=live, shift_why=shift_why, anomaly_note=file_note, qc=qc)
         if live:
+            if qc is not None and qc.get("next_ref") is not None:
+                # before the pointer (written last); a day that then fails to publish is rebuilt against the stored
+                # reference's own previous one (sst_qc.load_ref), and a missed save is re-derived from the t0 tiles
+                try:
+                    Q.save_ref(store, qc["next_ref"], day, qc.get("ref"), qc.get("ref_day") or "")
+                except Exception as exc:                               # noqa: BLE001
+                    _summary(f"WARNING: the anomaly qc reference was not saved ({exc.__class__.__name__}); the next day "
+                             "takes its reference from this day's t0")
             mkey, _ = publish_manifest(store, day, manifest, stats)
         elif a.local is not None:
             for key, obj in ((stats_key(day, manifest["published_utc"]), stats), (manifest_key(day, manifest["published_utc"]), manifest)):
@@ -958,6 +1053,9 @@ def main(argv=None, get=_get, store=None, reader=read_day, earthdata=None):
         _summary(f"anomaly vs. {an['baseline']['name']}: t2 {at['t2']['cells']} cells, t1 {at['t1']['cells']} cells; "
                  f"t0 {at['t0']['min_c']}..{at['t0']['max_c']} C (clamped {at['t0']['clamped_low']} low / {at['t0']['clamped_high']} high)"
                  + (f"; shift {stats['anomaly_shift']}" if "anomaly_shift" in stats else ""))
+    aq = stats.get("anomaly_qc")
+    if aq:
+        _summary("anomaly qc: " + json.dumps(aq, sort_keys=True))
     for n_ in stats.get("notes", []):
         _summary("WARNING: " + n_)
     if via == FALLBACK:

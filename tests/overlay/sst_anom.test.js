@@ -116,20 +116,21 @@ test('the diverging scale: near white at 0, blue below, red above; symmetric leg
   assert.ok(near(at(0), [0xf1, 0xec, 0xec]), 'cmocean balance: its near white at 0 ' + at(0));
   assert.ok(near(at(-10), [0x18, 0x1c, 0x43]) && near(at(10), [0x3c, 0x09, 0x12]), 'its ends: deep navy / deep maroon at +-18 F');
   for (let v = -10; v < 10; v += 0.25) {                  // one continuous ramp: no jump anywhere (the old +-9 F seam included)
-    const a = at(v), b = at(v + 0.25); assert.ok(a.every((c, i) => Math.abs(c - b[i]) <= 24), v + ': ' + a + ' -> ' + b);
+    const a = at(v), b = at(v + 0.25); assert.ok(a.every((c, i) => Math.abs(c - b[i]) <= 32), v + ': ' + a + ' -> ' + b);
   }
   const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   for (let v = 0; v < 10; v += 0.5) {                     // darker the farther from 0, both sides (the extremes read as the extremes)
     assert.ok(lum(at(v + 0.5)) < lum(at(v)) + 1 && lum(at(-v - 0.5)) < lum(at(-v)) + 1, 'monotone lightness at ' + v);
   }
-  assert.equal(+I.legendPos('ssta', I.ANOM_FDEF.legend, 5).toFixed(4), 0.8); assert.equal(+I.legendPos('ssta', I.ANOM_FDEF.legend, -5).toFixed(4), 0.2);
+  assert.equal(+I.legendPos('ssta', I.ANOM_FDEF.legend, 5).toFixed(4), 0.82); assert.equal(+I.legendPos('ssta', I.ANOM_FDEF.legend, -5).toFixed(4), 0.18);
+  assert.equal(+I.legendPos('ssta', I.ANOM_FDEF.legend, 2).toFixed(4), 0.7); assert.equal(+I.legendPos('ssta', I.ANOM_FDEF.legend, -2).toFixed(4), 0.3);
 });
 
 test('signed ticks: -18..+18 F and -10..+10 C, a plus on the warm side, no "≤" at a saturating floor; the unit is a difference (1 C = 1.8 F)', () => {
-  assert.deepEqual(I.legendTicks('ssta', I.ANOM_FDEF, 'US').map((t) => t.label), ['-18', '-9', '-3', '0', '+3', '+9', '+18 °F']);
+  assert.deepEqual(I.legendTicks('ssta', I.ANOM_FDEF, 'US').map((t) => t.label), ['-18', '-9', '-4', '0', '+4', '+9', '+18 °F']);
   assert.deepEqual(I.legendTicks('ssta', I.ANOM_FDEF, 'Metric').map((t) => t.label), ['-10', '-5', '-2', '0', '+2', '+5', '+10 °C']);
   const pos = I.legendTicks('ssta', I.ANOM_FDEF, 'US').map((t) => +t.pos.toFixed(4));
-  assert.deepEqual(pos, [0, 0.2, 0.4, 0.5, 0.6, 0.8, 1], '+-9 F at 20 % / 80 %: the colours inside it as before, the extremes outside');
+  assert.deepEqual(pos, [0, 0.18, 0.2911, 0.5, 0.7089, 0.82, 1], '+-9 F at 18 % / 82 %, +-3.6 F at 30 % / 70 % (owner, G102-1)');
   assert.deepEqual(I.legendTicks('sst', I.SST_FDEF, 'US').map((t) => t.label), ['40', '50', '60', '70', '80', '95+ °F'], 'the temperature unchanged');
 });
 

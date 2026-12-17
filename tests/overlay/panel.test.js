@@ -1290,7 +1290,7 @@ test('Anomalies: checking it is kept for the tab; shown, the legend is the signe
   w.ov.ui.anomBox.checked = true; w.ov.ui.anomBox.dispatch('change');
   assert.equal(asked, true);
   w.ov._sstShown = 'anom'; w.ov.render({ state: 'ready' });
-  assert.deepEqual(w.panel.querySelector('.ov-ticks').children.map((s) => text(s)), ['-18', '-9', '-3', '0', '+3', '+9', '+18 °F']);
+  assert.deepEqual(w.panel.querySelector('.ov-ticks').children.map((s) => text(s)), ['-18', '-9', '-4', '0', '+4', '+9', '+18 °F']);
   assert.equal(w.ov.ui.anomBox.checked, true);
   w.ov.collapsed = true; w.ov.render({ state: 'ready' });
   assert.equal(text(w.panel.querySelector('.ov-head').children[1]), 'SST anomaly · Tue, Oct. 6');

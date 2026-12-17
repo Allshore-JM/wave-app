@@ -144,6 +144,14 @@ test('the readout: signed, never "-0.0", against the average; at the code ends "
   assert.equal(I.sstAnomReadout(12, f, si), '≥ +12.0 °C vs. average');
   assert.equal(I.sstAnomReadout(-12, f, us), '≤ -21.6 °F vs. average');
   assert.equal(I.sstAnomReadout(8, { lo: -8, hi: 8 }, us), '≥ +14.4 °F vs. average', 'an older day\'s -8..8 C codes: capped there');
+  // G102-2: the day's ends only within one code step of them; a re-coded cap reads as the cap; a cell's value past it is a value
+  const old = [-8, 8], E = (v) => I.sstAnomEnds(v, old, f);
+  assert.equal(I.sstAnomReadout(8.047, E(8.047), us), '≥ +14.4 °F vs. average', 'tier 0 at an older day\'s cap (re-coded 8.047 C)');
+  assert.equal(I.sstAnomReadout(-8.03, E(-8.03), us), '≤ -14.4 °F vs. average');
+  assert.equal(I.sstAnomReadout(9.5, E(9.5), us), '+17.1 °F vs. average', 'a cell past 8 C on an older day: no "≥"');
+  assert.equal(I.sstAnomReadout(7.5, E(7.5), us), '+13.5 °F vs. average');
+  assert.equal(I.sstAnomReadout(12, I.sstAnomEnds(12, [-12, 12], f), si), '≥ +12.0 °C vs. average', 'a new day: the cap at 12 C');
+  assert.deepEqual(I.sstAnomEnds(3, null, f), f, 'no range on the store: the client\'s ends');
 });
 
 test('the credit names the baseline in the link\'s title; the link text stays "NASA MUR SST"', () => {
@@ -249,4 +257,13 @@ test('recode: an older day\'s -8..8 C tier-0 codes onto the client\'s -12..12 C 
   assert.equal(q[0], 0);
   Array.from(q).forEach((c, i) => { if (before[i] !== null) assert.ok(Math.abs(val(c, -12, 12) - before[i]) <= 12 / 254 + 1e-9, i + ': ' + val(c, -12, 12) + ' vs ' + before[i]); });
   assert.deepEqual(Array.from(q), [0, 43, 128, 213, 85]);
+});
+
+test('the anomaly ramp is cmocean balance: within 6/255 of its 256-entry table (tests/fixtures/cmocean-balance-rgb.txt) everywhere', () => {
+  const tab = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'cmocean-balance-rgb.txt'), 'utf8').trim().split(/\r?\n/).map((l) => l.trim().split(/\s+/).map(Number));
+  assert.equal(tab.length, 256);
+  const ramp = I.buildRamp(I.RAMPS.ssta);                  // 256 colours by legend position
+  let worst = 0;
+  for (let i = 0; i < 256; i++) for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs(ramp[i * 3 + c] - tab[i][c] * 255));
+  assert.ok(worst <= 6, 'worst ' + worst.toFixed(2) + '/255');
 });

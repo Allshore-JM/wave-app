@@ -195,7 +195,15 @@
     return b ? SST_ATTRIBUTION.replace('">NASA MUR SST</a>', function () { return ' Anomaly: departure from the average for the date. ' + b + '.">NASA MUR SST</a>'; }) : SST_ATTRIBUTION;   // a function: no $-patterns from the text (G100-3)
   }
   // The anomaly's readout: signed, with what it is measured against; "≥" / "≤" at the day's code ends (+-12 C; +-8 C before).
+  // The ends a value is read against (G102-2): the day's tier-0 code ends apply only to a value within one code step of them
+  // (tier 0 capped there); the cells carry their own ranges, so a cell's +9.5 C on a -8..8 day is a value, not a cap.
+  function sstAnomEnds(v, range, f) {
+    if (!range) return f;
+    var step = (range[1] - range[0]) / 254;
+    return { lo: Math.abs(v - range[0]) <= step ? range[0] : f.lo, hi: Math.abs(v - range[1]) <= step ? range[1] : f.hi };
+  }
   function sstAnomReadout(v, f, u) {
+    if (v >= f.hi - 1e-9) v = f.hi; else if (v <= f.lo + 1e-9) v = f.lo;   // a capped value reads as the cap (+14.4 F, not a re-coded 14.5)
     var r = u.f(v).toFixed(u.d);
     if (/^-0\.?0*$/.test(r)) r = r.slice(1);                          // never "-0.0"
     var t = (Number(r) > 0 ? '+' : '') + r + ' ' + u.label;
@@ -10147,7 +10155,7 @@
       if (layer.fdef.kind === 'typed') { el.textContent = precipReadout(v, self.opts.getUnit(), layer.fdef.hi) || ''; place(pt); return; }   // plan section 102
       if (layer.fdef.kind === 'total') { el.textContent = ptotReadout(v, self.opts.getUnit()) || ''; place(pt); return; }   // plan section 102 B1
       var u = unitOf(layer.field, self.opts.getUnit()), f = layer.fdef;
-      if (layer.field === 'ssta') { var ar = self.sstA && self.sstA.range; el.textContent = sstAnomReadout(v, ar ? { lo: ar[0], hi: ar[1] } : f, u); place(pt); return; }   // "+2.3 °F vs. average"
+      if (layer.field === 'ssta') { el.textContent = sstAnomReadout(v, sstAnomEnds(v, self.sstA && self.sstA.range, f), u); place(pt); return; }   // "+2.3 °F vs. average"
       var txt = u.f(v).toFixed(u.d) + ' ' + u.label;
       if (v <= f.lo + 1e-9 && f.lo > 0) txt = '≤ ' + txt; else if (v >= f.hi - 1e-9) txt = '≥ ' + txt;   // "<=" only where values below lo exist (Tp)
       var hpa = self._contourReadout(latlng.lat, latlng.lng);
@@ -11108,7 +11116,7 @@
       coastCredits: coastCredits, coastCreditLinks: coastCreditLinks, COAST_SETS_OK: COAST_SETS_OK,
       LAND_ALL: LAND_ALL, CLIP_FIELDS: CLIP_FIELDS, OUTLINE_FIELDS: OUTLINE_FIELDS, WIND_LOOK: WIND_LOOK, FIXED_OPACITY: FIXED_OPACITY, BASE_FADE_MS: BASE_FADE_MS, RELIEF_RETRY_MS: RELIEF_RETRY_MS, coastEdges: coastEdges, applyEdges: applyEdges, fillBlank: fillBlank, LAND_READOUT: LAND_READOUT, MAX_CHUNK_BYTES: MAX_CHUNK_BYTES, MAX_COAST_INFLIGHT: MAX_COAST_INFLIGHT,
       validCoastIndex: validCoastIndex,
-      SstStore: SstStore, sstStore: sstStore, validSstManifest: validSstManifest, validSstAnomaly: validSstAnomaly, ANOM_FDEF: ANOM_FDEF, sstAnomAttribution: sstAnomAttribution, sstAnomReadout: sstAnomReadout, recode: recode, ANOM_RANGES: ANOM_RANGES, validSstPointer: validSstPointer, sstTierFor: sstTierFor, SST_FDEF: SST_FDEF,
+      SstStore: SstStore, sstStore: sstStore, validSstManifest: validSstManifest, validSstAnomaly: validSstAnomaly, ANOM_FDEF: ANOM_FDEF, sstAnomAttribution: sstAnomAttribution, sstAnomReadout: sstAnomReadout, sstAnomEnds: sstAnomEnds, recode: recode, ANOM_RANGES: ANOM_RANGES, validSstPointer: validSstPointer, sstTierFor: sstTierFor, SST_FDEF: SST_FDEF,
       SST_TIER_ZOOMS: SST_TIER_ZOOMS, SST_ATTRIBUTION: SST_ATTRIBUTION, SST_HEAD: SST_HEAD, SST_STALE_DAYS: SST_STALE_DAYS, sstDayText: sstDayText, sstAgeDays: sstAgeDays, buildLegend: buildLegend, SST_PREFIX: SST_PREFIX, SST_PAD_PX: SST_PAD_PX, MAX_SST_INFLIGHT: MAX_SST_INFLIGHT, MAX_SST_CHUNK_BYTES: MAX_SST_CHUNK_BYTES, cellsForTile: cellsForTile,
       FlowAnimator: FlowAnimator, sampleRow: sampleRow, viewOf: viewOf, placeCanvas: placeCanvas,
       LakeStore: LakeStore, lakeStore: lakeStore, validLakeManifest: validLakeManifest, validLakePointer: validLakePointer, validLakeGridDef: validLakeGridDef, validateLakeGrid: validateLakeGrid,

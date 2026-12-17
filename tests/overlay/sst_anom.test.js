@@ -69,6 +69,8 @@ test('validSstAnomaly: a named baseline and the anomaly\'s own range; validSstMa
   assert.equal(I.validSstAnomaly(manifest(false)), false, 'a day published before the box');
   const bad = (f) => { const c = JSON.parse(JSON.stringify(m)); f(c.anomaly); return I.validSstAnomaly(c); };
   assert.equal(bad((a) => { a.range = [-2, 35]; }), false, 'the temperature\'s range is not the anomaly\'s');
+  assert.equal(bad((a) => { a.range = [-12, 12]; }), true, 'the job\'s -12..12 C');
+  assert.equal(bad((a) => { a.range = [-10, 10]; }), false, 'no other range');
   assert.equal(bad((a) => { a.units = 'K'; }), false);
   assert.equal(bad((a) => { delete a.baseline; }), false);
   assert.equal(bad((a) => { a.baseline.name = '<b>1991</b>'; }), false, 'the note prints the name: years only');
@@ -106,18 +108,23 @@ test('the anomaly store samples over its own -8..8 C codes: the frame read back 
 });
 
 test('the diverging scale: near white at 0, blue below, red above; symmetric legend positions', () => {
-  const lut = I.buildLut('ssta', I.ANOM_FDEF.legend), at = (v) => { const t = Math.round((v + 5) / 10 * 255); return [lut[t * 3], lut[t * 3 + 1], lut[t * 3 + 2]]; };
+  const lut = I.buildLut('ssta', I.ANOM_FDEF.legend), at = (v) => { const t = Math.round((v + 10) / 20 * 255); return [lut[t * 3], lut[t * 3 + 1], lut[t * 3 + 2]]; };
   const z = at(0); assert.ok(z.every((c) => c > 235), 'zero: ' + z);
   const cold = at(-3), warm = at(3);
   assert.ok(cold[2] > cold[0] + 60, 'below: blue ' + cold); assert.ok(warm[0] > warm[2] + 60, 'above: red ' + warm);
-  assert.deepEqual(at(-5), [0x05, 0x30, 0x61]); assert.deepEqual(at(5), [0x67, 0x00, 0x1f]);
+  const near = (a, b) => a.every((c, i) => Math.abs(c - b[i]) <= 3);
+  assert.ok(near(at(-5), [0x05, 0x30, 0x61]), 'the -9 F colour as before the wider scale: ' + at(-5));
+  assert.ok(near(at(5), [0x67, 0x00, 0x1f]), 'the +9 F colour as before: ' + at(5));
+  assert.ok(near(at(10), [0xfa, 0x9f, 0xb5]) && near(at(-10), [0x9e, 0x9a, 0xc8]), 'the extremes: pink / lavender at +-18 F');
+  const hot = at(7.5); assert.ok(hot[0] > 150 && hot[2] > 100 && hot[1] < 60, 'past +9 F: magenta, apart from the reds ' + hot);
+  assert.equal(+I.legendPos('ssta', I.ANOM_FDEF.legend, 5).toFixed(4), 0.8); assert.equal(+I.legendPos('ssta', I.ANOM_FDEF.legend, -5).toFixed(4), 0.2);
 });
 
-test('signed ticks: -9..+9 F and -5..+5 C, a plus on the warm side, no "≤" at a saturating floor; the unit is a difference (1 C = 1.8 F)', () => {
-  assert.deepEqual(I.legendTicks('ssta', I.ANOM_FDEF, 'US').map((t) => t.label), ['-9', '-6', '-3', '0', '+3', '+6', '+9 °F']);
-  assert.deepEqual(I.legendTicks('ssta', I.ANOM_FDEF, 'Metric').map((t) => t.label), ['-5', '-3', '0', '+3', '+5 °C']);
+test('signed ticks: -18..+18 F and -10..+10 C, a plus on the warm side, no "≤" at a saturating floor; the unit is a difference (1 C = 1.8 F)', () => {
+  assert.deepEqual(I.legendTicks('ssta', I.ANOM_FDEF, 'US').map((t) => t.label), ['-18', '-9', '-3', '0', '+3', '+9', '+18 °F']);
+  assert.deepEqual(I.legendTicks('ssta', I.ANOM_FDEF, 'Metric').map((t) => t.label), ['-10', '-5', '-2', '0', '+2', '+5', '+10 °C']);
   const pos = I.legendTicks('ssta', I.ANOM_FDEF, 'US').map((t) => +t.pos.toFixed(4));
-  assert.deepEqual(pos, [0, 0.1667, 0.3333, 0.5, 0.6667, 0.8333, 1]);
+  assert.deepEqual(pos, [0, 0.2, 0.4, 0.5, 0.6, 0.8, 1], '+-9 F at 20 % / 80 %: the colours inside it as before, the extremes outside');
   assert.deepEqual(I.legendTicks('sst', I.SST_FDEF, 'US').map((t) => t.label), ['40', '50', '60', '70', '80', '95+ °F'], 'the temperature unchanged');
 });
 
@@ -127,8 +134,11 @@ test('the readout: signed, never "-0.0", against the average; at the code ends "
   assert.equal(I.sstAnomReadout(-1, f, si), '-1.0 °C vs. average');
   assert.equal(I.sstAnomReadout(-0.01, f, si), '0.0 °C vs. average');
   assert.equal(I.sstAnomReadout(0.02, f, si), '0.0 °C vs. average');
-  assert.equal(I.sstAnomReadout(8, f, si), '≥ +8.0 °C vs. average');
-  assert.equal(I.sstAnomReadout(-8, f, us), '≤ -14.4 °F vs. average');
+  assert.equal(I.sstAnomReadout(8, f, si), '+8.0 °C vs. average', 'past the old +-8 C: a value, not a cap');
+  assert.equal(I.sstAnomReadout(8.6, f, us), '+15.5 °F vs. average');
+  assert.equal(I.sstAnomReadout(12, f, si), '≥ +12.0 °C vs. average');
+  assert.equal(I.sstAnomReadout(-12, f, us), '≤ -21.6 °F vs. average');
+  assert.equal(I.sstAnomReadout(8, { lo: -8, hi: 8 }, us), '≥ +14.4 °F vs. average', 'an older day\'s -8..8 C codes: capped there');
 });
 
 test('the credit names the baseline in the link\'s title; the link text stays "NASA MUR SST"', () => {
@@ -157,7 +167,7 @@ test('controller: the box off draws the temperature; on (with an anomaly that lo
   const st = await w.ov._sstPick(w.ov.abort.signal);
   assert.equal(st, w.anom); w.ov._sstDraw(st);
   assert.equal(w.ov._sstShown, 'anom');
-  assert.deepEqual(w.drawn, [['source', 'anom'], ['contours', 2, 1.8, true], ['frame', 'ssta', -8, 8]], 'the F lines: every 2 F of DIFFERENCE (no offset)');
+  assert.deepEqual(w.drawn, [['source', 'anom'], ['contours', 2, 1.8, true], ['frame', 'ssta', -12, 12]], 'the F lines: every 2 F of DIFFERENCE (no offset)');
   let released = 0; w.anom.release = () => { released++; };
   w.ov.sstAnom = false;
   w.drawn.length = 0; w.ov._sstDraw(await w.ov._sstPick(w.ov.abort.signal));
@@ -224,4 +234,14 @@ test('the anomaly\'s 0.05-degree cells are sampled over the anomaly\'s own -8..8
     checked++;
   }
   assert.ok(checked > 100, 'points checked: ' + checked);
+});
+
+test('recode: an older day\'s -8..8 C tier-0 codes onto the client\'s -12..12 C (0 stays none); the same values', () => {
+  const q = new Uint8Array([0, 1, 128, 255, 64]);
+  const val = (c, lo, hi) => lo + (c - 1) / 254 * (hi - lo);
+  const before = Array.from(q).map((c) => c ? val(c, -8, 8) : null);
+  I.recode(q, -8, 8, -12, 12);
+  assert.equal(q[0], 0);
+  Array.from(q).forEach((c, i) => { if (before[i] !== null) assert.ok(Math.abs(val(c, -12, 12) - before[i]) <= 12 / 254 + 1e-9, i + ': ' + val(c, -12, 12) + ' vs ' + before[i]); });
+  assert.deepEqual(Array.from(q), [0, 43, 128, 213, 85]);
 });

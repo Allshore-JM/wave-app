@@ -1130,11 +1130,15 @@ baseline was judged too short). Plan doc: https://claude.ai/artifact/9BaVxMc3Y1b
   shifted anomaly; without them, or with no D stored, the anomaly is labelled "2003-2014". `--shift FILE` reads D from
   disk. Dry run on a real day (2026-12-15, before D existed): 2.5 min in all (was ~2), RSS 4.5 GB (was 2.7), anomaly
   t2 1,854 cells (86.8 MB), t1 151 (5.9 MB), t0 271 KB; MUR's anomaly ran -7.3..+10.1 deg C (297 t0 nodes clamped).
-- **The client** (asset 2.35.1, env `SST_ANOMALY=1`, needs `SST_OVERLAY=1`; off by default): a second `SstStore` per
+- **The client** (asset 2.36.0, env `SST_ANOMALY=1`, needs `SST_OVERLAY=1`; off by default): a second `SstStore` per
   bucket root for the anomaly product (`sstStore(root, 'anom')`, its own manifest block and range `ANOM_FDEF`
-  -8..+8), field `ssta`: ramp #053061 #2166ac #92c5de #f7f7f7 #f4a582 #b2182b #67001f over -5..+5 deg C, ticks -9 -6
-  -3 0 +3 +6 "+9 °F" / -5 -3 0 +3 "+5 °C", difference units (1 deg C = 1.8 deg F, no 32), isolines every 2 F / 1 C
-  (coarser below tile zoom 7) with the zero line, readout "+2.3 °F vs. average" (never "-0.0"; >= / <= at the ends).
+  -12..+12; a day published with the job's earlier -8..+8 is read too, its tier 0 re-coded at load), field `ssta`:
+  legend -10..+10 deg C (= -18..+18 F) with knots, -5..+5 deg C (-9..+9 F) keeping 60 % of the bar in the owner's ramp
+  #053061 #2166ac #92c5de #f7f7f7 #f4a582 #b2182b #67001f, the extremes past it indigo #3f007d to lavender #9e9ac8 and
+  magenta #ae017e to pink #fa9fb5 (owner, 2026-12-17: +15 F off Peru); ticks -18 -9 -3 0 +3 +9 "+18 °F" /
+  -10 -5 -2 0 +2 +5 "+10 °C", difference units (1 deg C = 1.8 deg F, no 32), isolines every 2 F / 1 C
+  (coarser below tile zoom 7) with the zero line, readout "+2.3 °F vs. average" (never "-0.0"; >= / <= at the day's
+  code ends).
   The row "Anomalies" + "vs. 1991-2020 average for this date" sits under the Day line; the choice is saved per tab
   (`sstAnom`); folded "SST anomaly · <day>"; the credit's title names the baseline. The anomaly store follows the
   temperature's day: it takes the temperature's pointer and manifest (`load(force, {ptr, m})`), so a day published

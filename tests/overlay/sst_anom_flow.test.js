@@ -55,7 +55,7 @@ test('G100-4: tick, untick, tick while the first load is still on its way: one d
   net.hold = true;
   o.setSstAnom(true); await settle(5); o.setSstAnom(false); await settle(5); o.setSstAnom(true); await settle(5);
   await drain(net);
-  assert.deepEqual(frames, ['sst', 'ssta']);
+  assert.deepEqual(frames, ['ssta'], 'the untick does not redraw the temperature already on the map (G101-5)');
 });
 
 test('G100-6: the readout on screen goes when the product under it changes (as refresh() and a mount do)', async () => {
@@ -101,7 +101,7 @@ test('C3: untick while the anomaly is on its way: the temperature stays, the lat
   const a = await mk(); a.o.mount('sst'); await settle(10); a.frames.length = 0;
   a.net.hold = true; a.o.setSstAnom(true); await settle(5); a.o.setSstAnom(false); await settle(5);
   await drain(a.net);
-  assert.deepEqual(a.frames, ['sst']); assert.equal(a.o._sstShown, 'sst'); assert.equal(a.o._sstAnomFailed, false);
+  assert.deepEqual(a.frames, [], 'the temperature already on the map is not drawn again (G101-5)'); assert.equal(a.o._sstShown, 'sst'); assert.equal(a.o._sstAnomFailed, false);
   const b = await mk(); b.o.mount('sst'); await settle(10); b.frames.length = 0;
   b.net.hold = true; b.o.setSstAnom(true); await settle(5); b.o.unmount(); await settle(5);
   await drain(b.net);

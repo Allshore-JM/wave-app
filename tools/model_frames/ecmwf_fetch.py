@@ -192,7 +192,7 @@ def _dropped(err):
 
 
 def _request(url, rng=None, other_tries=None, throttle_waits=THROTTLE_WAITS_S):
-    """GET with ECMWF's retry policy: 403/404 -> NotReady at once; 429/503 or a dropped connection -> retried after
+    """GET with ECMWF's retry policy: 403/404 -> Refused (a NotReady) at once; 429/503 or a dropped connection -> retried after
     `throttle_waits` (or the server's Retry-After), then Throttled (no waits: Throttled at the first one); any other HTTP
     or transport error ->
     `other_tries` tries (default len(OTHER_WAITS_S) + 1), then TransportError."""
@@ -204,7 +204,7 @@ def _request(url, rng=None, other_tries=None, throttle_waits=THROTTLE_WAITS_S):
             return _open(url, rng)
         except urllib.error.HTTPError as e:
             if e.code in (403, 404):
-                raise F.NotReady(f"{e.code} {url}") from None
+                raise F.Refused(f"{e.code} {url}") from None
             if e.code in THROTTLE_CODES:
                 busy, wait = f"HTTP {e.code} (throttled)", _retry_after(e)
             else:

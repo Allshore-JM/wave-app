@@ -320,6 +320,11 @@ objects (error text is redacted: no endpoint URL, account id or bucket name reac
 A storage "slow down" that outlasts botocore's retries (R2's `ServiceUnavailable` "Reduce your concurrent request
 rate", S3's `SlowDown`) is not a failed run: it counts under `notready/`, the next tick builds the run again, and
 only the sixth such tick in a row fails the workflow (one mail). The same jobs: GFS frames, ECMWF and GLWU.
+A 403/404 to a source bucket's LISTING (2026-12-20 NOAA, 2026-12-23 ECMWF twice; each gone by the next tick) is not a
+missing run: a listing answers 200 for any prefix. It is asked again after 2, 5, 10 and 20 s (`fetch.LISTING_WAITS_S`),
+then the tick ends quietly (exit 3, no record, no mail) and the next one asks again. Once the live run was published 18 h ago
+or more (`listing_fail_h`; ECMWF 30 h, its `stale_fail_h`) a refused listing fails the workflow, at most once every 6 h
+(`stale-alarm.json`). The jobs: GFS frames, ECMWF and the forecast points.
 The frames are public only through the bucket's custom domain (`models.allshoresurf.com`, Cloudflare-proxied,
 edge-cached, nosniff + sandbox CSP); the r2.dev development URL is disabled -- re-enable it in the bucket's
 Settings and point `MODEL_FRAMES_BASE` at it only as an emergency fallback. `--force` re-uploads a run under

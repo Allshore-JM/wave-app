@@ -11,7 +11,7 @@ The ECMWF job (tools/model_frames/ecmwf.py, plan section 43) runs this same main
 model's fetch and decode, steps, manifest model block and bucket prefix; everything else (encoding, fill, pipeline,
 guards, retention) is shared.
 Exit codes: 0 published / already current / newer run live / pointer repaired; 3 no complete run
-available or a needed object vanished mid-run (not an error for the schedule); 1 build/publish
+available, the bucket's listing refused (403/404) or a needed object vanished mid-run (not an error for the schedule); 1 build/publish
 failure; 2 bad arguments, or a refusal to rewrite a published run's immutable frames with a
 different coastal fill (see fill_guard).
 Rollback of the coastal fill: set "fill": False for hs, tp and pdir in encode.FIELDS (the manifest then
@@ -96,6 +96,8 @@ class GfsSource:
     model = MODEL
     prune_legacy = True                                 # the one-time pre-v1 cleanup belongs to the GFS prefix
     stale_fail_h = None                                 # GFS: "no complete run" stays exit 3 whatever the live run's age
+    listing_fail_h = 18                                 # ... but a listing still refused with the live run this old (three
+                                                        # missed cycles) fails loudly: the bucket itself may have gone
     failed_retry_after_s = FAILED_RETRY_AFTER_S
     failed_max_attempts = FAILED_MAX_ATTEMPTS
 
@@ -356,20 +358,22 @@ def stale_alarm_key(prefix):
     return f"{prefix}/stale-alarm.json"
 
 
-def _stale_check(store, src, latest, situation):
+def _stale_check(store, src, latest, situation, limit_h=None):
     """G30a F2 / re-check R3: a source whose files can move (ECMWF changes its path per resolution: 0p4-beta, then
     0p25) or stop must not freeze silently with every workflow run green. When the live run (`latest`, its pointer) was
     published src.stale_fail_h or more hours ago, or nothing is live, this returns 1 (the workflow fails, GitHub mails the
     owner) with a summary WARNING -- at most once every STALE_ALARM_EVERY_H (a small record under the prefix; between
     alarms it returns None and the caller carries on as usual: exit 3 for "no run", 0 for "already live"). It is called
     both when no complete run is found and when the newest complete run is the live one, so the alarm comes at
-    stale_fail_h, not when the discovery window (48 h) runs out. None while the live run is fresh."""
+    stale_fail_h, not when the discovery window (48 h) runs out. None while the live run is fresh. `limit_h` replaces
+    src.stale_fail_h (a source without one: _listing_refused)."""
+    limit_h = limit_h or src.stale_fail_h
     try:
         pub = datetime.strptime(latest["published_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
         age_h = (datetime.now(timezone.utc) - pub).total_seconds() / 3600
     except (KeyError, TypeError, ValueError):
         age_h = None
-    if age_h is not None and age_h < src.stale_fail_h:
+    if age_h is not None and age_h < limit_h:
         return None
     key = stale_alarm_key(src.prefix)
     rec = store.get_json(key) or {}
@@ -381,7 +385,7 @@ def _stale_check(store, src, latest, situation):
     except (KeyError, TypeError, ValueError):
         pass
     what = f"the live run {latest.get('run')} is {age_h:.0f} h old" if age_h is not None else "nothing is live"
-    msg = (f"{situation} and {what} (limit {src.stale_fail_h} h): the source's files may have moved (a new path "
+    msg = (f"{situation} and {what} (limit {limit_h} h): the source's files may have moved (a new path "
            f"or resolution) or stopped")
     print(msg)
     _summary("WARNING: " + msg)
@@ -390,16 +394,27 @@ def _stale_check(store, src, latest, situation):
     return 1
 
 
-def _no_run(src):
-    """No complete run found (a real run, src.stale_fail_h set): 1 when stale (see _stale_check), else 3. A pointer
-    that cannot be read is a failure (1): the next tick retries."""
+def _no_run(src, situation=None, limit_h=None):
+    """No complete run found (a real run, src.stale_fail_h or `limit_h` set): 1 when stale (see _stale_check), else 3.
+    A pointer that cannot be read is a failure (1): the next tick retries."""
     try:
         store = _store_from_env()
         latest = store.get_json(P.latest_key(src.prefix)) or {}
     except Exception as exc:                                  # noqa: BLE001
         print(f"could not read the live pointer ({exc.__class__.__name__})")
         return 1
-    return _stale_check(store, src, latest, f"no complete {src.tag}run found") or 3
+    return _stale_check(store, src, latest, situation or f"no complete {src.tag}run found", limit_h) or 3
+
+
+def _listing_refused(src, exc, dry_run):
+    """The bucket still answers 403/404 to its listing after fetch.LISTING_WAITS_S: nothing is known about the runs, so
+    the tick ends quietly (3) and the next one asks again; 1 (the stale alarm) once the live run is too old for that to
+    be a hiccup."""
+    print(f"{src.name} listing refused ({exc}); trying again next tick")
+    _summary(f"{src.name} listing refused: the next tick tries again")
+    if dry_run:
+        return 3
+    return _no_run(src, f"the {src.name} listing is refused", src.stale_fail_h or src.listing_fail_h)
 
 
 def _skip_failed(store, run, src=GFS):
@@ -437,6 +452,8 @@ def main(argv=None, src=GFS):
 
     try:
         run_dt = src.latest_complete_run()
+    except F.Refused as exc:
+        return _listing_refused(src, exc, a.dry_run)
     except F.TransportError as exc:
         print(f"{src.name} listing failed: {exc}")
         return 1

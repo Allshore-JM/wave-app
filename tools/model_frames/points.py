@@ -774,6 +774,15 @@ class LocalClient:
         return {}
 
 
+class PointsSource:
+    """What run._listing_refused needs to know of this job."""
+    name = "NOAA"
+    tag = "points "
+    prefix = PREFIX
+    stale_fail_h = None                              # "no complete run" stays exit 3 whatever the live run's age
+    listing_fail_h = 18                              # a listing still refused with the live run this old fails loudly
+
+
 def _store_from_env():
     return P.Store(P.r2_client(os.environ["R2_ACCOUNT_ID"], os.environ["R2_ACCESS_KEY_ID"],
                                os.environ["R2_SECRET_ACCESS_KEY"]), os.environ["R2_BUCKET"])
@@ -827,6 +836,9 @@ def main(argv=None):
     else:
         try:
             run_dt = latest_complete_run()
+        except F.Refused as exc:
+            import run as R                          # the frames jobs' quiet exit and stale alarm
+            return R._listing_refused(PointsSource, exc, a.dry_run or bool(a.local))
         except F.TransportError as exc:
             print(f"NOAA listing failed: {exc}")
             return 1

@@ -28,11 +28,19 @@ BORROWED = {}                      # run name -> keys read from NOMADS (set by l
 STEPS = list(range(0, 121)) + list(range(123, 385, 3))
 STEP_SCHEDULE = [[0, 120, 1], [123, 384, 3]]    # [first, last, every] in hours, for the manifest
 MAX_STEP = STEPS[-1]
+# A LISTING of a public bucket answers 200 for any prefix (an empty one when nothing is there), so a 403/404 to one is
+# the bucket's hiccup, not "no such run" (2026-12-20 NOAA's bucket; 2026-12-23 ECMWF's, twice in 30 min; every one was
+# gone at the next tick). It is asked again after these pauses.
+LISTING_WAITS_S = (2, 5, 10, 20)
 _NS = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 
 
 class NotReady(Exception):
     """A record/object the run needs is not (yet) on the bucket. Retry later, not an error."""
+
+
+class Refused(NotReady):
+    """A 403 / 404 answer. For an object: it is not there (yet). For a listing: see LISTING_WAITS_S."""
 
 
 class TransportError(Exception):
@@ -75,7 +83,7 @@ def needed_keys(run_dt):
 
 
 def _request(url, rng=None, timeout=60, tries=4, method="GET"):
-    """HTTP with retries on transport errors and 5xx. Returns (status, body). 404 -> NotReady."""
+    """HTTP with retries on transport errors and 5xx. Returns (status, body). 403/404 -> Refused (a NotReady)."""
     last = None
     for attempt in range(tries):
         try:
@@ -84,12 +92,24 @@ def _request(url, rng=None, timeout=60, tries=4, method="GET"):
                 return r.status, (r.read() if method == "GET" else b"")
         except urllib.error.HTTPError as e:
             if e.code in (403, 404):
-                raise NotReady(f"{e.code} {url}") from None
+                raise Refused(f"{e.code} {url}") from None
             last = f"HTTP {e.code}"
         except Exception as e:                       # noqa: BLE001 - timeouts, resets, DNS
             last = repr(e)
         time.sleep(2 * (attempt + 1))
     raise TransportError(f"{url}: {last} after {tries} tries")
+
+
+def _listing_page(url, request):
+    """One listing request; a 403/404 is asked again after LISTING_WAITS_S, then raised (Refused). Anything else
+    (a throttled or failed request: its own ladder is in `request`) is raised at once."""
+    for wait in LISTING_WAITS_S:
+        try:
+            return request(url)
+        except Refused as exc:
+            print(f"listing refused ({exc}); asking again in {wait} s")
+            time.sleep(wait)
+    return request(url)
 
 
 def list_keys(prefix, max_keys=1000, s3=S3, request=None):
@@ -101,7 +121,7 @@ def list_keys(prefix, max_keys=1000, s3=S3, request=None):
         if token:
             from urllib.parse import quote
             url += "&continuation-token=" + quote(token, safe="")
-        _status, body = (request or _request)(url)
+        _status, body = _listing_page(url, request or _request)
         root = ET.fromstring(body)
         keys += [c.find(_NS + "Key").text for c in root.findall(_NS + "Contents")]
         nxt = root.find(_NS + "NextContinuationToken")

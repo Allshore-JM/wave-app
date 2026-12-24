@@ -46,6 +46,7 @@ class _Answer:
 def net(monkeypatch):
     """urlopen answers from `script` (an int = that HTTP error; the last answer repeats); -> (script, urls, sleeps)."""
     script, urls, sleeps = [], [], []
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)     # the tests' alarms stay out of CI's own summary
 
     def urlopen(req, timeout=None):
         urls.append(req.full_url)
@@ -77,7 +78,23 @@ def test_a_listing_refused_every_time_raises_and_is_never_read_as_empty(net):
     script += [404]
     with pytest.raises(F.Refused, match="404 https://"):
         F.list_keys("p/")
-    assert len(urls) == len(F.LISTING_WAITS_S) + 1 and sleeps == list(F.LISTING_WAITS_S) and sum(sleeps) <= 60
+    assert len(urls) == len(F.LISTING_WAITS_S) + 1 and sleeps == list(F.LISTING_WAITS_S) and F.LISTING_WAITS_S == (2, 5, 10, 20)
+
+
+def test_a_refused_second_page_is_asked_again_too(net):
+    script, urls, _sleeps = net
+    script += [_listing_xml(["p/a"], truncated=True, token="t2"), 404, _listing_xml(["p/b"])]
+    assert F.list_keys("p/") == ["p/a", "p/b"]
+    assert len(urls) == 3 and urls[1] == urls[2] and urls[2].endswith("continuation-token=t2")
+
+
+@pytest.mark.parametrize("request_,tries", [(F._request, 4), (EF._request, len(EF.OTHER_WAITS_S) + 1)], ids=["noaa", "ecmwf"])
+def test_a_failing_listing_keeps_its_own_tries_only(net, request_, tries):
+    script, urls, _sleeps = net
+    script += [500]
+    with pytest.raises(F.TransportError):
+        F.list_keys("p/", request=request_)
+    assert len(urls) == tries
 
 
 def test_a_refused_object_is_not_asked_again(net):
@@ -129,13 +146,19 @@ def test_a_dry_run_never_opens_the_store(net, monkeypatch, job):
     assert JOBS[job][0](["--dry-run"]) == 3
 
 
+def test_a_local_points_build_never_opens_the_store(net, monkeypatch, tmp_path):
+    net[0].append(404)
+    monkeypatch.setattr(P, "Store", lambda *a: (_ for _ in ()).throw(AssertionError("store opened")))
+    assert PT.main(["--local", str(tmp_path / "out")]) == 3
+
+
 @pytest.mark.parametrize("job", JOBS)
 def test_a_listing_that_recovers_goes_on_to_the_live_run(net, monkeypatch, capsys, job):
     """End to end over the real discovery: one 404, then the listings of a complete run that is already live."""
     main, prefix, _limit = JOBS[job]
     mod = {"gfs": F, "ecmwf": EF, "points": PT}[job]
-    keys = mod.needed_keys((F if job == "points" else mod).candidate_runs()[0])
-    run = P.run_key((F if job == "points" else mod).candidate_runs()[0])
+    newest = (F if job == "points" else mod).candidate_runs()[0]
+    keys, run = mod.needed_keys(newest), P.run_key(newest)
     real, first = F.urllib.request.urlopen, [404]
 
     def urlopen(req, timeout=None):

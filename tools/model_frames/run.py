@@ -12,7 +12,7 @@ model's fetch and decode, steps, manifest model block and bucket prefix; everyth
 guards, retention) is shared.
 Exit codes: 0 published / already current / newer run live / pointer repaired; 3 no complete run
 available, the bucket's listing refused (403/404) or a needed object vanished mid-run (not an error for the schedule); 1 build/publish
-failure; 2 bad arguments, or a refusal to rewrite a published run's immutable frames with a
+failure, or a source with nothing new while the live run is too old (_stale_check, _listing_refused); 2 bad arguments, or a refusal to rewrite a published run's immutable frames with a
 different coastal fill (see fill_guard).
 Rollback of the coastal fill: set "fill": False for hs, tp and pdir in encode.FIELDS (the manifest then
 carries no fill block and the guard keeps protecting the filled runs) and adjust the fill tests in

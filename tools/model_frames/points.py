@@ -12,7 +12,8 @@ Options:
   --workers N        decode processes (default 4; 0 = in this process)
   --work DIR         where the build's scratch files go (default: a fresh temporary directory)
 Exit codes (as run.py): 0 published / already current / newer run live / pointer repaired; 3 no complete run
-available or a needed object vanished mid-run; 1 build or publish failure; 2 bad arguments, or a refusal to
+available, NOAA's listing refused (403/404; 1 once the live run is 18 h old, at most once every 6 h) or a needed object
+vanished mid-run; 1 build or publish failure; 2 bad arguments, or a refusal to
 rewrite a run published in another format.
 "No complete run" is not an error and leaves no record: if NOAA renames its files, every tick ends that way and
 the only signal is the age of the run latest.json names.
@@ -25,6 +26,7 @@ never sees the frames; the version segment changes whenever the format does):
   <PREFIX>/<RUN>/manifest-<published>.json   one per publish             (immutable)
   <PREFIX>/latest.json -> {run, manifest, complete: true, ...}           (max-age=300, written LAST)
   <PREFIX>/failed/<RUN>.json, <PREFIX>/notready/<RUN>.json               attempt records
+  <PREFIX>/stale-alarm.json                  the last alarm for NOAA's listing refused (403/404) with an old live run
 The pointer only ever names a COMPLETE run: every tile and mask is stored before the manifest, the manifest
 before the pointer.
 

@@ -78,7 +78,7 @@ FAILED_RETRY_AFTER_S = 50 * 60         # under the hourly tick: a failure at hh:
                                         # (3600 s skipped it by seconds and cost two hours: 2026-11-27, section 108c)
 FAILED_MAX_ATTEMPTS = 6
 NOTREADY_WARN = 6                       # hourly ticks in a row of a day PO.DAAC lists but will not serve: one mail (~6 h)
-LOGIN_WARN = 4                          # ... when the live day is refused too (all of PO.DAAC, or the login): one mail (~3 h).
+LOGIN_WARN = 4                          # ... when the live day is refused too (all of PO.DAAC, or the login): one mail (~2-3 h).
                                         # 2 mailed for outages that the third tick found over (2026-11-29, 12-04, 2027-01-01)
 PNG = "image/png"
 JSON = "application/json"

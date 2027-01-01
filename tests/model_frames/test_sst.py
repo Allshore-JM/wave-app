@@ -1266,12 +1266,12 @@ def test_the_live_day_refused_too_is_not_served_and_mails_at_the_fourth_tick_onc
 
 
 def test_a_refusal_that_widens_to_the_live_day_mails_at_that_tick(monkeypatch):
-    """Three ticks of the new day alone refused, then the live day too: mailed at the fourth, not left for the sixth."""
+    """Four ticks of the new day alone refused, then the live day too: mailed at the fifth, not left for the sixth."""
     day, live, fc, store, get = _late(monkeypatch)
     only_new, _ = _podaac(day, new=_http(403, "https://archive/x"))
     everything, _ = _podaac(day, new=_http(403, "https://archive/x"), live=_http(403, "https://archive/live"))
-    codes = [S.main([], get=get, store=store, earthdata=e) for e in (only_new,) * 3 + (everything,) * 3]
-    assert codes == [0, 0, 0, 1, 0, 0]
+    codes = [S.main([], get=get, store=store, earthdata=e) for e in (only_new,) * 4 + (everything,) * 2]
+    assert codes == [0, 0, 0, 0, 1, 0]
 
 
 def test_a_401_is_never_taken_for_a_day_not_served(monkeypatch):

@@ -1250,12 +1250,13 @@ def test_a_404_counts_the_same_and_the_sixth_tick_in_a_row_mails_once(monkeypatc
     assert S.failed_key(day) not in fc.objects and S.source_alarm_key() not in fc.objects
 
 
-def test_the_live_day_refused_too_is_not_served_and_mails_at_the_second_tick_once(monkeypatch):
-    """2026-11-27 20:05Z: PO.DAAC answered 403 for every day, the live one too; 40 min later all answered 206."""
+def test_the_live_day_refused_too_is_not_served_and_mails_at_the_fourth_tick_once(monkeypatch):
+    """2026-11-27 20:05Z: PO.DAAC answered 403 for every day, the live one too; 40 min later all answered 206. The same on
+    2026-11-29, 12-04 and 2027-01-01: refused at two ticks, served at the third, so nothing is mailed before the fourth."""
     day, live, fc, store, get = _late(monkeypatch)
     eget, seen = _podaac(day, new=_http(403, "https://archive/x"), live=_http(403, "https://archive/live"))
     codes = [S.main([], get=get, store=store, earthdata=eget) for _ in range(S.NOTREADY_WARN + 1)]
-    assert codes == [0, 1] + [0] * (S.NOTREADY_WARN - 1), "one mail, at the second tick in a row"
+    assert codes == [0, 0, 0, 1] + [0] * (S.NOTREADY_WARN - 3), "one mail, at the fourth tick in a row"
     rec = json.loads(fc.objects[S.notready_key(day)]["body"])
     assert rec["count"] == S.NOTREADY_WARN + 1 and rec["warned"] is True and "refused too" in rec["last_error"]
     assert S.failed_key(day) not in fc.objects and S.source_alarm_key() not in fc.objects
@@ -1265,12 +1266,12 @@ def test_the_live_day_refused_too_is_not_served_and_mails_at_the_second_tick_onc
 
 
 def test_a_refusal_that_widens_to_the_live_day_mails_at_that_tick(monkeypatch):
-    """Three ticks of the new day alone refused, then the live day too: mailed at the fourth, not left for the sixth."""
+    """Four ticks of the new day alone refused, then the live day too: mailed at the fifth, not left for the sixth."""
     day, live, fc, store, get = _late(monkeypatch)
     only_new, _ = _podaac(day, new=_http(403, "https://archive/x"))
     everything, _ = _podaac(day, new=_http(403, "https://archive/x"), live=_http(403, "https://archive/live"))
-    codes = [S.main([], get=get, store=store, earthdata=e) for e in (only_new,) * 3 + (everything,) * 3]
-    assert codes == [0, 0, 0, 1, 0, 0]
+    codes = [S.main([], get=get, store=store, earthdata=e) for e in (only_new,) * 4 + (everything,) * 2]
+    assert codes == [0, 0, 0, 0, 1, 0]
 
 
 def test_a_401_is_never_taken_for_a_day_not_served(monkeypatch):
